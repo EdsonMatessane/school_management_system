@@ -2,6 +2,7 @@ import { systemDate } from '../../utils/systemDate';
 import { useEffect, useState } from 'react';
 import { Alert, Autocomplete, Button, TextField } from '@mui/material';
 import CourseSelector from '../../components/CourseSelector';
+import GradeModelDialog from '../../components/GradeModelDialog';
 import {
   createPauta,
   getCourses,
@@ -9,7 +10,8 @@ import {
   getStudents,
 } from '../../services/api';
 import { displayText } from '../../utils/displayText';
-import { errorMessage, formatGrade, resultLabels } from './pautaUtils';
+import { useGradeModels } from '../../utils/gradeModels';
+import { errorMessage, formatGrade, resultLabels, statusLabel } from './pautaUtils';
 
 const studentName = (student) =>
   [student.firstName, student.surname].filter(Boolean).join(' ');
@@ -17,6 +19,9 @@ const readOnly = { input: { readOnly: true } };
 
 export default function PautaNewPage() {
   const year = systemDate().getFullYear();
+  const { models, loading: modelsLoading, error: modelsError } = useGradeModels();
+  const [model, setModel] = useState(null);
+  const [modelOpen, setModelOpen] = useState(true);
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [course, setCourse] = useState(null);
@@ -53,15 +58,16 @@ export default function PautaNewPage() {
     : [];
 
   const studentId = student?.id ?? null;
+  const modelCode = model?.code ?? null;
   useEffect(() => {
     let mounted = true;
-    if (!studentId) {
+    if (!studentId || !modelCode) {
       setPreview(null);
       return () => {
         mounted = false;
       };
     }
-    getPautaPreview(studentId, year)
+    getPautaPreview(studentId, year, modelCode)
       .then((loaded) => {
         if (mounted) setPreview(loaded);
       })
@@ -71,7 +77,7 @@ export default function PautaNewPage() {
     return () => {
       mounted = false;
     };
-  }, [studentId, year]);
+  }, [studentId, year, modelCode]);
 
   const changeCourse = (selected) => {
     setCourse(selected);
@@ -89,8 +95,8 @@ export default function PautaNewPage() {
     setError('');
     setNotice('');
     try {
-      const created = await createPauta({ studentId: student.id, year });
-      setNotice(`Pauta ${year} lançada para ${created.studentCode}: ${resultLabels[created.result]}.`);
+      const created = await createPauta({ studentId: student.id, year, model: model.code });
+      setNotice(`Pauta ${created.modelName} ${year} lançada para ${created.studentCode}: ${resultLabels[created.result]}.`);
       setCourse(null);
       setStudent(null);
       setCodeInput('');
@@ -103,7 +109,12 @@ export default function PautaNewPage() {
     }
   };
 
-  const value = (grade) => (preview ? formatGrade(grade) : '');
+  const fieldsByCode = Object.fromEntries((preview?.fields ?? []).map((field) => [field.code, field]));
+  const fieldValue = (column) => {
+    const field = fieldsByCode[column.code];
+    if (!field) return '';
+    return field.kind === 'STATUS' ? statusLabel(field.text) : formatGrade(field.value);
+  };
 
   return (
     <section className="cacoin-course-page">
@@ -121,6 +132,14 @@ export default function PautaNewPage() {
         </Alert>
       )}
       <form className="cacoin-test-registration-form" onSubmit={submit}>
+        <TextField
+          size="small"
+          label="Modelo"
+          value={model?.name ?? ''}
+          onClick={() => setModelOpen(true)}
+          slotProps={readOnly}
+          sx={{ cursor: 'pointer' }}
+        />
         <CourseSelector key={formKey} courses={courses} onChange={changeCourse} />
         <Autocomplete
           options={classStudents}
@@ -149,36 +168,38 @@ export default function PautaNewPage() {
           value={student ? displayText(studentName(student)) : ''}
           slotProps={readOnly}
         />
-        {['t1', 't2', 't3', 't4', 't5', 't6'].map((key) => (
+        {(model?.columns ?? []).map((column) => (
           <TextField
-            key={key}
+            key={column.code}
             size="small"
-            label={key.toUpperCase()}
-            value={value(preview?.[key])}
+            label={column.label}
+            value={fieldValue(column)}
             slotProps={readOnly}
           />
         ))}
-        <TextField size="small" label="Frequência" value={value(preview?.frequency)} slotProps={readOnly} />
-        <TextField size="small" label="Exame1" value={value(preview?.exam1)} slotProps={readOnly} />
-        <TextField size="small" label="Exame2" value={value(preview?.exam2)} slotProps={readOnly} />
-        <TextField size="small" label="Trabalho" value={value(preview?.work)} slotProps={readOnly} />
-        <TextField size="small" label="Média Final" value={value(preview?.finalAverage)} slotProps={readOnly} />
-        <TextField
-          size="small"
-          label="Resultado"
-          value={preview?.result ? resultLabels[preview.result] : ''}
-          slotProps={readOnly}
-        />
         <div className="cacoin-test-registration-actions">
           <Button
             type="submit"
             variant="contained"
-            disabled={saving || loading || !preview?.complete}
+            disabled={saving || loading || !model || !preview?.complete}
           >
             {saving ? 'A lançar…' : 'Lançar pauta'}
           </Button>
         </div>
       </form>
+      <GradeModelDialog
+        open={modelOpen}
+        models={models}
+        loading={modelsLoading}
+        error={modelsError}
+        selected={model}
+        onSelect={(selected) => {
+          setModel(selected);
+          setPreview(null);
+          setModelOpen(false);
+        }}
+        onClose={() => setModelOpen(false)}
+      />
     </section>
   );
 }

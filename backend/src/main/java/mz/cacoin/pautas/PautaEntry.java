@@ -16,6 +16,7 @@ import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import mz.cacoin.assessments.GradeModels;
 import mz.cacoin.courses.Course;
 import mz.cacoin.students.Student;
 
@@ -43,41 +44,48 @@ public class PautaEntry {
   @Column(name = "academic_year", nullable = false)
   private int academicYear;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal t1;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal t2;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal t3;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal t4;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal t5;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal t6;
 
-  @Column(nullable = false)
-  private int frequency;
+  @Column
+  private Integer frequency;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal exam1;
 
-  @Column(nullable = false, precision = 4, scale = 2)
+  @Column(precision = 4, scale = 2)
   private BigDecimal exam2;
 
-  @Column(name = "work_grade", nullable = false, precision = 4, scale = 2)
+  @Column(name = "work_grade", precision = 4, scale = 2)
   private BigDecimal work;
 
-  @Column(name = "final_average", nullable = false)
-  private int finalAverage;
+  @Column(name = "final_average")
+  private Integer finalAverage;
 
   @Column(nullable = false, length = 10)
   private String result;
+
+  @Column(nullable = false, length = 30, columnDefinition = "varchar(30) not null default 'STANDARD'")
+  private String model = GradeModels.STANDARD;
+
+  /** Notas e valores calculados dos modelos que não são o padrão (JSON). */
+  @Column(columnDefinition = "text")
+  private String details;
 
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;

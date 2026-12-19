@@ -32,4 +32,9 @@ public record PautaResponse(
     Integer finalAverage,
     String result,
     boolean complete,
-    List<String> missing) {}
+    List<String> missing,
+    String model,
+    String modelName,
+    List<PautaField> fields,
+    String observation,
+    BigDecimal finalValue) {}

@@ -215,6 +215,7 @@ public class TeacherPolicy {
     // Registo de notas
     get("/api/assessments/sheets", course, null);
     add(Set.of("POST"), "/api/assessments/sheets", Filter.NONE, null);
+    get("/api/assessments/models", Filter.NONE, null);
     get("/api/assessments/teachers", Filter.NONE, courseParamGuard());
     get("/api/assessments/grades", Filter.NONE, courseParamGuard());
     add(Set.of("POST", "DELETE"), "/api/assessments/sheets/{id}/students/{studentId}/**",

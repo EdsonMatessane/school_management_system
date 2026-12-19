@@ -40,7 +40,7 @@ public class AssessmentGrade {
   @JoinColumn(name = "student_id", nullable = false)
   private Student student;
 
-  @Column(nullable = false, length = 2)
+  @Column(nullable = false, length = 30)
   private String component;
 
   @Column(precision = 4, scale = 2)

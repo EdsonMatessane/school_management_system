@@ -86,6 +86,10 @@ public class AssessmentService {
     Course course = courses.findById(request.courseId())
         .filter(Course::isActive)
         .orElseThrow(() -> badRequest("O curso selecionado não existe ou está inativo"));
+    String modelCode = GradeModels.normalize(request.model());
+    if (modelCode == null) {
+      throw badRequest("O modelo indicado é inválido");
+    }
     int year = SystemDate.year();
     List<StaffMember> teachers = courseTeachers(course.getId());
     if (teachers.isEmpty()) {
@@ -118,6 +122,7 @@ public class AssessmentService {
     AssessmentSheet sheet = new AssessmentSheet();
     sheet.setCourse(course);
     sheet.setAcademicYear(year);
+    sheet.setModel(modelCode);
     AssessmentSheet saved = sheets.save(sheet);
     List<AssessmentSheetTeacher> links = new ArrayList<>();
     for (StaffMember teacher : teachers) {
@@ -136,6 +141,10 @@ public class AssessmentService {
         members.stream().map(Student::getId).collect(Collectors.toSet()), 0);
   }
 
+  public List<AssessmentModelResponse> models() {
+    return GradeModels.all().stream().map(AssessmentModelResponse::of).toList();
+  }
+
   @Transactional(readOnly = true)
   public List<AssessmentTeacherResponse> teachers(Long courseId) {
     if (courseId == null) {
@@ -147,7 +156,7 @@ public class AssessmentService {
   @Transactional(readOnly = true)
   public List<AssessmentEntryResponse> entries(Long sheetId, String componentCode) {
     AssessmentSheet sheet = findSheet(sheetId);
-    String component = requireComponent(componentCode);
+    String component = requireComponent(sheet, componentCode);
     Map<Long, AssessmentGrade> byStudent = grades.findAllBySheetIdAndComponent(sheetId, component)
         .stream().collect(Collectors.toMap(item -> item.getStudent().getId(), Function.identity()));
     return studentsOf(sheet).stream().map(student -> {
@@ -167,7 +176,7 @@ public class AssessmentService {
       Long sheetId, String componentCode, AssessmentGradesRequest request) {
     testSettings.requireGradeReleasePeriodOpen();
     AssessmentSheet sheet = findSheet(sheetId);
-    String component = requireComponent(componentCode);
+    String component = requireComponent(sheet, componentCode);
     if (request == null || request.entries() == null) {
       throw badRequest("Indique as notas a guardar");
     }
@@ -271,7 +280,7 @@ public class AssessmentService {
         Map<String, AssessmentGrade> own =
             byStudent.getOrDefault(student.getId(), Collections.emptyMap());
         Map<String, AssessmentCell> cells = new LinkedHashMap<>();
-        for (String code : AssessmentComponents.CODES) {
+        for (String code : GradeModels.of(yearSheet).inputCodes()) {
           AssessmentGrade grade = own.get(code);
           cells.put(code, grade == null ? null : new AssessmentCell(grade.getGrade(), grade.isAbsent()));
         }
@@ -297,9 +306,10 @@ public class AssessmentService {
         .filter(item -> item.getStudent().getId().equals(studentId))
         .map(AssessmentGrade::getComponent)
         .collect(Collectors.toSet());
-    List<String> missing = AssessmentComponents.CODES.stream()
+    GradeModels.Model model = GradeModels.of(sheet);
+    List<String> missing = model.inputCodes().stream()
         .filter(code -> !done.contains(code))
-        .map(AssessmentComponents::label)
+        .map(code -> GradeModels.label(model.code(), code))
         .toList();
     if (!missing.isEmpty()) {
       throw badRequest("Não pode concluir: faltam as avaliações " + String.join(", ", missing)
@@ -427,8 +437,8 @@ public class AssessmentService {
     return value.setScale(2, RoundingMode.UNNECESSARY);
   }
 
-  private String requireComponent(String code) {
-    String component = AssessmentComponents.normalize(code);
+  private String requireComponent(AssessmentSheet sheet, String code) {
+    String component = GradeModels.normalizeComponent(sheet.getModel(), code);
     if (component == null) {
       throw badRequest("A avaliação indicada é inválida");
     }
@@ -451,12 +461,15 @@ public class AssessmentService {
     Map<String, Long> gradedByComponent = sheetGrades.stream()
         .filter(grade -> studentIds.contains(grade.getStudent().getId()))
         .collect(Collectors.groupingBy(AssessmentGrade::getComponent, Collectors.counting()));
-    List<AssessmentComponentProgress> progress = AssessmentComponents.CODES.stream()
-        .map(code -> new AssessmentComponentProgress(
-            code,
-            AssessmentComponents.label(code),
-            gradedByComponent.getOrDefault(code, 0L).intValue(),
-            studentIds.size()))
+    GradeModels.Model model = GradeModels.of(sheet);
+    List<AssessmentComponentProgress> progress = model.inputs().stream()
+        .map(column -> new AssessmentComponentProgress(
+            column.code(),
+            column.label(),
+            gradedByComponent.getOrDefault(column.code(), 0L).intValue(),
+            studentIds.size(),
+            column.group(),
+            column.shortLabel()))
         .toList();
     boolean complete = studentIds.isEmpty()
         ? concluded > 0
@@ -475,7 +488,9 @@ public class AssessmentService {
         teachers.stream().map(item -> toTeacher(item.getTeacher())).toList(),
         progress,
         studentIds.size(),
-        complete ? "COMPLETE" : "PENDING");
+        complete ? "COMPLETE" : "PENDING",
+        model.code(),
+        model.name());
   }
 
   private AssessmentTeacherResponse toTeacher(StaffMember member) {

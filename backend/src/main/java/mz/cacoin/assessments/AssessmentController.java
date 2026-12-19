@@ -33,6 +33,11 @@ public class AssessmentController {
     return assessments.create(request);
   }
 
+  @GetMapping("/models")
+  public List<AssessmentModelResponse> models() {
+    return assessments.models();
+  }
+
   @GetMapping("/teachers")
   public List<AssessmentTeacherResponse> teachers(@RequestParam(required = false) Long courseId) {
     return assessments.teachers(courseId);

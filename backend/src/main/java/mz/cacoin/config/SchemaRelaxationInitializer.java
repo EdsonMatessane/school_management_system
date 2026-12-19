@@ -25,7 +25,8 @@ public class SchemaRelaxationInitializer implements ApplicationRunner {
       new String[] {"task_comments", "author"},
       new String[] {"internal_expenses", "requester_name"},
       new String[] {"purchases", "quantity unit_price total_price"},
-      new String[] {"purchase_returns", "quantity unit_price total_price"});
+      new String[] {"purchase_returns", "quantity unit_price total_price"},
+      new String[] {"pauta_entries", "t1 t2 t3 t4 t5 t6 frequency exam1 exam2 work_grade final_average"});
 
   private static final String[][] OBSOLETE_CONSTRAINTS = {
       {"staff_members", "staff_members_staff_type_check"},
@@ -36,6 +37,10 @@ public class SchemaRelaxationInitializer implements ApplicationRunner {
       {"test_registrations", "test_registrations_amount_check"},
       {"exam_registrations", "exam_registrations_amount_check"},
       {"assessment_sheets", "uq_assessment_sheets_course_year"}
+  };
+
+  private static final String[] COLUMN_TYPES = {
+      "assessment_grades ALTER COLUMN component TYPE varchar(30)"
   };
 
   private static final String[] OBSOLETE_INDEXES = {"ix_online_lessons_status", "uq_students_student_number"};
@@ -57,6 +62,9 @@ public class SchemaRelaxationInitializer implements ApplicationRunner {
     for (String[] constraint : OBSOLETE_CONSTRAINTS) {
       execute("ALTER TABLE IF EXISTS " + constraint[0] + " DROP CONSTRAINT IF EXISTS "
           + constraint[1]);
+    }
+    for (String change : COLUMN_TYPES) {
+      execute("ALTER TABLE IF EXISTS " + change);
     }
     for (String index : OBSOLETE_INDEXES) {
       execute("DROP INDEX IF EXISTS " + index);

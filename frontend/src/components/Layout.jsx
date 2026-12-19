@@ -210,16 +210,6 @@ const studentTestLinks = [
     ],
   },
   {
-    id: 'student-tests-assessments',
-    label: 'Avaliações',
-    icon: ClipboardPen,
-    links: [
-      { id: 'student-test-create', label: 'Criar', icon: Plus },
-      { id: 'student-test-manage', label: 'Gerir', icon: ClipboardList },
-      { id: 'student-test-history', label: 'Histórico', icon: History },
-    ],
-  },
-  {
     id: 'student-tests-records',
     label: 'Registo de Notas',
     icon: ClipboardList,

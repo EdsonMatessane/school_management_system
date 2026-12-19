@@ -33,8 +33,10 @@ public class PautaController {
 
   @GetMapping("/preview")
   public PautaResponse preview(
-      @RequestParam Long studentId, @RequestParam(required = false) Integer year) {
-    return pautas.preview(studentId, year);
+      @RequestParam Long studentId,
+      @RequestParam(required = false) Integer year,
+      @RequestParam(required = false) String model) {
+    return pautas.preview(studentId, year, model);
   }
 
   @PostMapping

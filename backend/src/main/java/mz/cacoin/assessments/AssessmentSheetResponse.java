@@ -16,4 +16,6 @@ public record AssessmentSheetResponse(
     List<AssessmentTeacherResponse> teachers,
     List<AssessmentComponentProgress> components,
     int students,
-    String status) {}
+    String status,
+    String model,
+    String modelName) {}

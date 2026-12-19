@@ -13,8 +13,6 @@ import {
   StudentCardsPage,
   StudentFeesManagement,
   StudentEnrollmentPayments,
-  StudentTestCreatePage,
-  StudentTestManagementPage,
   StudentExamCreatePage,
   StudentExamManagementPage,
   TestDashboardPage,
@@ -143,8 +141,6 @@ export default function App({ teacher = false, hr = false }) {
   }
   const [studentNotice, setStudentNotice] = useState('');
   const [editingStudent, setEditingStudent] = useState(null);
-  const [testNotice, setTestNotice] = useState('');
-  const [editingTest, setEditingTest] = useState(null);
   const [examNotice, setExamNotice] = useState('');
   const [editingExam, setEditingExam] = useState(null);
   const [staffNotice, setStaffNotice] = useState('');
@@ -183,8 +179,6 @@ export default function App({ teacher = false, hr = false }) {
 
   const changeSection = (section) => {
     setEditingOnlineLesson(null);
-    setEditingTest(null);
-    setTestNotice('');
     setEditingExam(null);
     setExamNotice('');
     setActiveSection(section);
@@ -733,58 +727,6 @@ export default function App({ teacher = false, hr = false }) {
       ) : activeSection === 'finance-overview-reports' ? (
         <Suspense fallback={<p>A carregar relatórios…</p>}>
           <SalaryReportsPage />
-        </Suspense>
-      ) : activeSection === 'student-test-create' ? (
-        <Suspense fallback={<p>A carregar formulário do teste…</p>}>
-          <StudentTestCreatePage
-            key={editingTest?.id ?? 'new'}
-            test={editingTest}
-            onCancel={() => {
-              const returnSection = editingTest?.completed
-                ? 'student-test-history'
-                : 'student-test-manage';
-              setEditingTest(null);
-              setActiveSection(returnSection);
-            }}
-            onSaved={(savedTest, isUpdate) => {
-              setEditingTest(null);
-              setTestNotice(
-                isUpdate
-                  ? `O teste ${savedTest.name} foi atualizado com sucesso.`
-                  : `O teste ${savedTest.name} foi criado com sucesso.`,
-              );
-              setActiveSection('student-test-manage');
-            }}
-          />
-        </Suspense>
-      ) : activeSection === 'student-test-manage' ||
-        activeSection === 'student-test-history' ? (
-        <Suspense fallback={<p>A carregar testes…</p>}>
-          <StudentTestManagementPage
-            key={activeSection}
-            historyMode={activeSection === 'student-test-history'}
-            successMessage={testNotice}
-            onStatusChanged={(changedTest, completed) => {
-              setTestNotice(
-                completed
-                  ? `O teste ${changedTest.name} foi concluído e movido para Histórico.`
-                  : `O teste ${changedTest.name} foi reaberto e voltou para Gerir.`,
-              );
-              setActiveSection(
-                completed ? 'student-test-history' : 'student-test-manage',
-              );
-            }}
-            onEdit={(editedTest) => {
-              setEditingTest(editedTest);
-              setTestNotice('');
-              setActiveSection('student-test-create');
-            }}
-            onCreate={() => {
-              setEditingTest(null);
-              setTestNotice('');
-              setActiveSection('student-test-create');
-            }}
-          />
         </Suspense>
       ) : activeSection === 'student-exam-create' ? (
         <Suspense fallback={<p>A carregar formulário do exame…</p>}>

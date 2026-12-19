@@ -83,7 +83,7 @@ export default function PautaDashboardPage() {
     : [];
   const approved = filtered.filter((item) => item.result === 'APPROVED').length;
   const rejected = filtered.length - approved;
-  const averages = filtered.map((item) => item.finalAverage);
+  const averages = filtered.map((item) => Number(item.finalValue ?? item.finalAverage));
   const classAverage = averages.length
     ? (averages.reduce((total, value) => total + value, 0) / averages.length).toFixed(1)
     : '—';
@@ -91,8 +91,8 @@ export default function PautaDashboardPage() {
     { label: 'Estudantes', value: classStudents.length, icon: UsersRound, detail: 'Activos no curso' },
     { label: 'Pautas lançadas', value: filtered.length, icon: FileText, detail: `Ano ${year}` },
     { label: 'Pendentes', value: Math.max(0, classStudents.length - filtered.length), icon: Clock3, detail: 'Sem pauta lançada' },
-    { label: 'Aprovados', value: approved, icon: CircleCheck, detail: 'Média final de 10 ou mais' },
-    { label: 'Reprovados', value: rejected, icon: UserX, detail: 'Média final abaixo de 10' },
+    { label: 'Aprovados', value: approved, icon: CircleCheck, detail: 'Pautas com resultado aprovado' },
+    { label: 'Reprovados', value: rejected, icon: UserX, detail: 'Pautas com resultado reprovado' },
     { label: 'Taxa de aprovação', value: filtered.length ? `${((approved / filtered.length) * 100).toFixed(1)}%` : '—', icon: GraduationCap, detail: 'Aprovados sobre lançados' },
     { label: 'Média da turma', value: classAverage, icon: TrendingUp, detail: 'Média das médias finais' },
     { label: 'Maior média', value: averages.length ? Math.max(...averages) : '—', icon: ClipboardList, detail: 'Melhor média final' },

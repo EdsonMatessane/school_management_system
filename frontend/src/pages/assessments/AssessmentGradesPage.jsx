@@ -34,7 +34,6 @@ import {
 import { displayText } from '../../utils/displayText';
 import { filterBySearch } from '../../utils/search';
 import {
-  assessmentComponents,
   displayCell,
   errorMessage,
   getGradeError,
@@ -44,18 +43,13 @@ import {
   teachersLabel,
 } from './assessmentUtils';
 
-const columns = [
+const buildColumns = (components) => [
   { key: 'studentCode', label: 'Código do Estudante' },
   { key: 'studentName', label: 'Nome' },
-  ...assessmentComponents.map((item) => ({ key: item.code, label: item.label })),
+  ...components.map((item) => ({ key: item.code, label: item.label })),
   { key: 'teachers', label: 'Professor/es' },
 ];
 const statusColumn = { key: 'status', label: 'Estado' };
-const actionColumns = [
-  ...columns,
-  statusColumn,
-  { key: 'actions', label: 'Acções', align: 'right' },
-];
 
 /** Valor de uma nota para editar: "-" quando ausente, vazio quando ainda não existe. */
 const editableValue = (cell) => {
@@ -151,6 +145,14 @@ export default function AssessmentGradesPage({ mode = 'grades' }) {
   );
 
   const numbers = useMemo(() => sheetNumbers(yearSheets), [yearSheets]);
+  const activeSheet = yearSheets.find((item) => item.id === sheetId) ?? null;
+  const components = useMemo(() => activeSheet?.components ?? [], [activeSheet]);
+  const columns = useMemo(() => buildColumns(components), [components]);
+  const actionColumns = useMemo(() => [
+    ...columns,
+    statusColumn,
+    { key: 'actions', label: 'Acções', align: 'right' },
+  ], [columns]);
   const activeLabel = sheetId ? sheetLabel(numbers[sheetId], year) : '';
 
   const visibleRows = useMemo(() => filterBySearch(rows, searchTerm, (row) => [
@@ -160,13 +162,14 @@ export default function AssessmentGradesPage({ mode = 'grades' }) {
   const exportRows = visibleRows.map((row) => ({
     studentCode: row.studentCode,
     studentName: displayText(row.studentName),
-    ...Object.fromEntries(assessmentComponents.map((item) => [item.code, displayCell(row.grades[item.code])])),
+    ...Object.fromEntries(components.map((item) => [item.code, displayCell(row.grades[item.code])])),
     teachers: teachersLabel(row.teachers),
     status: row.completed ? 'Concluído' : 'Em curso',
   }));
   const exportColumns = history ? columns : [...columns, statusColumn];
   const title = `${history ? 'Histórico de Notas' : 'Notas'} ${course ? activeLabel || year : ''}`.trim();
   const details = course ? [
+    ...(activeSheet ? [{ label: 'Modelo', value: displayText(activeSheet.modelName) }] : []),
     { label: 'Curso', value: displayText(course.name) },
     { label: 'Categoria', value: displayText(course.categoryName) },
     { label: 'Nível', value: displayText(course.levelName) },
@@ -176,19 +179,19 @@ export default function AssessmentGradesPage({ mode = 'grades' }) {
   const openEdit = (row) => {
     setDialogError('');
     setValues(Object.fromEntries(
-      assessmentComponents.map((item) => [item.code, editableValue(row.grades[item.code])]),
+      components.map((item) => [item.code, editableValue(row.grades[item.code])]),
     ));
     setEditing(row);
   };
 
   const submitEdit = async (event) => {
     event.preventDefault();
-    const invalid = assessmentComponents.find((item) => getGradeError(values[item.code] ?? ''));
+    const invalid = components.find((item) => getGradeError(values[item.code] ?? ''));
     if (invalid) {
       setDialogError(`Nota inválida em ${invalid.label}.`);
       return;
     }
-    const changed = assessmentComponents.filter((item) => (
+    const changed = components.filter((item) => (
       (values[item.code] ?? '').trim() !== editableValue(editing.grades[item.code])
     ));
     setSaving(true);
@@ -282,7 +285,7 @@ export default function AssessmentGradesPage({ mode = 'grades' }) {
             <Tab
               key={item.id}
               value={item.id}
-              label={sheetLabel(numbers[item.id], item.academicYear)}
+              label={`${sheetLabel(numbers[item.id], item.academicYear)} · ${displayText(item.modelName)}`}
             />
           ))}
         </Tabs>
@@ -304,7 +307,7 @@ export default function AssessmentGradesPage({ mode = 'grades' }) {
             <TableCell>{rowNumber}</TableCell>
             <TableCell>{row.studentCode}</TableCell>
             <TableCell>{displayText(row.studentName)}</TableCell>
-            {assessmentComponents.map((item) => (
+            {components.map((item) => (
               <TableCell key={item.code}>{displayCell(row.grades[item.code])}</TableCell>
             ))}
             <TableCell>{teachersLabel(row.teachers)}</TableCell>
@@ -357,7 +360,7 @@ export default function AssessmentGradesPage({ mode = 'grades' }) {
           <DialogContent>
             {dialogError && <Alert severity="error" sx={{ mb: 1 }}>{dialogError}</Alert>}
             <div className="cacoin-test-registration-form" style={{ paddingTop: 8 }}>
-              {assessmentComponents.map((item) => (
+              {components.map((item) => (
                 <TextField
                   key={item.code}
                   size="small"

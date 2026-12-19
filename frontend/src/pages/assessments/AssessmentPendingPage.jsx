@@ -31,7 +31,6 @@ import {
 import { displayText } from '../../utils/displayText';
 import { filterBySearch } from '../../utils/search';
 import {
-  assessmentComponents,
   errorMessage,
   formatGrade,
   getGradeError,
@@ -46,14 +45,13 @@ const filterStudents = createFilterOptions({
   limit: 30,
 });
 
-const statusCodes = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'E1', 'E2', 'TR'];
-
 // Componentes com nota separados por vírgula; "-" marca os que ainda não têm nota.
-const statusText = (grades) => statusCodes
-  .map((code) => (grades?.[code] ? code : '-'))
+const statusText = (components, grades) => (components ?? [])
+  .map((item) => (grades?.[item.code] ? item.code : '-'))
   .join(', ');
 
 const columns = [
+  { key: 'modelName', label: 'Modelo' },
   { key: 'courseName', label: 'Curso' },
   { key: 'categoryName', label: 'Categoria' },
   { key: 'levelName', label: 'Nível' },
@@ -69,7 +67,7 @@ export default function AssessmentPendingPage() {
   const [tab, setTab] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [active, setActive] = useState(null);
-  const [component, setComponent] = useState('T1');
+  const [component, setComponent] = useState('');
   const [entries, setEntries] = useState([]);
   const [values, setValues] = useState({});
   const [dialogLoading, setDialogLoading] = useState(false);
@@ -147,10 +145,11 @@ export default function AssessmentPendingPage() {
   const openSheet = (sheet) => {
     setStudentFilter('');
     setViewOpen(false);
+    const first = sheet.components[0]?.code ?? '';
     setActive(sheet);
-    setComponent('T1');
+    setComponent(first);
     setNotice('');
-    loadEntries(sheet.id, 'T1');
+    loadEntries(sheet.id, first);
   };
 
   const changeComponent = (_, code) => {
@@ -186,7 +185,7 @@ export default function AssessmentPendingPage() {
       setEntries(saved);
       const refreshed = await loadSheets();
       const updated = refreshed.find((item) => item.id === active.id);
-      setNotice(`${assessmentComponents.find((item) => item.code === component).label} guardado.`);
+      setNotice(`${active.components.find((item) => item.code === component)?.label ?? ''} guardado.`);
       if (updated) {
         setActive(updated);
         if (viewOpen) loadStatus(updated);
@@ -216,6 +215,7 @@ export default function AssessmentPendingPage() {
       && item.academicYear === activeTab.year && numbers[item.id] === activeTab.number),
     searchTerm,
     (item) => [
+      item.modelName,
       item.courseName,
       item.categoryName,
       item.levelName,
@@ -264,6 +264,7 @@ export default function AssessmentPendingPage() {
         renderRow={(row, rowNumber) => (
           <TableRow key={row.id} hover>
             <TableCell>{rowNumber}</TableCell>
+            <TableCell>{displayText(row.modelName)}</TableCell>
             <TableCell>{displayText(row.courseName)}</TableCell>
             <TableCell>{displayText(row.categoryName)}</TableCell>
             <TableCell>{displayText(row.levelName)}</TableCell>
@@ -418,7 +419,7 @@ export default function AssessmentPendingPage() {
               <TableCell>{rowNumber}</TableCell>
               <TableCell>{row.studentCode}</TableCell>
               <TableCell>{displayText(row.studentName)}</TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>{statusText(row.grades)}</TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>{statusText(active?.components, row.grades)}</TableCell>
             </TableRow>
           )}
         />

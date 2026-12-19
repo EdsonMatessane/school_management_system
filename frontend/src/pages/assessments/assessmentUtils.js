@@ -1,16 +1,4 @@
 import { formatGrade } from '../../utils/grade';
-export const assessmentComponents = [
-  { code: 'T1', label: 'T1' },
-  { code: 'T2', label: 'T2' },
-  { code: 'T3', label: 'T3' },
-  { code: 'T4', label: 'T4' },
-  { code: 'T5', label: 'T5' },
-  { code: 'T6', label: 'T6' },
-  { code: 'E1', label: 'Exame1' },
-  { code: 'E2', label: 'Exame2' },
-  { code: 'TR', label: 'Trabalho' },
-];
-
 export { formatGrade };
 
 export const displayCell = (cell) => {

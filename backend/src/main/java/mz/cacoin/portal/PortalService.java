@@ -2,7 +2,7 @@ package mz.cacoin.portal;
 
 import mz.cacoin.assessments.AssessmentGradeRepository;
 import mz.cacoin.assessments.AssessmentGrade;
-import mz.cacoin.assessments.AssessmentComponents;
+import mz.cacoin.assessments.GradeModels;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -397,7 +397,7 @@ public class PortalService {
   private PortalDtos.GradeLine line(AssessmentGrade grade) {
     var sheet = grade.getSheet();
     return new PortalDtos.GradeLine(
-        AssessmentComponents.label(grade.getComponent()),
+        GradeModels.label(sheet.getModel(), grade.getComponent()),
         sheet.getCourse().getName() + " " + sheet.getAcademicYear(),
         grade.getGrade(),
         BigDecimal.valueOf(20),

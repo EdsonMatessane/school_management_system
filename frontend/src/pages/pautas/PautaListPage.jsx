@@ -10,6 +10,8 @@ import {
   IconButton,
   MenuItem,
   Stack,
+  Tab,
+  Tabs,
   TableCell,
   TableRow,
   TextField,
@@ -31,31 +33,18 @@ import { displayText } from '../../utils/displayText';
 import { filterBySearch } from '../../utils/search';
 import {
   errorMessage,
+  fieldText,
   formatGrade,
-  resultClass,
-  resultLabels,
+  statusClass,
+  statusLabel,
 } from './pautaUtils';
 
-const columns = [
+const baseColumns = [
   { key: 'studentCode', label: 'Código do Estudante' },
   { key: 'studentName', label: 'Nome' },
   { key: 'biNumber', label: 'BI' },
   { key: 'phone', label: 'Telefone' },
-  { key: 't1', label: 'T1' },
-  { key: 't2', label: 'T2' },
-  { key: 't3', label: 'T3' },
-  { key: 't4', label: 'T4' },
-  { key: 't5', label: 'T5' },
-  { key: 't6', label: 'T6' },
-  { key: 'frequency', label: 'Frequência' },
-  { key: 'exam1', label: 'Exame1' },
-  { key: 'exam2', label: 'Exame2' },
-  { key: 'work', label: 'Trabalho' },
-  { key: 'finalAverage', label: 'Média Final' },
-  { key: 'result', label: 'Resultado' },
 ];
-const tableColumns = [...columns, { key: 'actions', label: 'Acções', align: 'right' }];
-const gradeKeys = ['t1', 't2', 't3', 't4', 't5', 't6', 'exam1', 'exam2', 'work'];
 
 export default function PautaListPage() {
   const currentYear = systemDate().getFullYear();
@@ -64,6 +53,7 @@ export default function PautaListPage() {
   const [years, setYears] = useState([currentYear]);
   const [year, setYear] = useState(currentYear);
   const [pautas, setPautas] = useState([]);
+  const [modelTab, setModelTab] = useState('');
   const [deleteItem, setDeleteItem] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -124,25 +114,48 @@ export default function PautaListPage() {
     }
   };
 
-  const rows = useMemo(() => filterBySearch(pautas, searchTerm, (item) => [
+  const modelTabs = useMemo(() => {
+    const found = new Map();
+    pautas.forEach((item) => {
+      if (!found.has(item.model)) found.set(item.model, item.modelName);
+    });
+    return [...found].map(([code, name]) => ({ code, name }));
+  }, [pautas]);
+  const activeModel = modelTabs.find((item) => item.code === modelTab) ?? modelTabs[0];
+  const modelPautas = useMemo(
+    () => pautas.filter((item) => item.model === activeModel?.code),
+    [pautas, activeModel],
+  );
+  const fieldColumns = useMemo(() => (modelPautas[0]?.fields ?? []).map((field) => ({
+    key: field.code,
+    label: field.label,
+  })), [modelPautas]);
+  const columns = useMemo(() => [...baseColumns, ...fieldColumns], [fieldColumns]);
+  const tableColumns = useMemo(
+    () => [...columns, { key: 'actions', label: 'Acções', align: 'right' }],
+    [columns],
+  );
+
+  const rows = useMemo(() => filterBySearch(modelPautas, searchTerm, (item) => [
     item.studentCode,
     item.studentName,
     item.biNumber,
     item.phone,
-    resultLabels[item.result],
-  ]), [pautas, searchTerm]);
+    statusLabel(item.result),
+  ]), [modelPautas, searchTerm]);
   const exportRows = rows.map((item) => ({
     studentCode: item.studentCode,
     studentName: displayText(item.studentName),
     biNumber: displayText(item.biNumber),
     phone: displayText(item.phone),
-    ...Object.fromEntries(gradeKeys.map((key) => [key, formatGrade(item[key])])),
-    frequency: formatGrade(item.frequency),
-    finalAverage: formatGrade(item.finalAverage),
-    result: resultLabels[item.result],
+    ...Object.fromEntries(item.fields.map((field) => [
+      field.code,
+      fieldText(field, formatGrade, statusLabel),
+    ])),
   }));
-  const title = course ? `Pauta ${year}` : 'Pauta';
+  const title = course ? `Pauta ${activeModel ? `${activeModel.name} ` : ''}${year}` : 'Pauta';
   const details = course ? [
+    ...(activeModel ? [{ label: 'Modelo', value: activeModel.name }] : []),
     { label: 'Curso', value: displayText(course.name) },
     { label: 'Categoria', value: displayText(course.categoryName) },
     { label: 'Nível', value: displayText(course.levelName) },
@@ -185,6 +198,19 @@ export default function PautaListPage() {
         </TextField>
         <CourseSelector courses={courses} onChange={setCourse} />
       </form>
+      {modelTabs.length > 1 && (
+        <Tabs
+          value={activeModel.code}
+          onChange={(_, value) => setModelTab(value)}
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{ mb: 1 }}
+        >
+          {modelTabs.map((item) => (
+            <Tab key={item.code} value={item.code} label={item.name} />
+          ))}
+        </Tabs>
+      )}
       <StandardTable
         audit="PautaEntry"
         ariaLabel="Pautas"
@@ -203,19 +229,17 @@ export default function PautaListPage() {
             <TableCell>{displayText(row.studentName)}</TableCell>
             <TableCell>{displayText(row.biNumber)}</TableCell>
             <TableCell>{displayText(row.phone)}</TableCell>
-            {['t1', 't2', 't3', 't4', 't5', 't6'].map((key) => (
-              <TableCell key={key}>{formatGrade(row[key])}</TableCell>
+            {row.fields.map((field) => (
+              <TableCell key={field.code}>
+                {field.kind === 'STATUS' ? (
+                  field.text ? (
+                    <span className={`cacoin-status-badge ${statusClass(field.text)}`}>
+                      {statusLabel(field.text)}
+                    </span>
+                  ) : ''
+                ) : formatGrade(field.value)}
+              </TableCell>
             ))}
-            <TableCell>{formatGrade(row.frequency)}</TableCell>
-            <TableCell>{formatGrade(row.exam1)}</TableCell>
-            <TableCell>{formatGrade(row.exam2)}</TableCell>
-            <TableCell>{formatGrade(row.work)}</TableCell>
-            <TableCell>{formatGrade(row.finalAverage)}</TableCell>
-            <TableCell>
-              <span className={`cacoin-status-badge ${resultClass(row.result)}`}>
-                {resultLabels[row.result]}
-              </span>
-            </TableCell>
             <TableCell align="right">
               <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
                 <Tooltip title="Actualizar com as notas actuais">

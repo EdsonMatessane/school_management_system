@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
 import CourseSelector from '../../components/CourseSelector';
+import GradeModelDialog from '../../components/GradeModelDialog';
 import {
   createAssessmentSheet,
   getAssessmentTeachers,
   getCourses,
 } from '../../services/api';
 import { displayText } from '../../utils/displayText';
+import { useGradeModels } from '../../utils/gradeModels';
 import { errorMessage, teachersLabel } from './assessmentUtils';
 
 export default function AssessmentNewRecordPage() {
+  const { models, loading: modelsLoading, error: modelsError } = useGradeModels();
+  const [model, setModel] = useState(null);
+  const [modelOpen, setModelOpen] = useState(true);
   const [courses, setCourses] = useState([]);
   const [course, setCourse] = useState(null);
   const [teachers, setTeachers] = useState([]);
@@ -59,6 +64,10 @@ export default function AssessmentNewRecordPage() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (!model) {
+      setModelOpen(true);
+      return;
+    }
     if (!course) {
       setError('Selecione o curso, a categoria, o nível e a modalidade.');
       return;
@@ -67,8 +76,8 @@ export default function AssessmentNewRecordPage() {
     setError('');
     setNotice('');
     try {
-      const created = await createAssessmentSheet({ courseId: course.id });
-      setNotice(`Registo de ${created.academicYear} criado para ${displayText(created.courseName)}. Está em Registo Pendente.`);
+      const created = await createAssessmentSheet({ courseId: course.id, model: model.code });
+      setNotice(`Registo ${created.modelName} de ${created.academicYear} criado para ${displayText(created.courseName)}. Está em Registo Pendente.`);
       setCourse(null);
       setFormKey((current) => current + 1);
     } catch (saveError) {
@@ -94,6 +103,14 @@ export default function AssessmentNewRecordPage() {
         </Alert>
       )}
       <form className="cacoin-test-registration-form" onSubmit={submit}>
+        <TextField
+          size="small"
+          label="Modelo"
+          value={model?.name ?? ''}
+          onClick={() => setModelOpen(true)}
+          slotProps={{ input: { readOnly: true } }}
+          sx={{ cursor: 'pointer' }}
+        />
         <CourseSelector key={formKey} courses={courses} onChange={setCourse} />
         <TextField
           size="small"
@@ -105,12 +122,24 @@ export default function AssessmentNewRecordPage() {
           <Button
             type="submit"
             variant="contained"
-            disabled={saving || loading || !course || teachers.length === 0}
+            disabled={saving || loading || !model || !course || teachers.length === 0}
           >
             {saving ? 'A guardar…' : 'Criar registo'}
           </Button>
         </div>
       </form>
+      <GradeModelDialog
+        open={modelOpen}
+        models={models}
+        loading={modelsLoading}
+        error={modelsError}
+        selected={model}
+        onSelect={(selected) => {
+          setModel(selected);
+          setModelOpen(false);
+        }}
+        onClose={() => setModelOpen(false)}
+      />
     </section>
   );
 }

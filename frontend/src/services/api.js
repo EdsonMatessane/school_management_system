@@ -350,6 +350,8 @@ export const getAssessmentSheets = (params) =>
   api.get('/assessments/sheets', { params }).then((response) => response.data);
 export const createAssessmentSheet = (sheet) =>
   api.post('/assessments/sheets', sheet).then((response) => response.data);
+export const getGradeModels = () =>
+  api.get('/assessments/models').then((response) => response.data);
 export const getAssessmentTeachers = (courseId) =>
   api.get('/assessments/teachers', { params: { courseId } }).then((response) => response.data);
 export const getAssessmentEntries = (sheetId, component) =>
@@ -373,8 +375,8 @@ export const getPautas = (params) =>
   api.get('/pautas', { params }).then((response) => response.data);
 export const getPautaYears = () =>
   api.get('/pautas/years').then((response) => response.data);
-export const getPautaPreview = (studentId, year) =>
-  api.get('/pautas/preview', { params: { studentId, year } }).then((response) => response.data);
+export const getPautaPreview = (studentId, year, model) =>
+  api.get('/pautas/preview', { params: { studentId, year, model } }).then((response) => response.data);
 export const createPauta = (pauta) =>
   api.post('/pautas', pauta).then((response) => response.data);
 export const refreshPauta = (id) =>

@@ -75,12 +75,6 @@ const teacherGroupsByArea = {
     { id: 'student-tests', label: 'Testes', icon: ClipboardList,
       links: [
         { id: 'student-tests-dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { id: 'student-tests-assessments', label: 'Avaliações', icon: ClipboardList,
-          links: [
-            { id: 'student-test-create', label: 'Criar', icon: Plus },
-            { id: 'student-test-manage', label: 'Gerir', icon: ClipboardList },
-            { id: 'student-test-history', label: 'Histórico', icon: History },
-          ] },
         { id: 'student-tests-records', label: 'Registo de Notas', icon: GraduationCap,
           links: [
             { id: 'student-records-new', label: 'Novo Registo', icon: Plus },

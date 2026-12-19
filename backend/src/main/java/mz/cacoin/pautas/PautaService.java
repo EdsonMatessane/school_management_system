@@ -3,8 +3,12 @@ package mz.cacoin.pautas;
 import mz.cacoin.teacher.TeacherContext;
 import mz.cacoin.settings.SystemDate;
 import mz.cacoin.common.StudentCodes;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -12,9 +16,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import mz.cacoin.assessments.AssessmentComponents;
 import mz.cacoin.assessments.AssessmentGrade;
 import mz.cacoin.assessments.AssessmentGradeRepository;
+import mz.cacoin.assessments.GradeModels;
 import mz.cacoin.courses.Course;
 import mz.cacoin.students.Student;
 import mz.cacoin.students.StudentEnrollmentRepository;
@@ -27,6 +31,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class PautaService {
+  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final TypeReference<Map<String, Object>> DETAILS_TYPE = new TypeReference<>() {};
+
   private final PautaEntryRepository entries;
   private final AssessmentGradeRepository grades;
   private final StudentRepository students;
@@ -54,9 +61,15 @@ public class PautaService {
 
   @Transactional(readOnly = true)
   public PautaResponse preview(Long studentId, Integer year) {
+    return preview(studentId, year, null);
+  }
+
+  @Transactional(readOnly = true)
+  public PautaResponse preview(Long studentId, Integer year, String model) {
     Student student = findStudent(studentId);
     Course course = currentCourse(student);
-    return toResponse(null, student, course, year == null ? SystemDate.year() : year);
+    return toResponse(
+        null, student, course, year == null ? SystemDate.year() : year, requireModel(model));
   }
 
   @Transactional
@@ -80,7 +93,9 @@ public class PautaService {
     entry.setStudent(student);
     entry.setCourse(course);
     entry.setAcademicYear(year);
-    fill(entry, requireComplete(student, year));
+    GradeModels.Model model = requireModel(request.model());
+    entry.setModel(model.code());
+    fill(entry, model, requireComplete(student, year, model));
     return toResponse(entries.save(entry));
   }
 
@@ -88,7 +103,8 @@ public class PautaService {
   public PautaResponse refresh(Long id) {
     pautaSettings.requireLaunchPeriodOpen();
     PautaEntry entry = find(id);
-    fill(entry, requireComplete(entry.getStudent(), entry.getAcademicYear()));
+    GradeModels.Model model = GradeModels.get(entry.getModel());
+    fill(entry, model, requireComplete(entry.getStudent(), entry.getAcademicYear(), model));
     return toResponse(entries.save(entry));
   }
 
@@ -98,12 +114,25 @@ public class PautaService {
     entries.delete(find(id));
   }
 
-  private Map<String, BigDecimal> requireComplete(Student student, int year) {
-    Map<String, BigDecimal> values = collect(student.getId(), year);
-    List<String> missing = AssessmentComponents.CODES.stream()
+  private GradeModels.Model requireModel(String code) {
+    String normalized = GradeModels.normalize(code);
+    if (normalized == null) {
+      throw badRequest("O modelo indicado é inválido");
+    }
+    return GradeModels.get(normalized);
+  }
+
+  private List<String> missing(Map<String, BigDecimal> values, GradeModels.Model model) {
+    return model.inputCodes().stream()
         .filter(code -> !values.containsKey(code))
-        .map(AssessmentComponents::label)
+        .map(code -> GradeModels.label(model.code(), code))
         .toList();
+  }
+
+  private Map<String, BigDecimal> requireComplete(
+      Student student, int year, GradeModels.Model model) {
+    Map<String, BigDecimal> values = collect(student.getId(), year, model);
+    List<String> missing = missing(values, model);
     if (!missing.isEmpty()) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Notas incompletas: falta " + String.join(", ", missing));
@@ -111,9 +140,12 @@ public class PautaService {
     return values;
   }
 
-  private Map<String, BigDecimal> collect(Long studentId, int year) {
+  private Map<String, BigDecimal> collect(Long studentId, int year, GradeModels.Model model) {
     Map<String, BigDecimal> values = new HashMap<>();
     for (AssessmentGrade grade : grades.findAllBySheetAcademicYearAndStudentId(year, studentId)) {
+      if (!model.code().equals(GradeModels.modelCode(grade.getSheet()))) {
+        continue;
+      }
       values.put(
           grade.getComponent(),
           grade.isAbsent() || grade.getGrade() == null ? BigDecimal.ZERO : grade.getGrade());
@@ -121,22 +153,52 @@ public class PautaService {
     return values;
   }
 
-  private void fill(PautaEntry entry, Map<String, BigDecimal> values) {
-    List<BigDecimal> tests = AssessmentComponents.TESTS.stream().map(values::get).toList();
-    entry.setT1(tests.get(0));
-    entry.setT2(tests.get(1));
-    entry.setT3(tests.get(2));
-    entry.setT4(tests.get(3));
-    entry.setT5(tests.get(4));
-    entry.setT6(tests.get(5));
-    int frequency = PautaRules.frequency(tests);
-    entry.setFrequency(frequency);
-    entry.setExam1(values.get("E1"));
-    entry.setExam2(values.get("E2"));
-    entry.setWork(values.get("TR"));
-    int average = PautaRules.finalAverage(frequency, entry.getExam1(), entry.getExam2(), entry.getWork());
-    entry.setFinalAverage(average);
-    entry.setResult(PautaRules.result(average));
+  private void fill(PautaEntry entry, GradeModels.Model model, Map<String, BigDecimal> values) {
+    GradeModels.Evaluation evaluation = model.evaluate(values);
+    entry.setResult(evaluation.result());
+    if (GradeModels.STANDARD.equals(model.code())) {
+      entry.setT1(values.get("T1"));
+      entry.setT2(values.get("T2"));
+      entry.setT3(values.get("T3"));
+      entry.setT4(values.get("T4"));
+      entry.setT5(values.get("T5"));
+      entry.setT6(values.get("T6"));
+      entry.setFrequency(evaluation.computed().get("FREQ").intValueExact());
+      entry.setExam1(values.get("E1"));
+      entry.setExam2(values.get("E2"));
+      entry.setWork(values.get("TR"));
+      entry.setFinalAverage(evaluation.finalValue().intValueExact());
+      entry.setDetails(null);
+      return;
+    }
+    entry.setT1(null);
+    entry.setT2(null);
+    entry.setT3(null);
+    entry.setT4(null);
+    entry.setT5(null);
+    entry.setT6(null);
+    entry.setFrequency(null);
+    entry.setExam1(null);
+    entry.setExam2(null);
+    entry.setWork(null);
+    entry.setFinalAverage(null);
+    Map<String, Object> details = new LinkedHashMap<>();
+    details.put("values", orderedValues(model, values));
+    details.put("computed", evaluation.computed());
+    details.put("observation", evaluation.observation());
+    details.put("final", evaluation.finalValue());
+    try {
+      entry.setDetails(JSON.writeValueAsString(details));
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException("Não foi possível guardar a pauta", exception);
+    }
+  }
+
+  private Map<String, BigDecimal> orderedValues(
+      GradeModels.Model model, Map<String, BigDecimal> values) {
+    Map<String, BigDecimal> ordered = new LinkedHashMap<>();
+    model.inputCodes().forEach(code -> ordered.put(code, values.get(code)));
+    return ordered;
   }
 
   private PautaEntry find(Long id) {
@@ -161,39 +223,87 @@ public class PautaService {
   }
 
   private PautaResponse toResponse(PautaEntry entry) {
+    GradeModels.Model model = GradeModels.get(entry.getModel());
+    Map<String, BigDecimal> values = new LinkedHashMap<>();
+    Map<String, BigDecimal> computed = new LinkedHashMap<>();
+    String observation = null;
+    BigDecimal finalValue;
+    if (GradeModels.STANDARD.equals(model.code())) {
+      values.put("T1", entry.getT1());
+      values.put("T2", entry.getT2());
+      values.put("T3", entry.getT3());
+      values.put("T4", entry.getT4());
+      values.put("T5", entry.getT5());
+      values.put("T6", entry.getT6());
+      values.put("E1", entry.getExam1());
+      values.put("E2", entry.getExam2());
+      values.put("TR", entry.getWork());
+      computed.put("FREQ", BigDecimal.valueOf(entry.getFrequency()));
+      computed.put("FINAL", BigDecimal.valueOf(entry.getFinalAverage()));
+      finalValue = BigDecimal.valueOf(entry.getFinalAverage());
+    } else {
+      Map<String, Object> details = readDetails(entry.getDetails());
+      values.putAll(decimals(details.get("values")));
+      computed.putAll(decimals(details.get("computed")));
+      observation = details.get("observation") == null ? null : details.get("observation").toString();
+      finalValue = computed.get("FINAL");
+    }
     return build(entry.getId(), entry.getStudent(), entry.getCourse(), entry.getAcademicYear(),
-        List.of(entry.getT1(), entry.getT2(), entry.getT3(), entry.getT4(), entry.getT5(),
-            entry.getT6()),
-        entry.getFrequency(), entry.getExam1(), entry.getExam2(), entry.getWork(),
-        entry.getFinalAverage(), entry.getResult(), true, List.of());
+        model, values, computed, observation, entry.getResult(), finalValue, true, List.of());
   }
 
-  private PautaResponse toResponse(Long id, Student student, Course course, int year) {
-    Map<String, BigDecimal> values = collect(student.getId(), year);
-    List<String> missing = AssessmentComponents.CODES.stream()
-        .filter(code -> !values.containsKey(code))
-        .map(AssessmentComponents::label)
-        .toList();
-    List<BigDecimal> tests = AssessmentComponents.TESTS.stream()
-        .map(code -> values.get(code)).toList();
+  private PautaResponse toResponse(
+      Long id, Student student, Course course, int year, GradeModels.Model model) {
+    Map<String, BigDecimal> values = collect(student.getId(), year, model);
+    List<String> missing = missing(values, model);
     if (!missing.isEmpty()) {
-      return build(id, student, course, year, tests, null, values.get("E1"), values.get("E2"),
-          values.get("TR"), null, null, false, missing);
+      return build(id, student, course, year, model, values, Map.of(), null, null, null,
+          false, missing);
     }
-    int frequency = PautaRules.frequency(tests);
-    int average = PautaRules.finalAverage(
-        frequency, values.get("E1"), values.get("E2"), values.get("TR"));
-    return build(id, student, course, year, tests, frequency, values.get("E1"), values.get("E2"),
-        values.get("TR"), average, PautaRules.result(average), true, List.of());
+    GradeModels.Evaluation evaluation = model.evaluate(values);
+    return build(id, student, course, year, model, values, evaluation.computed(),
+        evaluation.observation(), evaluation.result(), evaluation.finalValue(), true, List.of());
+  }
+
+  private Map<String, Object> readDetails(String json) {
+    if (json == null || json.isBlank()) {
+      return Map.of();
+    }
+    try {
+      return JSON.readValue(json, DETAILS_TYPE);
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException("A pauta tem dados inválidos", exception);
+    }
+  }
+
+  private Map<String, BigDecimal> decimals(Object raw) {
+    Map<String, BigDecimal> result = new LinkedHashMap<>();
+    if (raw instanceof Map<?, ?> map) {
+      map.forEach((key, value) -> result.put(
+          String.valueOf(key), value == null ? null : new BigDecimal(value.toString())));
+    }
+    return result;
   }
 
   private PautaResponse build(
-      Long id, Student student, Course course, int year, List<BigDecimal> tests,
-      Integer frequency, BigDecimal exam1, BigDecimal exam2, BigDecimal work,
-      Integer finalAverage, String result, boolean complete, List<String> missing) {
+      Long id, Student student, Course course, int year, GradeModels.Model model,
+      Map<String, BigDecimal> values, Map<String, BigDecimal> computed, String observation,
+      String result, BigDecimal finalValue, boolean complete, List<String> missing) {
     String name = Stream.of(student.getFirstName(), student.getSurname())
         .filter(value -> value != null && !value.isBlank())
         .collect(Collectors.joining(" "));
+    List<PautaField> fields = model.columns().stream().map(column -> switch (column.kind()) {
+      case INPUT -> new PautaField(column.code(), column.group(), column.label(), "INPUT",
+          values.get(column.code()), null);
+      case COMPUTED -> new PautaField(column.code(), column.group(), column.label(), "COMPUTED",
+          computed.get(column.code()), null);
+      case STATUS -> new PautaField(column.code(), column.group(), column.label(), "STATUS",
+          null, "RESULT".equals(column.code()) ? result : observation);
+    }).toList();
+    boolean standard = GradeModels.STANDARD.equals(model.code());
+    Integer frequency = standard && computed.get("FREQ") != null
+        ? computed.get("FREQ").intValue() : null;
+    Integer finalAverage = standard && finalValue != null ? finalValue.intValue() : null;
     return new PautaResponse(
         id,
         student.getId(),
@@ -210,15 +320,25 @@ public class PautaService {
         course.getModality().getId(),
         course.getModality().getName(),
         year,
-        tests.get(0), tests.get(1), tests.get(2), tests.get(3), tests.get(4), tests.get(5),
+        standard ? values.get("T1") : null,
+        standard ? values.get("T2") : null,
+        standard ? values.get("T3") : null,
+        standard ? values.get("T4") : null,
+        standard ? values.get("T5") : null,
+        standard ? values.get("T6") : null,
         frequency,
-        exam1,
-        exam2,
-        work,
+        standard ? values.get("E1") : null,
+        standard ? values.get("E2") : null,
+        standard ? values.get("TR") : null,
         finalAverage,
         result,
         complete,
-        missing);
+        missing,
+        model.code(),
+        model.name(),
+        fields,
+        observation,
+        finalValue);
   }
 
   private ResponseStatusException badRequest(String message) {

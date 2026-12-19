@@ -33,6 +33,9 @@ public class AssessmentSheet {
   @Column(name = "academic_year", nullable = false)
   private int academicYear;
 
+  @Column(nullable = false, length = 30, columnDefinition = "varchar(30) not null default 'STANDARD'")
+  private String model = GradeModels.STANDARD;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 

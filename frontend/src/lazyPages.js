@@ -21,12 +21,6 @@ export const StudentFeesManagement = lazy(
 export const StudentEnrollmentPayments = lazy(
   () => import('./pages/students/StudentEnrollmentPayments'),
 );
-export const StudentTestCreatePage = lazy(
-  () => import('./pages/students/tests/StudentTestCreatePage'),
-);
-export const StudentTestManagementPage = lazy(
-  () => import('./pages/students/tests/StudentTestManagementPage'),
-);
 export const StudentExamCreatePage = lazy(
   () => import('./pages/students/exams/StudentExamCreatePage'),
 );
