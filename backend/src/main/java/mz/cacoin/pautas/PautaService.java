@@ -56,6 +56,9 @@ public class PautaService {
   private StudentRequestNotifier notifier;
 
   @Autowired(required = false)
+  private PautaBlockNoticeRecorder noticeRecorder;
+
+  @Autowired(required = false)
   private InstitutionProfileService institution;
 
   private record Blockers(List<String> unpaidMonthly, long unjustifiedAbsences) {
@@ -84,13 +87,10 @@ public class PautaService {
     if (blockers.unjustifiedAbsences() > 0) {
       parts.add("Faltas não justificadas: " + blockers.unjustifiedAbsences());
     }
-    return String.join("; ", parts);
+    return String.join(", ", parts);
   }
 
   private void notifyBlocked(Student student, Blockers blockers) {
-    if (notifier == null) {
-      return;
-    }
     String name = Stream.of(student.getFirstName(), student.getSurname())
         .filter(value -> value != null && !value.isBlank())
         .collect(Collectors.joining(" "));
@@ -99,10 +99,17 @@ public class PautaService {
         + " informa-lhe que, a sua pauta não foi gerada devido a " + blockMessage(blockers)
         + ", após feito resolvido a sua pauta estará disponível, para mais detalhes dirija-se"
         + " à direcção.";
-    try {
-      notifier.notify(student.getId(), message);
-    } catch (RuntimeException ignored) {
-      // a notificação não pode impedir a resposta ao utilizador
+    if (noticeRecorder != null) {
+      try {
+        noticeRecorder.record(student.getId(), message);
+      } catch (RuntimeException ignored) {
+      }
+    }
+    if (notifier != null) {
+      try {
+        notifier.notify(student.getId(), message);
+      } catch (RuntimeException ignored) {
+      }
     }
   }
 

@@ -404,14 +404,13 @@ public class AssessmentService {
   }
 
   List<Student> activeStudentsOfCourse(Long courseId) {
-    Map<Long, StudentEnrollment> latest = new LinkedHashMap<>();
+    Map<Long, Student> inCourse = new LinkedHashMap<>();
     for (StudentEnrollment enrollment : enrollments.findAllByOrderByCreatedAtDescIdDesc()) {
-      latest.putIfAbsent(enrollment.getStudent().getId(), enrollment);
+      if (enrollment.getCourse() != null && enrollment.getCourse().getId().equals(courseId)) {
+        inCourse.putIfAbsent(enrollment.getStudent().getId(), enrollment.getStudent());
+      }
     }
-    return latest.values().stream()
-        .filter(enrollment -> enrollment.getCourse() != null
-            && enrollment.getCourse().getId().equals(courseId))
-        .map(StudentEnrollment::getStudent)
+    return inCourse.values().stream()
         .filter(Student::isActive)
         .sorted(Comparator.comparing(Student::getId))
         .toList();

@@ -98,7 +98,7 @@ export default function PautaNewPage() {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!student || !preview?.complete) {
+    if (!student || !preview || (!preview.complete && !hasBlockers)) {
       setError('Seleccione um estudante com todas as notas lançadas.');
       return;
     }
@@ -126,6 +126,7 @@ export default function PautaNewPage() {
     }
   };
 
+  const hasBlockers = preview?.unpaidMonthly?.length > 0 || preview?.unjustifiedAbsences > 0;
   const fieldsByCode = Object.fromEntries((preview?.fields ?? []).map((field) => [field.code, field]));
   const fieldValue = (column) => {
     const field = fieldsByCode[column.code];
@@ -198,7 +199,7 @@ export default function PautaNewPage() {
           <Button
             type="submit"
             variant="contained"
-            disabled={saving || loading || !model || !preview?.complete}
+            disabled={saving || loading || !model || !preview || (!preview.complete && !hasBlockers)}
           >
             {saving ? 'A lançar…' : 'Lançar pauta'}
           </Button>
@@ -207,6 +208,10 @@ export default function PautaNewPage() {
       <Dialog open={Boolean(blocked)} onClose={() => setBlocked(null)} fullWidth maxWidth="sm">
         <DialogTitle>Não é possível gerar a pauta</DialogTitle>
         <DialogContent>
+          <p>
+            A pauta de {blocked?.studentCode} — {displayText(blocked?.studentName)} não pode ser
+            gerada enquanto existirem as pendências abaixo. O estudante foi notificado.
+          </p>
           {blocked?.unpaidMonthly?.length > 0 && (
             <>
               <strong>Mensalidades por pagar</strong>

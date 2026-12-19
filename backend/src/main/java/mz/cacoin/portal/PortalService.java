@@ -47,6 +47,8 @@ import mz.cacoin.onlineclasses.OnlineLesson;
 import mz.cacoin.onlineclasses.OnlineLessonRepository;
 import mz.cacoin.onlineclasses.OnlineMaterial;
 import mz.cacoin.onlineclasses.OnlineMaterialRepository;
+import mz.cacoin.pautas.PautaBlockNotice;
+import mz.cacoin.pautas.PautaBlockNoticeRepository;
 import mz.cacoin.pautas.PautaService;
 import mz.cacoin.notifications.NotificationMessage;
 import mz.cacoin.notifications.NotificationMessageRepository;
@@ -94,6 +96,7 @@ public class PortalService {
   private final ExamRegistrationService examRegistrations;
   private final TestRegistrationService testRegistrations;
   private final PautaService pautas;
+  private final PautaBlockNoticeRepository pautaNotices;
   private final AttendanceService attendances;
   private final AttendanceSettingsService attendanceSettings;
   private final AttendanceNotificationRepository attendanceNotifications;
@@ -637,6 +640,11 @@ public class PortalService {
             "JUSTIFIED".equals(row.justification()) || "PAYMENT_PENDING".equals(row.justification())
                 ? "pending" : "rejected",
             atStartOfDay(row.date())));
+
+    for (PautaBlockNotice notice : pautaNotices.findAllByStudentIdOrderByIdDesc(studentId)) {
+      addNotification(entries, "pauta-blocked:" + notice.getId(), "ACADEMIC",
+          "Pauta não gerada", notice.getMessage(), "rejected", notice.getCreatedAt());
+    }
 
     PortalDtos.Attendance attendance = attendance(studentId);
     List<AttendanceNotification> excessNotices =
