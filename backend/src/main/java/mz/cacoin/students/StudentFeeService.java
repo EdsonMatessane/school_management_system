@@ -91,11 +91,10 @@ public class StudentFeeService {
     return List.copyOf(result);
   }
 
-  /** Mensalidades já vencidas (mês actual incluído) e por pagar, com o curso de cada uma. */
+  /** Todas as mensalidades por pagar, vencidas ou futuras, com o curso de cada uma. */
   @Transactional
   public List<String> unpaidMonthly(Long studentId) {
     PaymentPeriodRules rules = periods.rules();
-    YearMonth now = SystemDate.month();
     List<String> result = new ArrayList<>();
     for (StudentEnrollment enrollment
         : enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId)) {
@@ -103,7 +102,6 @@ public class StudentFeeService {
       completeEnrollmentCharges(enrollment, list, rules);
       list.stream()
           .filter(charge -> "MONTHLY".equals(charge.getFeeType()))
-          .filter(charge -> !periodOf(charge).isAfter(now))
           .filter(charge -> totalDue(charge).subtract(paidAmount(charge.getId())).signum() > 0)
           .sorted(Comparator.comparing(this::periodOf))
           .forEach(charge -> result.add(

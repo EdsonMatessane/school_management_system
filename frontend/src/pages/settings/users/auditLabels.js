@@ -132,6 +132,7 @@ export const fieldLabels = {
   paymentStatus: 'Estado de pagamento', phone: 'Telefone', position: 'Cargo', priority: 'Prioridade',
   reason: 'Razão', recurring: 'Recorrente', requestDate: 'Data do pedido', result: 'Resultado',
   returnDate: 'Data de regresso', score: 'Nota', smsNumber: 'Número SMS', startAt: 'Início',
+  rejectedAt: 'Rejeitada em', rejectedBy: 'Rejeitada por', rejectionReason: 'Motivo de rejeição',
   startDate: 'Data de início', status: 'Estado', student: 'Estudante', surname: 'Apelido',
   teacher: 'Professor', title: 'Título', totalAmount: 'Valor total', type: 'Tipo',
   whatsappNumber: 'Número WhatsApp',

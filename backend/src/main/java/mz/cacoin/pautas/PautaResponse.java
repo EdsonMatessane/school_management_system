@@ -40,4 +40,7 @@ public record PautaResponse(
     BigDecimal finalValue,
     String status,
     List<String> unpaidMonthly,
-    long unjustifiedAbsences) {}
+    long unjustifiedAbsences,
+    String rejectionReason,
+    java.time.Instant rejectedAt,
+    String rejectedBy) {}

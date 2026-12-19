@@ -9,11 +9,18 @@ import {
   TableCell,
   TableHead,
   TableRow,
+  TextField,
 } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import CourseSelector from './CourseSelector';
 import { addStudentCourses, getCourses, getStudentCourses } from '../services/api';
 import { displayText } from '../utils/displayText';
+import { formatMoney as formatMoneyValue } from '../utils/money';
+
+const formatMoney = (amount) => formatMoneyValue(amount, { empty: '' });
+const formatDuration = (months) => (months ? `${months} ${months === 1 ? 'mês' : 'meses'}` : '');
+
+const noWrap = { whiteSpace: 'nowrap' };
 
 const messageOf = (error) =>
   error.response?.data?.message || error.message || 'Não foi possível concluir a operação.';
@@ -88,6 +95,13 @@ export default function StudentCoursesPanel({
       categoryName: item.categoryName,
       levelName: item.levelName,
       modalityName: item.modalityName,
+      durationMonths: item.durationMonths,
+      monthlyFeeAmount: item.monthlyFeeAmount,
+      monthlyFeeType: item.monthlyFeeType,
+      enrollmentFeeAmount: item.enrollmentFeeAmount,
+      enrollmentFeeType: item.enrollmentFeeType,
+      manualFeeType: item.manualFeeType,
+      manualFeeAmount: item.manualFeeAmount,
     })),
     ...staged.map((item) => ({
       key: `s${item.id}`,
@@ -95,6 +109,13 @@ export default function StudentCoursesPanel({
       categoryName: item.categoryName,
       levelName: item.levelName,
       modalityName: item.modalityName,
+      durationMonths: item.durationMonths,
+      monthlyFeeAmount: item.monthlyFeeAmount,
+      monthlyFeeType: item.monthlyFeeType,
+      enrollmentFeeAmount: item.enrollmentFeeAmount,
+      enrollmentFeeType: item.enrollmentFeeType,
+      manualFeeType: item.manualFeeType,
+      manualFeeAmount: item.manualFeeAmount,
       course: item,
     })),
   ];
@@ -103,6 +124,55 @@ export default function StudentCoursesPanel({
     <Stack spacing={2}>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       <CourseSelector key={formKey} courses={available} onChange={setSelected} />
+      <TextField
+        fullWidth
+        size="small"
+        label="Duração"
+        value={formatDuration(selected?.durationMonths)}
+        disabled
+      />
+      <TextField
+        fullWidth
+        size="small"
+        label="Mensalidade"
+        value={formatMoney(selected?.monthlyFeeAmount)}
+        disabled
+      />
+      <TextField
+        fullWidth
+        size="small"
+        label="Tipo de Mensalidade"
+        value={selected?.monthlyFeeType ?? ''}
+        disabled
+      />
+      <TextField
+        fullWidth
+        size="small"
+        label="Taxa de Inscrição"
+        value={formatMoney(selected?.enrollmentFeeAmount)}
+        disabled
+      />
+      <TextField
+        fullWidth
+        size="small"
+        label="Tipo de Taxa de Inscrição"
+        value={selected?.enrollmentFeeType ?? ''}
+        disabled
+      />
+      <TextField
+        fullWidth
+        size="small"
+        label="Tipo de Valor do Manual"
+        value={selected?.manualFeeType ?? ''}
+        disabled
+      />
+      <TextField
+        fullWidth
+        size="small"
+        label="Valor do Manual"
+        value={formatMoney(selected?.manualFeeAmount)}
+        disabled
+      />
       <div>
         <Button
           type="button"
@@ -115,23 +185,38 @@ export default function StudentCoursesPanel({
         </Button>
       </div>
       {rows.length > 0 && (
+        <div style={{ overflowX: 'auto' }}>
         <Table size="small" aria-label="Cursos do estudante">
           <TableHead>
             <TableRow>
-              <TableCell>Curso</TableCell>
-              <TableCell>Categoria</TableCell>
-              <TableCell>Nível</TableCell>
-              <TableCell>Modalidade</TableCell>
+              <TableCell sx={noWrap}>Curso</TableCell>
+              <TableCell sx={noWrap}>Categoria</TableCell>
+              <TableCell sx={noWrap}>Nível</TableCell>
+              <TableCell sx={noWrap}>Modalidade</TableCell>
+              <TableCell sx={noWrap}>Duração</TableCell>
+              <TableCell sx={noWrap}>Mensalidade</TableCell>
+              <TableCell sx={noWrap}>Tipo de Mensalidade</TableCell>
+              <TableCell sx={noWrap}>Taxa de Inscrição</TableCell>
+              <TableCell sx={noWrap}>Tipo de Taxa de Inscrição</TableCell>
+              <TableCell sx={noWrap}>Tipo de Valor do Manual</TableCell>
+              <TableCell sx={noWrap}>Valor do Manual</TableCell>
               <TableCell />
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.key}>
-                <TableCell>{displayText(row.courseName)}</TableCell>
-                <TableCell>{displayText(row.categoryName)}</TableCell>
-                <TableCell>{displayText(row.levelName)}</TableCell>
-                <TableCell>{displayText(row.modalityName)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.courseName)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.categoryName)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.levelName)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.modalityName)}</TableCell>
+                <TableCell sx={noWrap}>{formatDuration(row.durationMonths)}</TableCell>
+                <TableCell sx={noWrap}>{formatMoney(row.monthlyFeeAmount)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.monthlyFeeType)}</TableCell>
+                <TableCell sx={noWrap}>{formatMoney(row.enrollmentFeeAmount)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.enrollmentFeeType)}</TableCell>
+                <TableCell sx={noWrap}>{displayText(row.manualFeeType)}</TableCell>
+                <TableCell sx={noWrap}>{formatMoney(row.manualFeeAmount)}</TableCell>
                 <TableCell align="right">
                   {row.course && (
                     <IconButton
@@ -147,6 +232,7 @@ export default function StudentCoursesPanel({
             ))}
           </TableBody>
         </Table>
+        </div>
       )}
     </Stack>
   );

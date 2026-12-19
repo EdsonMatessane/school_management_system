@@ -19,6 +19,9 @@ import mz.cacoin.finance.SalaryPaymentRepository;
 import mz.cacoin.leaves.LeaveRequest;
 import mz.cacoin.leaves.LeaveRequestRepository;
 import mz.cacoin.leaves.LeaveService;
+import mz.cacoin.pautas.PautaEntry;
+import mz.cacoin.pautas.PautaEntryRepository;
+import mz.cacoin.common.StudentCodes;
 import mz.cacoin.settings.SystemDate;
 import mz.cacoin.staffdocuments.StaffDocument;
 import mz.cacoin.staffdocuments.StaffDocumentRepository;
@@ -44,6 +47,9 @@ public class TeacherNotificationService {
   private final TaskService taskService;
   private final ExpensesService expensesService;
   private final SalaryPaymentRepository salaryPayments;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private PautaEntryRepository pautas;
 
   @Transactional(readOnly = true)
   public Notifications notifications(Long staffId) {
@@ -88,6 +94,21 @@ public class TeacherNotificationService {
           "Saída em " + format(leave.getLeaveDate()),
           pending ? "pending" : rejected ? "rejected" : "paid",
           leave.getRequestDate() == null ? today : leave.getRequestDate()));
+    }
+
+    if (pautas != null) {
+      for (PautaEntry pauta : pautas.findAllByRegisteredByStaffIdAndStatusOrderByRejectedAtDesc(
+          staffId, "REJECTED")) {
+        LocalDateTime rejected = pauta.getRejectedAt() == null
+            ? today.atStartOfDay()
+            : LocalDateTime.ofInstant(pauta.getRejectedAt(), ZoneId.systemDefault());
+        String id = "pauta-rejected:" + pauta.getId();
+        items.add(new Line(id, "PAUTA", "Pauta rejeitada",
+            StudentCodes.of(pauta.getStudent()) + " — " + pauta.getCourse().getName() + " "
+                + pauta.getAcademicYear() + ". Motivo: " + pauta.getRejectionReason(),
+            "rejected", rejected.toLocalDate()));
+        stamps.put(id, rejected);
+      }
     }
 
     for (StaffDocument document : documents.findAllByStaffIdOrderByIdAsc(staffId)) {

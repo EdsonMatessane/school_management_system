@@ -88,7 +88,7 @@ public class PautaEntry {
   @Column(columnDefinition = "text")
   private String details;
 
-  /** DRAFT (por concluir), PENDING (aguarda aprovação) ou APPROVED. */
+  /** DRAFT (por concluir), PENDING (aguarda aprovação), APPROVED ou REJECTED. */
   @Column(nullable = false, length = 10, columnDefinition = "varchar(10) not null default 'APPROVED'")
   private String status = "APPROVED";
 
@@ -97,6 +97,18 @@ public class PautaEntry {
 
   @Column(name = "approved_by", length = 40)
   private String approvedBy;
+
+  @Column(name = "registered_by_staff_id")
+  private Long registeredByStaffId;
+
+  @Column(name = "rejection_reason", columnDefinition = "text")
+  private String rejectionReason;
+
+  @Column(name = "rejected_at")
+  private Instant rejectedAt;
+
+  @Column(name = "rejected_by", length = 40)
+  private String rejectedBy;
 
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;

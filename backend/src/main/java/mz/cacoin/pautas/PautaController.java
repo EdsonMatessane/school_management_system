@@ -22,8 +22,9 @@ public class PautaController {
   @GetMapping
   public List<PautaResponse> list(
       @RequestParam(required = false) Integer year,
-      @RequestParam(required = false) Long courseId) {
-    return pautas.list(year, courseId);
+      @RequestParam(required = false) Long courseId,
+      @RequestParam(required = false) String status) {
+    return pautas.list(year, courseId, status);
   }
 
   @GetMapping("/years")
@@ -54,6 +55,11 @@ public class PautaController {
   @PostMapping("/{id}/approve")
   public PautaResponse approve(@PathVariable Long id) {
     return pautas.approve(id);
+  }
+
+  @PostMapping("/{id}/reject")
+  public PautaResponse reject(@PathVariable Long id, @RequestBody PautaRejectRequest request) {
+    return pautas.reject(id, request);
   }
 
   @PostMapping("/{id}/refresh")

@@ -100,6 +100,7 @@ const teacherGroupsByArea = {
         { id: 'student-pautas-dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { id: 'student-pautas-new', label: 'Nova Pauta', icon: Plus },
         { id: 'student-pautas-list', label: 'Pautas', icon: FileText },
+        { id: 'student-pautas-rejected', label: 'Pautas Rejeitadas', icon: Ban },
       ] },
   ],
   'online-classes': [

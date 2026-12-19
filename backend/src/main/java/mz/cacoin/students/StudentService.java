@@ -425,7 +425,14 @@ public class StudentService {
             enrollment.getCategoryName(),
             enrollment.getLevelName(),
             enrollment.getModalityName(),
-            enrollment.getEnrollmentDate()))
+            enrollment.getEnrollmentDate(),
+            enrollment.getDurationMonths(),
+            enrollment.getMonthlyFeeType(),
+            enrollment.getMonthlyFeeAmount(),
+            enrollment.getEnrollmentFeeType(),
+            enrollment.getEnrollmentFeeAmount(),
+            enrollment.getManualFeeType(),
+            enrollment.getManualFeeAmount()))
         .toList();
   }
 

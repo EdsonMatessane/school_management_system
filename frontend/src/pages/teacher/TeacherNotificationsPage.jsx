@@ -13,6 +13,7 @@ const categoryLabels = {
   LEAVE: 'Pedidos de saída',
   DOCUMENT: 'Documentos',
   SALARY: 'Salários',
+  PAUTA: 'Pautas',
 };
 
 const columns = [

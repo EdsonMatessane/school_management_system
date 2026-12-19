@@ -1,5 +1,6 @@
 package mz.cacoin.students;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record StudentCourseResponse(
@@ -9,4 +10,11 @@ public record StudentCourseResponse(
     String categoryName,
     String levelName,
     String modalityName,
-    LocalDate enrollmentDate) {}
+    LocalDate enrollmentDate,
+    Integer durationMonths,
+    String monthlyFeeType,
+    BigDecimal monthlyFeeAmount,
+    String enrollmentFeeType,
+    BigDecimal enrollmentFeeAmount,
+    String manualFeeType,
+    BigDecimal manualFeeAmount) {}

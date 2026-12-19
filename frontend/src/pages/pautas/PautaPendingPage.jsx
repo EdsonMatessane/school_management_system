@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, IconButton, TableCell, TableRow, Tooltip } from '@mui/material';
-import { CheckCheck } from 'lucide-react';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Stack,
+  TableCell,
+  TableRow,
+  TextField,
+  Tooltip,
+} from '@mui/material';
+import { Ban, CheckCheck } from 'lucide-react';
 import DataExportMenu from '../../components/DataExportMenu';
 import SearchField from '../../components/SearchField';
 import StandardTable from '../../components/StandardTable';
-import { approvePauta, getPautas } from '../../services/api';
+import { approvePauta, getPautas, rejectPauta } from '../../services/api';
 import { displayText } from '../../utils/displayText';
 import { filterBySearch } from '../../utils/search';
 import { errorMessage, formatGrade } from './pautaUtils';
@@ -25,12 +38,14 @@ export default function PautaPendingPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [rejecting, setRejecting] = useState(null);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const loaded = await getPautas({});
-      setPautas(loaded.filter((item) => item.status === 'PENDING'));
+      setPautas(await getPautas({ status: 'PENDING' }));
     } catch (loadError) {
       setError(errorMessage(loadError));
     } finally {
@@ -60,6 +75,26 @@ export default function PautaPendingPage() {
       await load();
     } catch (approveError) {
       setError(errorMessage(approveError));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reject = async () => {
+    if (!reason.trim()) {
+      setReasonError('Indique o motivo da rejeição.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await rejectPauta(rejecting.id, reason.trim());
+      setNotice(`Pauta de ${rejecting.studentCode} rejeitada.`);
+      setRejecting(null);
+      await load();
+    } catch (rejectError) {
+      setReasonError(errorMessage(rejectError));
     } finally {
       setSaving(false);
     }
@@ -114,21 +149,62 @@ export default function PautaPendingPage() {
             <TableCell>{row.academicYear}</TableCell>
             <TableCell>{formatGrade(row.finalValue ?? row.finalAverage)}</TableCell>
             <TableCell align="right">
-              <Tooltip title="Aprovar">
-                <span>
-                  <IconButton
-                    aria-label={`Aprovar pauta de ${row.studentCode}`}
-                    disabled={saving}
-                    onClick={() => approve(row)}
-                  >
-                    <CheckCheck size={17} />
-                  </IconButton>
-                </span>
-              </Tooltip>
+              <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
+                <Tooltip title="Aprovar">
+                  <span>
+                    <IconButton
+                      aria-label={`Aprovar pauta de ${row.studentCode}`}
+                      disabled={saving}
+                      onClick={() => approve(row)}
+                    >
+                      <CheckCheck size={17} />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title="Rejeitar">
+                  <span>
+                    <IconButton
+                      className="cacoin-table-action-delete"
+                      aria-label={`Rejeitar pauta de ${row.studentCode}`}
+                      disabled={saving}
+                      onClick={() => {
+                        setReason('');
+                        setReasonError('');
+                        setRejecting(row);
+                      }}
+                    >
+                      <Ban size={17} />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              </Stack>
             </TableCell>
           </TableRow>
         )}
       />
+      <Dialog open={Boolean(rejecting)} onClose={() => !saving && setRejecting(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Rejeitar pauta</DialogTitle>
+        <DialogContent>
+          {reasonError && <Alert severity="error" sx={{ mb: 1 }}>{reasonError}</Alert>}
+          <TextField
+            required
+            fullWidth
+            multiline
+            minRows={3}
+            size="small"
+            label="Motivo de rejeição"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            sx={{ mt: 1 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRejecting(null)} disabled={saving}>Cancelar</Button>
+          <Button variant="contained" color="error" disabled={saving} onClick={reject}>
+            {saving ? 'A rejeitar…' : 'Rejeitar'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </section>
   );
 }

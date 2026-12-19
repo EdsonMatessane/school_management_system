@@ -254,7 +254,7 @@ export default function PautaListPage() {
             </TableCell>
             <TableCell align="right">
               <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
-                {row.status === 'DRAFT' && (
+                {(row.status === 'DRAFT' || row.status === 'REJECTED') && (
                   <Tooltip title="Concluir">
                     <span>
                       <IconButton
@@ -262,7 +262,7 @@ export default function PautaListPage() {
                         disabled={saving}
                         onClick={() => run(
                           () => completePauta(row.id),
-                          `Pauta de ${row.studentCode} concluída e enviada para aprovação.`,
+                          `Pauta de ${row.studentCode} concluída e enviada para aprovação do administrador.`,
                         )}
                       >
                         <CheckCheck size={17} />

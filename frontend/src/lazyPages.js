@@ -98,6 +98,7 @@ export const PautaDashboardPage = lazy(
 export const PautaNewPage = lazy(() => import('./pages/pautas/PautaNewPage'));
 export const PautaListPage = lazy(() => import('./pages/pautas/PautaListPage'));
 export const PautaPendingPage = lazy(() => import('./pages/pautas/PautaPendingPage'));
+export const PautaRejectedPage = lazy(() => import('./pages/pautas/PautaRejectedPage'));
 export const PautaSettingsManagement = lazy(
   () => import('./pages/settings/pautas/PautaSettingsManagement'),
 );

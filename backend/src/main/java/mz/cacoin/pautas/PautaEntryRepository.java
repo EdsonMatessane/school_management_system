@@ -16,6 +16,12 @@ public interface PautaEntryRepository extends JpaRepository<PautaEntry, Long> {
   boolean existsByStudentIdAndAcademicYearAndCourseId(
       Long studentId, int academicYear, Long courseId);
 
+  @EntityGraph(attributePaths = {
+      "student", "course", "course.category", "course.level", "course.modality"
+  })
+  List<PautaEntry> findAllByRegisteredByStaffIdAndStatusOrderByRejectedAtDesc(
+      Long registeredByStaffId, String status);
+
   boolean existsByCourseId(Long courseId);
 
   boolean existsByStudentId(Long studentId);

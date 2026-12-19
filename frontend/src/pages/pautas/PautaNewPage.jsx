@@ -108,7 +108,7 @@ export default function PautaNewPage() {
     try {
       const created = await createPauta({ studentId: student.id, year, model: model.code, courseId });
       setNotice(created.status === 'DRAFT'
-        ? `Pauta ${created.modelName} ${year} registada para ${created.studentCode}: ${resultLabels[created.result]}. Conclua-a em Pautas para seguir para aprovação.`
+        ? `Pauta ${created.modelName} ${year} registada para ${created.studentCode}: ${resultLabels[created.result]}. Conclua a pauta em Pautas: depois de concluída, passa para aprovação do administrador.`
         : `Pauta ${created.modelName} ${year} lançada para ${created.studentCode}: ${resultLabels[created.result]}.`);
       setCourse(null);
       setStudent(null);

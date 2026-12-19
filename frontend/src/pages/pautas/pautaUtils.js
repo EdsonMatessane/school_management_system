@@ -14,6 +14,10 @@ export const approvalLabels = {
   DRAFT: 'Por concluir',
   PENDING: 'Pendente de aprovação',
   APPROVED: 'Aprovada',
+  REJECTED: 'Rejeitada',
 };
 
-export const approvalClass = (status) => (status === 'APPROVED' ? 'paid' : 'pending');
+export const approvalClass = (status) => {
+  if (status === 'APPROVED') return 'paid';
+  return status === 'REJECTED' ? 'rejected' : 'pending';
+};

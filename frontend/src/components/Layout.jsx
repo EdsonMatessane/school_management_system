@@ -349,6 +349,7 @@ const studentPautaLinks = [
   { id: 'student-pautas-new', label: 'Nova Pauta', icon: Plus },
   { id: 'student-pautas-list', label: 'Pautas', icon: FileText },
   { id: 'student-pautas-pending', label: 'Pautas Pendentes', icon: Clock3 },
+  { id: 'student-pautas-rejected', label: 'Pautas Rejeitadas', icon: Ban },
 ];
 
 const studentRequestLinks = [

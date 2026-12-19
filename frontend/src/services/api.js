@@ -379,6 +379,8 @@ export const getPautaPreview = (studentId, year, model, courseId) =>
   api.get('/pautas/preview', { params: { studentId, year, model, courseId } }).then((response) => response.data);
 export const completePauta = (id) =>
   api.post(`/pautas/${id}/complete`).then((response) => response.data);
+export const rejectPauta = (id, reason) =>
+  api.post(`/pautas/${id}/reject`, { reason }).then((response) => response.data);
 export const approvePauta = (id) =>
   api.post(`/pautas/${id}/approve`).then((response) => response.data);
 export const getStudentCourses = (studentId) =>
