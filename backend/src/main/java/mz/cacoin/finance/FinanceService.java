@@ -203,7 +203,9 @@ public class FinanceService {
         throw new ResponseStatusException(
             HttpStatus.CONFLICT, "O salário deste mês já foi processado");
       }
-      BigDecimal paidNow = resolvePaid(rule, request.amount(), existing.getDiscountedBalance());
+      BigDecimal paidNow = resolvePaid(
+          LIQUIDATION.equals(kind) ? rule : FinanceSettingsService.PARTIAL,
+          request.amount(), existing.getDiscountedBalance(), kind);
       existing.setPaidAmount(existing.getPaidAmount().add(paidNow));
       existing.setDiscountedBalance(existing.getDiscountedBalance().subtract(paidNow));
       existing.setLiquidatedAt(Instant.now());
@@ -211,15 +213,21 @@ public class FinanceService {
       return toResponse(payments.save(existing), registration, now);
     }
     BigDecimal salary = registration.getSalary();
-    BigDecimal paid = resolvePaid(rule, request.amount(), salary);
+    BigDecimal paid = resolvePaid(rule, request.amount(), salary, kind);
     SalaryPayment payment = new SalaryPayment();
     payment.setStaff(registration.getStaff());
     payment.setReferenceMonth(first);
     payment.setKind(kind);
     payment.setSalaryAmount(salary);
     payment.setPaidAmount(paid);
-    payment.setBonusAmount(registration.getBonusType() == null
-        ? BigDecimal.ZERO : registration.getBonus());
+    if (request.customBonus()) {
+      applyBonus(payment, request);
+    } else {
+      payment.setBonusAmount(registration.getBonusType() == null
+          ? BigDecimal.ZERO : registration.getBonus());
+      payment.setBonusTypeName(registration.getBonusType() == null
+          ? null : registration.getBonusType().getName());
+    }
     payment.setDiscountedBalance(salary.subtract(paid));
     payment.setObservation(observation);
     return toResponse(payments.save(payment), registration, now);
@@ -332,6 +340,29 @@ public class FinanceService {
     if (payment.getDiscountedBalance().signum() > 0) return "PENDING";
     if (payment.getBonusAmount().signum() > 0) return "BONUSED";
     return "PAID";
+  }
+
+  /** No processamento e no adiantamento o valor a descontar pode ser indicado em qualquer regra. */
+  static BigDecimal resolvePaid(
+      String rule, BigDecimal requested, BigDecimal max, String kind) {
+    if (!LIQUIDATION.equals(kind) && requested != null) {
+      return resolvePaid(FinanceSettingsService.PARTIAL, requested, max);
+    }
+    return resolvePaid(rule, requested, max);
+  }
+
+  private void applyBonus(SalaryPayment payment, SalaryPaymentRequest request) {
+    if (request.bonusTypeId() == null) {
+      payment.setBonusAmount(BigDecimal.ZERO);
+      payment.setBonusTypeName(null);
+      return;
+    }
+    FinanceBonusType type = bonusTypes.findById(request.bonusTypeId())
+        .orElseThrow(() -> badRequest("O tipo de bónus selecionado não existe"));
+    BigDecimal bonus = request.bonus() == null ? type.getAmount() : request.bonus();
+    validateAmount(bonus, "O bónus");
+    payment.setBonusAmount(bonus);
+    payment.setBonusTypeName(type.getName());
   }
 
   static BigDecimal resolvePaid(String rule, BigDecimal requested, BigDecimal max) {
@@ -496,8 +527,10 @@ public class FinanceService {
         member.getNuit(),
         registration == null ? null : registration.getPosition().getName(),
         registration == null ? null : registration.getSalaryType().getName(),
-        registration == null || registration.getBonusType() == null
-            ? null : registration.getBonusType().getName(),
+        payment.getBonusAmount().signum() <= 0 ? null
+            : payment.getBonusTypeName() != null ? payment.getBonusTypeName()
+            : registration == null || registration.getBonusType() == null
+                ? null : registration.getBonusType().getName(),
         payment.getReferenceMonth(),
         payment.getKind(),
         status(payment, now),

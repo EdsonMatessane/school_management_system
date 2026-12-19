@@ -191,6 +191,11 @@ const hrProfileGroupList = [
       { id: 'profile-leaves-list', label: 'Saídas Registadas', icon: ClipboardList },
     ] },
   teacherGroupsByArea.profile[3],
+  { id: 'hr-finance-group', label: 'Finanças', icon: Wallet,
+    links: [
+      { id: 'profile-finance-dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'profile-finance-processed', label: 'Salários', icon: Wallet },
+    ] },
 ];
 
 export const hrProfileGroups = hrProfileGroupList;

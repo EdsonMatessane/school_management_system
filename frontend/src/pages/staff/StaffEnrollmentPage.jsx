@@ -982,6 +982,7 @@ export default function StaffEnrollmentPage({
               || (tab === TAB_CERTIFICATION && !hasCourseTab)
               || (tab === TAB_COURSE && hasCourseTab) ? (
                 <Button
+                  key="next"
                   type="button"
                   variant="contained"
                   endIcon={<ChevronRight size={17} />}
@@ -1004,6 +1005,7 @@ export default function StaffEnrollmentPage({
                 </Button>
               ) : tab === TAB_CERTIFICATION && hasCourseTab ? (
                 <Button
+                  key="save-continue"
                   type="submit"
                   variant="contained"
                   endIcon={saving ? <CircularProgress size={16} color="inherit" /> : <ChevronRight size={17} />}
@@ -1013,6 +1015,7 @@ export default function StaffEnrollmentPage({
                 </Button>
               ) : (
                 <Button
+                  key="save"
                   type="submit"
                   variant="contained"
                   startIcon={saving

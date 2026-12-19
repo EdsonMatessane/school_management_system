@@ -208,6 +208,8 @@ export default function App({ teacher = false, hr = false }) {
     'teacher-students': <TeacherStudentsPage />,
     'teacher-documents': <TeacherDocumentsPage />,
     'teacher-notifications': <TeacherNotificationsPage />,
+    'profile-finance-dashboard': <FinanceDashboardPage />,
+    'profile-finance-processed': <SalaryPaymentsPage mode="processed" />,
     'staff-forwarded-todo': <ForwardedTasksPage />,
     'staff-forwarded-done': <ForwardedTasksPage done />,
   };

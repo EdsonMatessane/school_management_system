@@ -52,6 +52,9 @@ public class SalaryPayment {
   @Column(name = "bonus_amount", nullable = false, precision = 12, scale = 2)
   private BigDecimal bonusAmount = BigDecimal.ZERO;
 
+  @Column(name = "bonus_type_name", length = 120)
+  private String bonusTypeName;
+
   @Column(name = "discounted_balance", nullable = false, precision = 12, scale = 2)
   private BigDecimal discountedBalance = BigDecimal.ZERO;
 

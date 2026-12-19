@@ -312,6 +312,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
 
   const submit = async (event) => {
     event.preventDefault();
+    if (tab < 3) return;
     setSubmitted(true);
     const allFields = [
       ...personalFields, ...addressFields, ...courseFields, ...notificationFields,
@@ -587,6 +588,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
             )}
             {tab < 3 ? (
               <Button
+                key="next"
                 type="button"
                 variant="contained"
                 endIcon={<ChevronRight size={17} />}
@@ -596,6 +598,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
               </Button>
             ) : (
               <Button
+                key="save"
                 type="submit"
                 variant="contained"
                 startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <UserPlus size={17} />}

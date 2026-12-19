@@ -2,6 +2,7 @@ package mz.cacoin.settings;
 
 import jakarta.annotation.PostConstruct;
 import java.time.ZoneId;
+import java.util.TimeZone;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,11 @@ public class SystemDateSource {
   @PostConstruct
   void register() {
     SystemDate.configure(this::load);
+    try {
+      load();
+    } catch (RuntimeException ignored) {
+      // a base de dados pode ainda não estar pronta; aplica-se no primeiro acesso
+    }
   }
 
   void refresh() {
@@ -35,6 +41,9 @@ public class SystemDateSource {
         Boolean.TRUE.equals(settings.getPreviousYearEnabled()) ? settings.getSystemYear() : null,
         settings.getAcademicYearStartMonth(),
         settings.getAcademicYearEndMonth() == null ? 12 : settings.getAcademicYearEndMonth());
+    if (!loaded.zone().equals(TimeZone.getDefault().toZoneId())) {
+      TimeZone.setDefault(TimeZone.getTimeZone(loaded.zone()));
+    }
     cached = loaded;
     loadedAt = now;
     return loaded;

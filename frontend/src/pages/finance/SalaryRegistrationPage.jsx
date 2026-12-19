@@ -119,7 +119,7 @@ function RegistrationFields({ form, setForm, positions, salaryTypes, bonusTypes,
         }))}
         getOptionLabel={(option) => option.name}
         isOptionEqualToValue={(option, value) => option.id === value.id}
-        disabled={disabled}
+        disabled
         renderInput={(params) => <TextField {...params} label="Tipo de Bónus" size="small" />}
       />
       <TextField

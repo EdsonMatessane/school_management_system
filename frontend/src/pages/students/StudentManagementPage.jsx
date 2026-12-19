@@ -43,6 +43,8 @@ const columns = [
   { key: 'address', label: 'Endereço' },
   { key: 'phone', label: 'Telefone' },
   { key: 'email', label: 'Email' },
+  { key: 'whatsappNumber', label: 'WhatsApp' },
+  { key: 'smsNumber', label: 'SMS' },
   { key: 'courseName', label: 'Curso' },
   { key: 'categoryName', label: 'Categoria' },
   { key: 'levelName', label: 'Nível' },
@@ -81,6 +83,11 @@ const addressDetailFields = [
   ['Endereço', (student) => student.address],
   ['Telefone', (student) => student.phone],
   ['Email', (student) => student.email],
+];
+
+const notificationDetailFields = [
+  ['WhatsApp', (student) => student.whatsappNumber],
+  ['SMS', (student) => student.smsNumber],
 ];
 
 const courseDetailFields = [
@@ -210,6 +217,8 @@ export default function StudentManagementPage({
     address: displayValue(student.address),
     phone: displayValue(student.phone),
     email: displayValue(student.email),
+    whatsappNumber: displayValue(student.whatsappNumber),
+    smsNumber: displayValue(student.smsNumber),
     courseName: displayValue(student.courseName),
     categoryName: displayValue(student.categoryName),
     levelName: displayValue(student.levelName),
@@ -323,6 +332,8 @@ export default function StudentManagementPage({
             <TableCell>{displayValue(student.address)}</TableCell>
             <TableCell>{displayValue(student.phone)}</TableCell>
             <TableCell>{displayValue(student.email)}</TableCell>
+            <TableCell>{displayValue(student.whatsappNumber)}</TableCell>
+            <TableCell>{displayValue(student.smsNumber)}</TableCell>
             <TableCell>{displayValue(student.courseName)}</TableCell>
             <TableCell>{displayValue(student.categoryName)}</TableCell>
             <TableCell>{displayValue(student.levelName)}</TableCell>
@@ -407,9 +418,10 @@ export default function StudentManagementPage({
             <Tab label="Dados Pessoais" />
             <Tab label="Endereço" />
             <Tab label="Detalhes do Curso" />
+            <Tab label="Notificações" />
           </Tabs>
           <DetailList
-            rows={[personalDetailFields, addressDetailFields, courseDetailFields][detailsTab]
+            rows={[personalDetailFields, addressDetailFields, courseDetailFields, notificationDetailFields][detailsTab]
               .map(([label, getValue]) => [label, displayValue(getValue(selectedStudent ?? {}))])}
           />
         </DialogContent>

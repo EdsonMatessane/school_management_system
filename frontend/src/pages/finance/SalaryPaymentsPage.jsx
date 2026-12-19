@@ -26,6 +26,7 @@ import StandardTable from '../../components/StandardTable';
 import {
   advanceSalary,
   confirmSalaryReceipt,
+  getFinanceBonusTypes,
   getFinanceSettings,
   getSalaryDebts,
   getSalaryPayments,
@@ -157,6 +158,10 @@ function PaymentForm({ mode }) {
   const [selected, setSelected] = useState(null);
   const [month, setMonth] = useState('');
   const [amount, setAmount] = useState('');
+  const [discount, setDiscount] = useState('');
+  const [bonusTypes, setBonusTypes] = useState([]);
+  const [bonusType, setBonusType] = useState(null);
+  const [bonus, setBonus] = useState('');
   const [observation, setObservation] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -166,11 +171,13 @@ function PaymentForm({ mode }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [loadedSettings, loadedPayments] = await Promise.all([
+      const [loadedSettings, loadedPayments, loadedBonusTypes] = await Promise.all([
         getFinanceSettings(),
         getSalaryPayments(),
+        getFinanceBonusTypes(),
       ]);
       setSettings(loadedSettings);
+      setBonusTypes(loadedBonusTypes);
       setPayments(loadedPayments);
       if (mode === 'process') setOptions(await getSalaryPending());
       else if (mode === 'advance') setOptions(await getSalaryRegistrations());
@@ -208,22 +215,35 @@ function PaymentForm({ mode }) {
   }, [mode, nowIso, payments, selected, settings]);
   const chosenMonth = mode === 'process' ? monthOptions[0] : monthOptions.find((item) => item.month === month);
   const max = chosenMonth?.owed ?? 0;
-  const paying = rule === 'FULL' ? max : parseAmount(amount);
+  const editsDiscount = mode !== 'settle';
+  const discountValue = discount === '' ? 0 : parseAmount(discount);
+  const paying = editsDiscount
+    ? Math.round((max - (Number.isFinite(discountValue) ? discountValue : 0)) * 100) / 100
+    : rule === 'FULL' ? max : parseAmount(amount);
   const discounted = Number.isFinite(paying) ? Math.max(0, max - paying) : max;
-  const amountError = rule === 'PARTIAL' && amount !== '' && (paying <= 0 || paying > max)
+  const amountError = !editsDiscount && rule === 'PARTIAL' && amount !== '' && (paying <= 0 || paying > max)
     ? `O valor deve ser superior a zero e até ${money(max)}`
     : '';
+  const discountError = editsDiscount && discount !== '' && (!(discountValue >= 0) || discountValue >= max)
+    ? `O valor deve ser inferior a ${money(max)}`
+    : '';
+  const bonusValue = bonus === '' ? null : parseAmount(bonus);
 
   const choose = (value) => {
     setSelected(value);
     setMonth('');
     setAmount('');
+    setDiscount('');
+    setBonusType(bonusTypes.find((item) => item.id === value?.bonusTypeId) ?? null);
+    setBonus(value?.bonusTypeId ? String(value.bonus) : '');
     setError('');
   };
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!selected || !chosenMonth || (rule === 'PARTIAL' && (!(paying > 0) || paying > max))) {
+    const invalidBonus = editsDiscount && bonusType && !(bonusValue > 0);
+    if (!selected || !chosenMonth || discountError || invalidBonus
+      || (!editsDiscount && rule === 'PARTIAL' && (!(paying > 0) || paying > max))) {
       setError('Selecione o funcionário, o mês e um valor válido.');
       return;
     }
@@ -233,8 +253,13 @@ function PaymentForm({ mode }) {
     const payload = {
       staffId: selected.staffId,
       month: mode === 'process' ? null : chosenMonth.month,
-      amount: rule === 'PARTIAL' ? paying : null,
+      amount: editsDiscount
+        ? (discountValue > 0 ? paying : null)
+        : rule === 'PARTIAL' ? paying : null,
       observation: observation.trim() || null,
+      ...(editsDiscount
+        ? { customBonus: true, bonusTypeId: bonusType?.id ?? null, bonus: bonusType ? bonusValue : null }
+        : {}),
     };
     try {
       const action = mode === 'process' ? processSalary : mode === 'advance' ? advanceSalary : liquidateSalary;
@@ -243,6 +268,9 @@ function PaymentForm({ mode }) {
       setSelected(null);
       setMonth('');
       setAmount('');
+      setDiscount('');
+      setBonusType(null);
+      setBonus('');
       setObservation('');
       await load();
     } catch (saveError) {
@@ -290,17 +318,56 @@ function PaymentForm({ mode }) {
         <TextField
           size="small"
           label="Salário"
-          type={rule === 'PARTIAL' ? 'number' : 'text'}
-          value={rule === 'PARTIAL' ? amount : (chosenMonth ? money(max) : '')}
+          type={!editsDiscount && rule === 'PARTIAL' ? 'number' : 'text'}
+          value={!editsDiscount && rule === 'PARTIAL' ? amount : (chosenMonth ? money(max) : '')}
           onChange={(event) => setAmount(event.target.value)}
           error={Boolean(amountError)}
-          helperText={amountError || (rule === 'PARTIAL' && chosenMonth ? `Máximo ${money(max)}` : undefined)}
-          disabled={rule === 'PARTIAL' ? !chosenMonth : true}
-          slotProps={rule === 'PARTIAL' ? { htmlInput: { min: 0.01, max, step: 0.01 } } : undefined}
+          helperText={amountError || undefined}
+          disabled={!editsDiscount && rule === 'PARTIAL' ? !chosenMonth : true}
+          slotProps={!editsDiscount && rule === 'PARTIAL' ? { htmlInput: { min: 0.01, max, step: 0.01 } } : undefined}
         />
-        <TextField size="small" label="Tipo de Bónus" value={selected ? displayText(selected.bonusTypeName) : ''} disabled />
-        <TextField size="small" label="Bónus" value={selected?.bonusTypeName ? money(selected.bonus) : ''} disabled />
-        <TextField size="small" label="Saldo Descontado" value={chosenMonth ? money(discounted) : ''} disabled />
+        {editsDiscount ? (
+          <>
+            <Autocomplete
+              options={bonusTypes}
+              value={bonusType}
+              onChange={(_, value) => {
+                setBonusType(value);
+                setBonus(value ? String(value.amount) : '');
+              }}
+              getOptionLabel={(option) => option.name}
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              disabled={!selected}
+              renderInput={(params) => <TextField {...params} label="Tipo de Bónus" size="small" />}
+            />
+            <TextField
+              size="small"
+              type="number"
+              label="Bónus"
+              value={bonus}
+              onChange={(event) => setBonus(event.target.value)}
+              disabled={!bonusType}
+              slotProps={{ htmlInput: { min: 0.01, step: 0.01 } }}
+            />
+            <TextField
+              size="small"
+              type="number"
+              label="Saldo Descontado"
+              value={chosenMonth ? discount : ''}
+              onChange={(event) => setDiscount(event.target.value)}
+              error={Boolean(discountError)}
+              helperText={discountError || undefined}
+              disabled={!chosenMonth}
+              slotProps={{ htmlInput: { min: 0, max, step: 0.01 } }}
+            />
+          </>
+        ) : (
+          <>
+            <TextField size="small" label="Tipo de Bónus" value={selected ? displayText(selected.bonusTypeName) : ''} disabled />
+            <TextField size="small" label="Bónus" value={selected?.bonusTypeName ? money(selected.bonus) : ''} disabled />
+            <TextField size="small" label="Saldo Descontado" value={chosenMonth ? money(discounted) : ''} disabled />
+          </>
+        )}
         {mode !== 'settle' && (
           <>
             <TextField size="small" label="Banco" value={selected ? (selected.bankName || '—') : ''} disabled />
