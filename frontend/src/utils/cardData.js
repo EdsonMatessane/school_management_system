@@ -58,8 +58,8 @@ export function studentCardData(documents, institution = {}) {
     footerLeft: { label: 'Ano Académico', value: academicYear(documents) },
     footerRight: { label: 'Válido Até', value: end },
     photo: documents.photo || '',
-    // O QR abre a Pesquisa de estudante (exige sessão de funcionário), a confirmar se o cartão é válido.
-    qrText: `${window.location.origin}/?lookup=${encodeURIComponent(documents.code)}`,
+    // O QR abre a página pública do cartão (sem sessão).
+    qrText: `${window.location.origin}/?card=student&code=${encodeURIComponent(documents.code)}`,
     fileName: `cartao-estudante-${documents.code}`,
     theme: cardTheme,
   };
@@ -88,7 +88,7 @@ export function staffCardData(staff, institution = {}, photo = '') {
     footerLeft: { label: 'Tipo', value: type.label },
     footerRight: { label: 'Desde', value: staff.createdAt ? String(staff.createdAt).slice(0, 4) : '—' },
     photo: photo || '',
-    qrText: `${code}|${name}|${institution.name || ''}`,
+    qrText: `${window.location.origin}/?card=staff&code=${encodeURIComponent(code)}`,
     fileName: `cartao-funcionario-${code}`,
     theme: cardTheme,
   };

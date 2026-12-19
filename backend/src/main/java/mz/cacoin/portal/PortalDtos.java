@@ -44,7 +44,8 @@ public final class PortalDtos {
       BigDecimal paidAmount,
       BigDecimal balance,
       String status,
-      boolean overdue) {}
+      boolean overdue,
+      String courseName) {}
 
   public record Overview(
       Profile profile,

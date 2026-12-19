@@ -80,7 +80,7 @@ export default function PortalPayments() {
 
         {tab === 'charges' && (
           <PortalTable
-            columns={['Descrição', 'Período', 'Tipo', 'Vencimento', 'Valor', 'Pago', 'Saldo', 'Estado']}
+            columns={['Descrição', 'Curso', 'Período', 'Tipo', 'Vencimento', 'Valor', 'Pago', 'Saldo', 'Estado']}
             rows={data.charges}
             empty="Ainda não existem cobranças."
             renderRow={(row) => {
@@ -88,6 +88,7 @@ export default function PortalPayments() {
               return (
                 <tr key={row.id}>
                   <td>{displayText(row.description)}</td>
+                  <td>{displayText(row.courseName)}</td>
                   <td>{displayText(row.periodLabel)}</td>
                   <td>{row.feeType}</td>
                   <td>{toDisplayDate(row.dueDate)}</td>

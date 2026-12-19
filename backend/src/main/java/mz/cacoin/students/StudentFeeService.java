@@ -91,6 +91,27 @@ public class StudentFeeService {
     return List.copyOf(result);
   }
 
+  /** Mensalidades já vencidas (mês actual incluído) e por pagar, com o curso de cada uma. */
+  @Transactional
+  public List<String> unpaidMonthly(Long studentId) {
+    PaymentPeriodRules rules = periods.rules();
+    YearMonth now = SystemDate.month();
+    List<String> result = new ArrayList<>();
+    for (StudentEnrollment enrollment
+        : enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId)) {
+      List<StudentFeeCharge> list = new ArrayList<>(charges.findAllByEnrollmentId(enrollment.getId()));
+      completeEnrollmentCharges(enrollment, list, rules);
+      list.stream()
+          .filter(charge -> "MONTHLY".equals(charge.getFeeType()))
+          .filter(charge -> !periodOf(charge).isAfter(now))
+          .filter(charge -> totalDue(charge).subtract(paidAmount(charge.getId())).signum() > 0)
+          .sorted(Comparator.comparing(this::periodOf))
+          .forEach(charge -> result.add(
+              charge.getPeriodLabel() + " (" + enrollment.getCourseName() + ")"));
+    }
+    return result;
+  }
+
   /** Carrega todas as cobranças e garante que cada inscrição tem o seu plano completo. */
   private Map<Long, List<StudentFeeCharge>> completeAllCharges() {
     Map<Long, List<StudentFeeCharge>> byEnrollment = new HashMap<>();

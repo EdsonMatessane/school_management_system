@@ -17,7 +17,7 @@ import {
   TextField,
   Tooltip,
 } from '@mui/material';
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { CheckCheck, RefreshCw, Trash2 } from 'lucide-react';
 import CourseSelector from '../../components/CourseSelector';
 import DataExportMenu from '../../components/DataExportMenu';
 import SearchField from '../../components/SearchField';
@@ -27,11 +27,14 @@ import {
   getCourses,
   getPautaYears,
   getPautas,
+  completePauta,
   refreshPauta,
 } from '../../services/api';
 import { displayText } from '../../utils/displayText';
 import { filterBySearch } from '../../utils/search';
 import {
+  approvalClass,
+  approvalLabels,
   errorMessage,
   fieldText,
   formatGrade,
@@ -130,7 +133,10 @@ export default function PautaListPage() {
     key: field.code,
     label: field.label,
   })), [modelPautas]);
-  const columns = useMemo(() => [...baseColumns, ...fieldColumns], [fieldColumns]);
+  const columns = useMemo(
+    () => [...baseColumns, ...fieldColumns, { key: 'approval', label: 'Aprovação' }],
+    [fieldColumns],
+  );
   const tableColumns = useMemo(
     () => [...columns, { key: 'actions', label: 'Acções', align: 'right' }],
     [columns],
@@ -152,6 +158,7 @@ export default function PautaListPage() {
       field.code,
       fieldText(field, formatGrade, statusLabel),
     ])),
+    approval: approvalLabels[item.status] ?? '',
   }));
   const title = course ? `Pauta ${activeModel ? `${activeModel.name} ` : ''}${year}` : 'Pauta';
   const details = course ? [
@@ -240,8 +247,29 @@ export default function PautaListPage() {
                 ) : formatGrade(field.value)}
               </TableCell>
             ))}
+            <TableCell>
+              <span className={`cacoin-status-badge ${approvalClass(row.status)}`}>
+                {approvalLabels[row.status] ?? ''}
+              </span>
+            </TableCell>
             <TableCell align="right">
               <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
+                {row.status === 'DRAFT' && (
+                  <Tooltip title="Concluir">
+                    <span>
+                      <IconButton
+                        aria-label={`Concluir pauta de ${row.studentCode}`}
+                        disabled={saving}
+                        onClick={() => run(
+                          () => completePauta(row.id),
+                          `Pauta de ${row.studentCode} concluída e enviada para aprovação.`,
+                        )}
+                      >
+                        <CheckCheck size={17} />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                )}
                 <Tooltip title="Actualizar com as notas actuais">
                   <span>
                     <IconButton

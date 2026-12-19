@@ -35,14 +35,25 @@ public class PautaController {
   public PautaResponse preview(
       @RequestParam Long studentId,
       @RequestParam(required = false) Integer year,
-      @RequestParam(required = false) String model) {
-    return pautas.preview(studentId, year, model);
+      @RequestParam(required = false) String model,
+      @RequestParam(required = false) Long courseId) {
+    return pautas.preview(studentId, year, model, courseId);
   }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public PautaResponse create(@RequestBody PautaRequest request) {
     return pautas.create(request);
+  }
+
+  @PostMapping("/{id}/complete")
+  public PautaResponse complete(@PathVariable Long id) {
+    return pautas.complete(id);
+  }
+
+  @PostMapping("/{id}/approve")
+  public PautaResponse approve(@PathVariable Long id) {
+    return pautas.approve(id);
   }
 
   @PostMapping("/{id}/refresh")

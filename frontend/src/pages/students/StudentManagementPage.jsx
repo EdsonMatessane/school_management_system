@@ -1,3 +1,4 @@
+import StudentCoursesPanel from '../../components/StudentCoursesPanel';
 import DetailList from '../../components/DetailList';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, Pencil, Plus, Power, Trash2, UsersRound } from 'lucide-react';
@@ -424,6 +425,9 @@ export default function StudentManagementPage({
             rows={[personalDetailFields, addressDetailFields, courseDetailFields, notificationDetailFields][detailsTab]
               .map(([label, getValue]) => [label, displayValue(getValue(selectedStudent ?? {}))])}
           />
+          {detailsTab === 2 && selectedStudent && (
+            <StudentCoursesPanel studentId={selectedStudent.id} />
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setSelectedStudent(null)}>Fechar</Button>

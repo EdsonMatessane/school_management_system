@@ -41,6 +41,7 @@ import {
   PautaDashboardPage,
   PautaNewPage,
   PautaListPage,
+  PautaPendingPage,
   PautaSettingsManagement,
   StaffDocumentTypesPage,
   StaffExpirationPage,
@@ -687,6 +688,10 @@ export default function App({ teacher = false, hr = false }) {
       ) : activeSection === 'student-pautas-list' ? (
         <Suspense fallback={<p>A carregar as pautas…</p>}>
           <PautaListPage />
+        </Suspense>
+      ) : activeSection === 'student-pautas-pending' ? (
+        <Suspense fallback={<p>A carregar as pautas pendentes…</p>}>
+          <PautaPendingPage />
         </Suspense>
       ) : activeSection === 'staff-documents-types' ? (
         <Suspense fallback={<p>A carregar os tipos de documento…</p>}>

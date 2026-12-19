@@ -1,5 +1,11 @@
 package mz.cacoin.pautas;
 
+import mz.cacoin.attendances.AttendanceRecordRepository;
+import mz.cacoin.audit.AuditContext;
+import mz.cacoin.requests.StudentRequestNotifier;
+import mz.cacoin.settings.InstitutionProfileService;
+import mz.cacoin.students.StudentFeeService;
+import org.springframework.beans.factory.annotation.Autowired;
 import mz.cacoin.teacher.TeacherContext;
 import mz.cacoin.settings.SystemDate;
 import mz.cacoin.common.StudentCodes;
@@ -40,6 +46,66 @@ public class PautaService {
   private final StudentEnrollmentRepository enrollments;
   private final PautaSettingsService pautaSettings;
 
+  @Autowired(required = false)
+  private StudentFeeService fees;
+
+  @Autowired(required = false)
+  private AttendanceRecordRepository attendances;
+
+  @Autowired(required = false)
+  private StudentRequestNotifier notifier;
+
+  @Autowired(required = false)
+  private InstitutionProfileService institution;
+
+  private record Blockers(List<String> unpaidMonthly, long unjustifiedAbsences) {
+    boolean any() {
+      return !unpaidMonthly.isEmpty() || unjustifiedAbsences > 0;
+    }
+  }
+
+  private static boolean admin() {
+    AuditContext.Actor actor = AuditContext.current();
+    return actor == null || "ADMIN".equals(actor.kind());
+  }
+
+  private Blockers blockers(Student student) {
+    List<String> unpaid = fees == null ? List.of() : fees.unpaidMonthly(student.getId());
+    long absences = attendances == null
+        ? 0 : attendances.countUnjustifiedAbsences(student.getId());
+    return new Blockers(unpaid, absences);
+  }
+
+  private String blockMessage(Blockers blockers) {
+    List<String> parts = new ArrayList<>();
+    if (!blockers.unpaidMonthly().isEmpty()) {
+      parts.add("Mensalidades: " + String.join(", ", blockers.unpaidMonthly()));
+    }
+    if (blockers.unjustifiedAbsences() > 0) {
+      parts.add("Faltas não justificadas: " + blockers.unjustifiedAbsences());
+    }
+    return String.join("; ", parts);
+  }
+
+  private void notifyBlocked(Student student, Blockers blockers) {
+    if (notifier == null) {
+      return;
+    }
+    String name = Stream.of(student.getFirstName(), student.getSurname())
+        .filter(value -> value != null && !value.isBlank())
+        .collect(Collectors.joining(" "));
+    String school = institution == null ? "instituição" : institution.get().name();
+    String message = "Caro estudante " + name + ", a " + school
+        + " informa-lhe que, a sua pauta não foi gerada devido a " + blockMessage(blockers)
+        + ", após feito resolvido a sua pauta estará disponível, para mais detalhes dirija-se"
+        + " à direcção.";
+    try {
+      notifier.notify(student.getId(), message);
+    } catch (RuntimeException ignored) {
+      // a notificação não pode impedir a resposta ao utilizador
+    }
+  }
+
   @Transactional(readOnly = true)
   public List<PautaResponse> list(Integer year, Long courseId) {
     return entries.findAllByOrderByAcademicYearDescIdDesc().stream()
@@ -59,17 +125,23 @@ public class PautaService {
     return years;
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public PautaResponse preview(Long studentId, Integer year) {
     return preview(studentId, year, null);
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public PautaResponse preview(Long studentId, Integer year, String model) {
+    return preview(studentId, year, model, null);
+  }
+
+  @Transactional
+  public PautaResponse preview(Long studentId, Integer year, String model, Long courseId) {
     Student student = findStudent(studentId);
-    Course course = currentCourse(student);
+    Course course = currentCourse(student, courseId);
     return toResponse(
-        null, student, course, year == null ? SystemDate.year() : year, requireModel(model));
+        null, student, course, year == null ? SystemDate.year() : year, requireModel(model),
+        blockers(student));
   }
 
   @Transactional
@@ -83,19 +155,61 @@ public class PautaService {
     if (!student.isActive()) {
       throw badRequest("O estudante selecionado está inativo");
     }
-    if (entries.existsByStudentIdAndAcademicYear(student.getId(), year)) {
+    Course course = currentCourse(student, request.courseId());
+    boolean exists = request.courseId() == null
+        ? entries.existsByStudentIdAndAcademicYear(student.getId(), year)
+        : entries.existsByStudentIdAndAcademicYearAndCourseId(
+            student.getId(), year, course.getId());
+    if (exists) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "O estudante já tem pauta lançada para " + year);
     }
-    Course course = currentCourse(student);
     TeacherContext.requireCourse(course.getId());
+    Blockers blocked = blockers(student);
+    if (blocked.any()) {
+      notifyBlocked(student, blocked);
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "BLOQUEADA: " + blockMessage(blocked));
+    }
     PautaEntry entry = new PautaEntry();
     entry.setStudent(student);
     entry.setCourse(course);
     entry.setAcademicYear(year);
     GradeModels.Model model = requireModel(request.model());
     entry.setModel(model.code());
-    fill(entry, model, requireComplete(student, year, model));
+    entry.setStatus(admin() ? "APPROVED" : "DRAFT");
+    fill(entry, model, requireComplete(student, year, model, course.getId()));
+    return toResponse(entries.save(entry));
+  }
+
+  /** O utilizador que registou a pauta conclui-a e ela passa a aguardar aprovação. */
+  @Transactional
+  public PautaResponse complete(Long id) {
+    PautaEntry entry = find(id);
+    TeacherContext.requireCourse(entry.getCourse().getId());
+    if (!"DRAFT".equals(entry.getStatus())) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "A pauta já foi concluída");
+    }
+    entry.setStatus("PENDING");
+    return toResponse(entries.save(entry));
+  }
+
+  /** Só os administradores aprovam pautas. */
+  @Transactional
+  public PautaResponse approve(Long id) {
+    AuditContext.Actor actor = AuditContext.current();
+    if (actor != null && !"ADMIN".equals(actor.kind())) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN, "Só os administradores podem aprovar pautas");
+    }
+    PautaEntry entry = find(id);
+    if (!"PENDING".equals(entry.getStatus())) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Só as pautas pendentes podem ser aprovadas");
+    }
+    entry.setStatus("APPROVED");
+    entry.setApprovedAt(java.time.Instant.now());
+    entry.setApprovedBy(actor == null ? null : actor.code());
     return toResponse(entries.save(entry));
   }
 
@@ -104,7 +218,11 @@ public class PautaService {
     pautaSettings.requireLaunchPeriodOpen();
     PautaEntry entry = find(id);
     GradeModels.Model model = GradeModels.get(entry.getModel());
-    fill(entry, model, requireComplete(entry.getStudent(), entry.getAcademicYear(), model));
+    fill(entry, model, requireComplete(
+        entry.getStudent(), entry.getAcademicYear(), model, entry.getCourse().getId()));
+    if ("APPROVED".equals(entry.getStatus()) && !admin()) {
+      entry.setStatus("DRAFT");
+    }
     return toResponse(entries.save(entry));
   }
 
@@ -130,8 +248,8 @@ public class PautaService {
   }
 
   private Map<String, BigDecimal> requireComplete(
-      Student student, int year, GradeModels.Model model) {
-    Map<String, BigDecimal> values = collect(student.getId(), year, model);
+      Student student, int year, GradeModels.Model model, Long courseId) {
+    Map<String, BigDecimal> values = collect(student.getId(), year, model, courseId);
     List<String> missing = missing(values, model);
     if (!missing.isEmpty()) {
       throw new ResponseStatusException(
@@ -140,10 +258,15 @@ public class PautaService {
     return values;
   }
 
-  private Map<String, BigDecimal> collect(Long studentId, int year, GradeModels.Model model) {
+  private Map<String, BigDecimal> collect(
+      Long studentId, int year, GradeModels.Model model, Long courseId) {
     Map<String, BigDecimal> values = new HashMap<>();
     for (AssessmentGrade grade : grades.findAllBySheetAcademicYearAndStudentId(year, studentId)) {
       if (!model.code().equals(GradeModels.modelCode(grade.getSheet()))) {
+        continue;
+      }
+      if (courseId != null && grade.getSheet() != null && grade.getSheet().getCourse() != null
+          && !courseId.equals(grade.getSheet().getCourse().getId())) {
         continue;
       }
       values.put(
@@ -216,7 +339,14 @@ public class PautaService {
             HttpStatus.NOT_FOUND, "O estudante não foi encontrado"));
   }
 
-  private Course currentCourse(Student student) {
+  private Course currentCourse(Student student, Long courseId) {
+    if (courseId != null) {
+      return enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(student.getId()).stream()
+          .map(enrollment -> enrollment.getCourse())
+          .filter(course -> course != null && courseId.equals(course.getId()))
+          .findFirst()
+          .orElseThrow(() -> badRequest("O estudante não está inscrito neste curso"));
+    }
     return enrollments.findFirstByStudentIdOrderByCreatedAtDescIdDesc(student.getId())
         .map(enrollment -> enrollment.getCourse())
         .orElseThrow(() -> badRequest("O estudante não tem matrícula num curso"));
@@ -249,20 +379,23 @@ public class PautaService {
       finalValue = computed.get("FINAL");
     }
     return build(entry.getId(), entry.getStudent(), entry.getCourse(), entry.getAcademicYear(),
-        model, values, computed, observation, entry.getResult(), finalValue, true, List.of());
+        model, values, computed, observation, entry.getResult(), finalValue, true, List.of(),
+        entry.getStatus(), new Blockers(List.of(), 0));
   }
 
   private PautaResponse toResponse(
-      Long id, Student student, Course course, int year, GradeModels.Model model) {
-    Map<String, BigDecimal> values = collect(student.getId(), year, model);
+      Long id, Student student, Course course, int year, GradeModels.Model model,
+      Blockers blockers) {
+    Map<String, BigDecimal> values = collect(student.getId(), year, model, course.getId());
     List<String> missing = missing(values, model);
     if (!missing.isEmpty()) {
       return build(id, student, course, year, model, values, Map.of(), null, null, null,
-          false, missing);
+          false, missing, null, blockers);
     }
     GradeModels.Evaluation evaluation = model.evaluate(values);
     return build(id, student, course, year, model, values, evaluation.computed(),
-        evaluation.observation(), evaluation.result(), evaluation.finalValue(), true, List.of());
+        evaluation.observation(), evaluation.result(), evaluation.finalValue(), true, List.of(),
+        null, blockers);
   }
 
   private Map<String, Object> readDetails(String json) {
@@ -288,7 +421,8 @@ public class PautaService {
   private PautaResponse build(
       Long id, Student student, Course course, int year, GradeModels.Model model,
       Map<String, BigDecimal> values, Map<String, BigDecimal> computed, String observation,
-      String result, BigDecimal finalValue, boolean complete, List<String> missing) {
+      String result, BigDecimal finalValue, boolean complete, List<String> missing,
+      String status, Blockers blockers) {
     String name = Stream.of(student.getFirstName(), student.getSurname())
         .filter(value -> value != null && !value.isBlank())
         .collect(Collectors.joining(" "));
@@ -338,7 +472,10 @@ public class PautaService {
         model.name(),
         fields,
         observation,
-        finalValue);
+        finalValue,
+        status,
+        blockers.unpaidMonthly(),
+        blockers.unjustifiedAbsences());
   }
 
   private ResponseStatusException badRequest(String message) {

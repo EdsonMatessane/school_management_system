@@ -30,6 +30,7 @@ public class SchemaRelaxationInitializer implements ApplicationRunner {
 
   private static final String[][] OBSOLETE_CONSTRAINTS = {
       {"staff_members", "staff_members_staff_type_check"},
+      {"pauta_entries", "uq_pauta_entries_student_year"},
       {"exam_settings", "ck_exam_settings_grade_period"},
       {"online_lesson_attendance", "ck_online_attendance_status"},
       {"online_lessons", "ck_online_lesson_status"},

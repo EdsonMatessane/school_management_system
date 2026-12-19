@@ -8,6 +8,10 @@ public interface StudentEnrollmentRepository extends JpaRepository<StudentEnroll
 
   Optional<StudentEnrollment> findFirstByStudentIdOrderByCreatedAtDescIdDesc(Long studentId);
 
+  java.util.List<StudentEnrollment> findAllByStudentIdOrderByCreatedAtDescIdDesc(Long studentId);
+
+  boolean existsByStudentIdAndCourseId(Long studentId, Long courseId);
+
   void deleteAllByStudentId(Long studentId);
 
   boolean existsByCourseId(Long courseId);

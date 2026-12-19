@@ -215,7 +215,8 @@ public class PortalService {
             money(charge.balance()),
             charge.status(),
             money(charge.balance()).signum() > 0
-                && charge.dueDate() != null && charge.dueDate().isBefore(today)))
+                && charge.dueDate() != null && charge.dueDate().isBefore(today),
+            charge.courseName()))
         .toList();
     BigDecimal billed = sum(charges, PortalDtos.Charge::amount);
     BigDecimal paid = sum(charges, PortalDtos.Charge::paidAmount);
@@ -258,7 +259,7 @@ public class PortalService {
     return new PortalDtos.Academics(
         tests,
         exams,
-        pautas.list(null, null).stream().filter(row -> code.equalsIgnoreCase(row.studentCode())).toList(),
+        pautas.list(null, null).stream().filter(row -> code.equalsIgnoreCase(row.studentCode()) && "APPROVED".equals(row.status())).toList(),
         testRegistrations.list(null).stream().filter(row -> code.equalsIgnoreCase(row.studentCode())).toList(),
         examRegistrations.list(null).stream().filter(row -> code.equalsIgnoreCase(row.studentCode())).toList());
   }

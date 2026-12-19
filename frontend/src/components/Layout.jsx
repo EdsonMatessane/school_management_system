@@ -348,6 +348,7 @@ const studentPautaLinks = [
   { id: 'student-pautas-dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'student-pautas-new', label: 'Nova Pauta', icon: Plus },
   { id: 'student-pautas-list', label: 'Pautas', icon: FileText },
+  { id: 'student-pautas-pending', label: 'Pautas Pendentes', icon: Clock3 },
 ];
 
 const studentRequestLinks = [

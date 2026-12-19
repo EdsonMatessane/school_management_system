@@ -13,6 +13,9 @@ public interface PautaEntryRepository extends JpaRepository<PautaEntry, Long> {
 
   boolean existsByStudentIdAndAcademicYear(Long studentId, int academicYear);
 
+  boolean existsByStudentIdAndAcademicYearAndCourseId(
+      Long studentId, int academicYear, Long courseId);
+
   boolean existsByCourseId(Long courseId);
 
   boolean existsByStudentId(Long studentId);

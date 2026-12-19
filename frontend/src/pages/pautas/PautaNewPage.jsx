@@ -1,6 +1,15 @@
 import { systemDate } from '../../utils/systemDate';
 import { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Button, TextField } from '@mui/material';
+import {
+  Alert,
+  Autocomplete,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+} from '@mui/material';
 import CourseSelector from '../../components/CourseSelector';
 import GradeModelDialog from '../../components/GradeModelDialog';
 import {
@@ -22,6 +31,7 @@ export default function PautaNewPage() {
   const { models, loading: modelsLoading, error: modelsError } = useGradeModels();
   const [model, setModel] = useState(null);
   const [modelOpen, setModelOpen] = useState(true);
+  const [blocked, setBlocked] = useState(null);
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [course, setCourse] = useState(null);
@@ -59,6 +69,7 @@ export default function PautaNewPage() {
 
   const studentId = student?.id ?? null;
   const modelCode = model?.code ?? null;
+  const courseId = course?.id ?? null;
   useEffect(() => {
     let mounted = true;
     if (!studentId || !modelCode) {
@@ -67,7 +78,7 @@ export default function PautaNewPage() {
         mounted = false;
       };
     }
-    getPautaPreview(studentId, year, modelCode)
+    getPautaPreview(studentId, year, modelCode, courseId)
       .then((loaded) => {
         if (mounted) setPreview(loaded);
       })
@@ -77,7 +88,7 @@ export default function PautaNewPage() {
     return () => {
       mounted = false;
     };
-  }, [studentId, year, modelCode]);
+  }, [studentId, year, modelCode, courseId]);
 
   const changeCourse = (selected) => {
     setCourse(selected);
@@ -95,15 +106,21 @@ export default function PautaNewPage() {
     setError('');
     setNotice('');
     try {
-      const created = await createPauta({ studentId: student.id, year, model: model.code });
-      setNotice(`Pauta ${created.modelName} ${year} lançada para ${created.studentCode}: ${resultLabels[created.result]}.`);
+      const created = await createPauta({ studentId: student.id, year, model: model.code, courseId });
+      setNotice(created.status === 'DRAFT'
+        ? `Pauta ${created.modelName} ${year} registada para ${created.studentCode}: ${resultLabels[created.result]}. Conclua-a em Pautas para seguir para aprovação.`
+        : `Pauta ${created.modelName} ${year} lançada para ${created.studentCode}: ${resultLabels[created.result]}.`);
       setCourse(null);
       setStudent(null);
       setCodeInput('');
       setPreview(null);
       setFormKey((current) => current + 1);
     } catch (saveError) {
-      setError(errorMessage(saveError));
+      if (String(errorMessage(saveError)).startsWith('BLOQUEADA')) {
+        setBlocked(preview);
+      } else {
+        setError(errorMessage(saveError));
+      }
     } finally {
       setSaving(false);
     }
@@ -187,6 +204,28 @@ export default function PautaNewPage() {
           </Button>
         </div>
       </form>
+      <Dialog open={Boolean(blocked)} onClose={() => setBlocked(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Não é possível gerar a pauta</DialogTitle>
+        <DialogContent>
+          {blocked?.unpaidMonthly?.length > 0 && (
+            <>
+              <strong>Mensalidades por pagar</strong>
+              <ul>
+                {blocked.unpaidMonthly.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </>
+          )}
+          {blocked?.unjustifiedAbsences > 0 && (
+            <p>
+              <strong>Faltas não justificadas: </strong>
+              {blocked.unjustifiedAbsences}
+            </p>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setBlocked(null)}>Fechar</Button>
+        </DialogActions>
+      </Dialog>
       <GradeModelDialog
         open={modelOpen}
         models={models}

@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 public interface StudentFeeChargeRepository extends JpaRepository<StudentFeeCharge, Long> {
   List<StudentFeeCharge> findAllByOrderByCreatedAtDescIdDesc();
 
+  List<StudentFeeCharge> findAllByEnrollmentId(Long enrollmentId);
+
   boolean existsByEnrollmentIdAndFeeTypeAndPeriodLabel(
       Long enrollmentId, String feeType, String periodLabel);
 

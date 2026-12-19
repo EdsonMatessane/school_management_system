@@ -6,6 +6,7 @@ import FrontPage from './pages/auth/FrontPage';
 import LoginPage from './pages/auth/LoginPage';
 import FolderManagement from './pages/FolderManagement';
 import StudentLookUp from './pages/lookup/StudentLookUp';
+import CardLandingPage from './pages/public/CardLandingPage';
 import PortalApp from './pages/portal/PortalApp';
 import WelcomeDialog from './components/WelcomeDialog';
 import {
@@ -89,6 +90,12 @@ const openStandalone = async (element) => {
 const start = async () => {
   await seedInstitution();
   const query = new URLSearchParams(window.location.search);
+  // Página pública aberta pelo QR code dos cartões (não exige sessão)
+  const cardType = query.get('card');
+  if ((cardType === 'student' || cardType === 'staff') && query.get('code')) {
+    render(<CardLandingPage type={cardType} code={query.get('code')} />);
+    return;
+  }
   const lookupCode = query.get('lookup');
   if (lookupCode && getAuthTokenKind() !== 'STUDENT' && await openStandalone(<StudentLookUp code={lookupCode} />)) {
     return;

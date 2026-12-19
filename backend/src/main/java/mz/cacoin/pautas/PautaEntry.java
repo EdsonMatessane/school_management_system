@@ -24,7 +24,8 @@ import mz.cacoin.students.Student;
 @Table(
     name = "pauta_entries",
     uniqueConstraints = @UniqueConstraint(
-        name = "uq_pauta_entries_student_year", columnNames = {"student_id", "academic_year"}))
+        name = "uq_pauta_entries_student_year_course",
+        columnNames = {"student_id", "academic_year", "course_id"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -86,6 +87,16 @@ public class PautaEntry {
   /** Notas e valores calculados dos modelos que não são o padrão (JSON). */
   @Column(columnDefinition = "text")
   private String details;
+
+  /** DRAFT (por concluir), PENDING (aguarda aprovação) ou APPROVED. */
+  @Column(nullable = false, length = 10, columnDefinition = "varchar(10) not null default 'APPROVED'")
+  private String status = "APPROVED";
+
+  @Column(name = "approved_at")
+  private java.time.Instant approvedAt;
+
+  @Column(name = "approved_by", length = 40)
+  private String approvedBy;
 
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;

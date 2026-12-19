@@ -37,4 +37,7 @@ public record PautaResponse(
     String modelName,
     List<PautaField> fields,
     String observation,
-    BigDecimal finalValue) {}
+    BigDecimal finalValue,
+    String status,
+    List<String> unpaidMonthly,
+    long unjustifiedAbsences) {}

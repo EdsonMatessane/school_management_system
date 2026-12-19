@@ -1,3 +1,4 @@
+import StudentCoursesPanel from '../../components/StudentCoursesPanel';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -14,6 +15,7 @@ import {
   getCourses,
   getMozambiqueLocations,
   getSystemSettings,
+  addStudentCourses,
   updateStudent,
 } from '../../services/api';
 import { maskDate, parseDisplayDate, toDisplayDate } from '../../utils/date';
@@ -116,6 +118,7 @@ const findDistrict = (provinces, provinceName, districtName) => {
 export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, onUpdated }) {
   const [form, setForm] = useState(initialForm);
   const [courses, setCourses] = useState([]);
+  const [extraCourses, setExtraCourses] = useState([]);
   const [provinces, setProvinces] = useState([]);
   const [tab, setTab] = useState(0);
   const [touched, setTouched] = useState({});
@@ -356,8 +359,18 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
       const result = student
         ? await updateStudent(student.id, request)
         : await createStudentEnrollment(request);
-      if (student) onUpdated(result.studentCode);
-      else onEnrolled(result.studentCode);
+      if (student) {
+        onUpdated(result.studentCode);
+      } else {
+        if (extraCourses.length > 0 && result.studentId) {
+          try {
+            await addStudentCourses(result.studentId, extraCourses.map((item) => item.id));
+          } catch {
+            // o estudante já foi inscrito; os cursos adicionais podem ser inscritos em Gerir
+          }
+        }
+        onEnrolled(result.studentCode);
+      }
     } catch (saveError) {
       setError(getErrorMessage(saveError));
     } finally {
@@ -562,6 +575,14 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
                   disabled
                 />
               </>
+            )}
+            {tab === 2 && (
+              <StudentCoursesPanel
+                studentId={student?.id}
+                staged={extraCourses}
+                onStagedChange={setExtraCourses}
+                primaryCourseId={form.course?.id}
+              />
             )}
             {tab === 3 && (
               <NotificationNumberFields

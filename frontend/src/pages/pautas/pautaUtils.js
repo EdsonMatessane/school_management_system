@@ -9,3 +9,11 @@ export const frequencyLabel = (value) => (value == null ? '' : String(value));
 export const fieldText = (field, format, label) => (
   field.kind === 'STATUS' ? (label(field.text) || '') : format(field.value)
 );
+
+export const approvalLabels = {
+  DRAFT: 'Por concluir',
+  PENDING: 'Pendente de aprovação',
+  APPROVED: 'Aprovada',
+};
+
+export const approvalClass = (status) => (status === 'APPROVED' ? 'paid' : 'pending');

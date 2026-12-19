@@ -242,6 +242,8 @@ public class TeacherPolicy {
       return studentId != null && scope.courseIds().contains(courseOfStudent(studentId));
     });
     add(Set.of("POST"), "/api/pautas", Filter.NONE, null);
+    add(Set.of("POST"), "/api/pautas/{id}/complete", Filter.NONE,
+        (request, vars, scope) -> ownsCourseOf("PautaEntry", vars.get("id"), scope));
     add(Set.of("POST"), "/api/pautas/{id}/refresh", Filter.NONE,
         (request, vars, scope) -> ownsCourseOf("PautaEntry", vars.get("id"), scope));
     add(Set.of("DELETE"), "/api/pautas/{id}", Filter.NONE,

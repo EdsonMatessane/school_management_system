@@ -59,6 +59,18 @@ public class StudentController {
     return students.recordBatchPayment(request);
   }
 
+  @GetMapping("/{id}/courses")
+  public java.util.List<StudentCourseResponse> courses(@PathVariable Long id) {
+    return students.studentCourses(id);
+  }
+
+  @PostMapping("/{id}/courses")
+  @ResponseStatus(HttpStatus.CREATED)
+  public java.util.List<StudentCourseResponse> addCourses(
+      @PathVariable Long id, @RequestBody StudentCoursesRequest request) {
+    return students.addCourses(id, request);
+  }
+
   @PostMapping("/enrollments")
   @ResponseStatus(HttpStatus.CREATED)
   public StudentEnrollmentResponse enroll(@RequestBody StudentEnrollmentRequest request) {

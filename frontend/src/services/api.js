@@ -375,8 +375,16 @@ export const getPautas = (params) =>
   api.get('/pautas', { params }).then((response) => response.data);
 export const getPautaYears = () =>
   api.get('/pautas/years').then((response) => response.data);
-export const getPautaPreview = (studentId, year, model) =>
-  api.get('/pautas/preview', { params: { studentId, year, model } }).then((response) => response.data);
+export const getPautaPreview = (studentId, year, model, courseId) =>
+  api.get('/pautas/preview', { params: { studentId, year, model, courseId } }).then((response) => response.data);
+export const completePauta = (id) =>
+  api.post(`/pautas/${id}/complete`).then((response) => response.data);
+export const approvePauta = (id) =>
+  api.post(`/pautas/${id}/approve`).then((response) => response.data);
+export const getStudentCourses = (studentId) =>
+  api.get(`/students/${studentId}/courses`).then((response) => response.data);
+export const addStudentCourses = (studentId, courseIds) =>
+  api.post(`/students/${studentId}/courses`, { courseIds }).then((response) => response.data);
 export const createPauta = (pauta) =>
   api.post('/pautas', pauta).then((response) => response.data);
 export const refreshPauta = (id) =>
@@ -558,6 +566,10 @@ export const getInstitutionWebsite = () =>
 export const saveInstitutionWebsite = (website) =>
   api.put('/settings/website', { website }).then((response) => response.data?.website ?? '');
 /** Cabeçalho e rodapé dos relatórios guardados no servidor (público; usado nos PDFs dos portais). */
+export const getPublicStudentCard = (code) =>
+  api.get(`/auth/card/student/${encodeURIComponent(code)}`).then((response) => response.data);
+export const getPublicStaffCard = (code) =>
+  api.get(`/auth/card/staff/${encodeURIComponent(code)}`).then((response) => response.data);
 export const getInstitutionProfile = () =>
   api.get('/auth/institution').then((response) => response.data ?? {});
 

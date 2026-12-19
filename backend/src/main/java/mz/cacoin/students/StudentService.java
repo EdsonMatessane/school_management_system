@@ -265,7 +265,8 @@ public class StudentService {
         enrollmentId,
         StudentCodes.of(student),
         studentName,
-        courseName);
+        courseName,
+        student.getId());
   }
 
   private void applyStudentData(Student student, StudentEnrollmentRequest request, Long excludedId) {
@@ -412,6 +413,42 @@ public class StudentService {
       case "manualFeeAmount" -> "Valor do Manual";
       default -> field;
     };
+  }
+
+  @Transactional(readOnly = true)
+  public java.util.List<StudentCourseResponse> studentCourses(Long studentId) {
+    return enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId).stream()
+        .map(enrollment -> new StudentCourseResponse(
+            enrollment.getId(),
+            enrollment.getCourse() == null ? null : enrollment.getCourse().getId(),
+            enrollment.getCourseName(),
+            enrollment.getCategoryName(),
+            enrollment.getLevelName(),
+            enrollment.getModalityName(),
+            enrollment.getEnrollmentDate()))
+        .toList();
+  }
+
+  /** Inscreve um estudante já existente noutros cursos, com as taxas e mensalidades de cada um. */
+  @Transactional
+  public java.util.List<StudentCourseResponse> addCourses(
+      Long studentId, StudentCoursesRequest request) {
+    Student student = students.findById(studentId)
+        .orElseThrow(() -> badRequest("O estudante não foi encontrado"));
+    if (request == null || request.courseIds() == null || request.courseIds().isEmpty()) {
+      throw badRequest("Indique os cursos");
+    }
+    for (Long courseId : new java.util.LinkedHashSet<>(request.courseIds())) {
+      Course course = findActiveCourse(courseId);
+      if (course == null) {
+        throw badRequest("O curso selecionado não existe");
+      }
+      if (enrollments.existsByStudentIdAndCourseId(studentId, course.getId())) {
+        throw badRequest("O estudante já está inscrito em " + course.getName());
+      }
+      createEnrollment(student, course);
+    }
+    return studentCourses(studentId);
   }
 
   private StudentEnrollment createEnrollment(Student student, Course course) {
