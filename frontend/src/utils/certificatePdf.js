@@ -7,10 +7,15 @@ import {
   CERTIFICATE_INSTITUTION,
   certificateModelOf,
   certificateSentence,
+  declarationParagraphs,
+  isDeclaration,
 } from './certificateModels';
 
-// O modelo foi desenhado em 680 x 480; o PDF é A4 horizontal (297 x 210 mm).
+// O modelo foi desenhado em 680 x 480; o PDF é A4 horizontal (297 x 210 mm). As declarações usam
+// a mesma escala em A4 vertical (480 x 680 unidades).
 const K = 297 / 680;
+const LANDSCAPE = { w: 680, h: 480 };
+const PORTRAIT = { w: 480, h: 680 };
 const PT = (K * 72) / 25.4;
 const u = (value) => value * K;
 const FONT = 'times';
@@ -24,6 +29,9 @@ const BADGE = '#1F5FBF';
 const BADGE_DARK = '#143D86';
 const BADGE_RING = '#2F7DE1';
 
+const RED_CORNER = { gray: GRAY, main: RED, dark: DARK_RED };
+const BLUE_CORNER = { gray: GRAY, main: BADGE, dark: BADGE_DARK };
+
 const rgb = (hex) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
 const imageType = (data) => (data.startsWith('data:image/png') ? 'PNG'
   : data.startsWith('data:image/webp') ? 'WEBP' : 'JPEG');
@@ -31,10 +39,10 @@ const imageType = (data) => (data.startsWith('data:image/png') ? 'PNG'
 const color = (doc, hex) => doc.setTextColor(...rgb(hex));
 
 /** Desenha um caminho (M/L/C em unidades do modelo) com preenchimento. */
-function shape(doc, fill, commands, scale = 1, flip = false) {
+function shape(doc, fill, commands, scale = 1, flip = false, page = LANDSCAPE) {
   const point = (x, y) => {
-    const px = flip ? 680 - x * scale : x * scale;
-    const py = flip ? 480 - y * scale : y * scale;
+    const px = flip ? page.w - x * scale : x * scale;
+    const py = flip ? page.h - y * scale : y * scale;
     return [u(px), u(py)];
   };
   const segments = [];
@@ -65,13 +73,13 @@ function shape(doc, fill, commands, scale = 1, flip = false) {
 }
 
 /** Canto decorativo (cinzento, vermelho e faixa escura); `flip` roda 180° para o canto oposto. */
-function corner(doc, scale, flip) {
-  shape(doc, GRAY, [['M', 0, 0], ['L', 255, 0], ['C', 135, 55, 40, 140, 0, 215]], scale, flip);
-  shape(doc, RED, [['M', 0, 0], ['L', 230, 0], ['C', 120, 40, 30, 120, 0, 200]], scale, flip);
-  shape(doc, DARK_RED, [
+function corner(doc, scale, flip, page = LANDSCAPE, palette = RED_CORNER) {
+  shape(doc, palette.gray, [['M', 0, 0], ['L', 255, 0], ['C', 135, 55, 40, 140, 0, 215]], scale, flip, page);
+  shape(doc, palette.main, [['M', 0, 0], ['L', 230, 0], ['C', 120, 40, 30, 120, 0, 200]], scale, flip, page);
+  shape(doc, palette.dark, [
     ['M', 230, 0], ['C', 120, 40, 30, 120, 0, 200], ['L', 0, 168],
     ['C', 40, 100, 120, 30, 190, 0],
-  ], scale, flip);
+  ], scale, flip, page);
 }
 
 /** Texto centrado com espaçamento entre letras (como no modelo). */
@@ -102,8 +110,8 @@ function fitText(doc, text, size, maxWidth, style) {
   return current;
 }
 
-/** Quebra uma frase com partes a negrito em linhas e desenha-a centrada. */
-function richParagraph(doc, segments, cx, y, maxWidth, size, lineHeight) {
+/** Quebra uma frase com partes a negrito em linhas e desenha-a (centrada, ou à esquerda de `cx`). */
+function richParagraph(doc, segments, cx, y, maxWidth, size, lineHeight, align = 'center') {
   const tokens = [];
   segments.forEach(({ text, bold }) => {
     String(text).split(/(\s+)/).filter(Boolean).forEach((part) => {
@@ -138,7 +146,7 @@ function richParagraph(doc, segments, cx, y, maxWidth, size, lineHeight) {
   lines.forEach((line, index) => {
     while (line.length && line[line.length - 1].space) line.pop();
     const total = line.reduce((sum, token) => sum + token.width, 0);
-    let x = u(cx) - total / 2;
+    let x = align === 'left' ? u(cx) : u(cx) - total / 2;
     line.forEach((token) => {
       doc.setFont(FONT, token.bold ? 'bold' : 'normal');
       doc.setFontSize(size * PT);
@@ -174,30 +182,31 @@ function footer(doc, certificate) {
   );
 }
 
-function seal(doc, year) {
-  const cx = u(340);
-  const cy = u(372);
+/** Selo azul; `cx`/`cy` é o centro e `k` a escala (1 = tamanho do certificado). */
+function seal(doc, year, cx = 340, cy = 372, k = 1) {
+  const at = (dx, dy) => [u(cx + dx * k), u(cy + dy * k)];
   doc.setFillColor(...rgb(BADGE_DARK));
-  [[322, 396, 342, 396, 334, 438, 324, 428, 312, 434], [338, 396, 358, 396, 368, 434, 356, 428, 346, 438]]
+  [[-18, 24, 2, 24, -6, 66, -16, 56, -28, 62], [-2, 24, 18, 24, 28, 62, 16, 56, 6, 66]]
     .forEach(([ax, ay, bx, by, cxp, cyp, dx, dy, ex, ey]) => {
+      const a = at(ax, ay);
       doc.lines([
-        [u(bx - ax), u(by - ay)], [u(cxp - bx), u(cyp - by)],
-        [u(dx - cxp), u(dy - cyp)], [u(ex - dx), u(ey - dy)],
-      ], u(ax), u(ay), [1, 1], 'F', true);
+        [(bx - ax) * k * K, (by - ay) * k * K], [(cxp - bx) * k * K, (cyp - by) * k * K],
+        [(dx - cxp) * k * K, (dy - cyp) * k * K], [(ex - dx) * k * K, (ey - dy) * k * K],
+      ], a[0], a[1], [1, 1], 'F', true);
     });
   doc.setDrawColor(...rgb(BADGE_RING));
-  doc.setLineWidth(u(7));
-  doc.setLineDashPattern([u(4), u(3)], 0);
-  doc.circle(cx, cy, u(38), 'S');
+  doc.setLineWidth(u(7 * k));
+  doc.setLineDashPattern([u(4 * k), u(3 * k)], 0);
+  doc.circle(u(cx), u(cy), u(38 * k), 'S');
   doc.setLineDashPattern([], 0);
   doc.setFillColor(...rgb(BADGE));
-  doc.circle(cx, cy, u(34), 'F');
+  doc.circle(u(cx), u(cy), u(34 * k), 'F');
   doc.setDrawColor(255, 255, 255);
-  doc.setLineWidth(u(1.2));
-  doc.circle(cx, cy, u(29), 'S');
+  doc.setLineWidth(u(1.2 * k));
+  doc.circle(u(cx), u(cy), u(29 * k), 'S');
   color(doc, '#FFFFFF');
-  spaced(doc, 'CACOIN', 340, 370, 11, 0.5);
-  centered(doc, String(year), 340, 386, 12, 'bold');
+  spaced(doc, 'CACOIN', cx, cy - 2 * k, 11 * k, 0.5 * k);
+  centered(doc, String(year), cx, cy + 14 * k, 12 * k, 'bold');
 }
 
 function front(doc, certificate, model, student, institution) {
@@ -275,11 +284,12 @@ const wrap = (doc, text, size, maxWidth, style = 'normal') => {
   return doc.splitTextToSize(text, u(maxWidth));
 };
 
-function backPage(doc, certificate, student, first, statements) {
+function backPage(doc, certificate, model, student, first, queue) {
+  const hasTopics = Boolean(model.topics?.length);
   corner(doc, 0.55, false);
   corner(doc, 0.55, true);
   color(doc, TEAL);
-  spaced(doc, first ? 'INFORMAÇÕES ADICIONAIS' : 'OBSERVAÇÕES', 340, 92, 24, 3);
+  spaced(doc, first || hasTopics ? 'INFORMAÇÕES ADICIONAIS' : 'OBSERVAÇÕES', 340, 92, 24, 3);
   color(doc, '#555555');
   centered(doc, `Certificado N.º ${certificate.number}`, 340, 112, 11);
 
@@ -293,6 +303,7 @@ function backPage(doc, certificate, student, first, statements) {
       ['Média final', `${certificate.finalAverage} valores`],
       ['Emitido em', toDisplayDate(certificate.content.issueDate)],
     ].filter(([, value]) => value);
+    const rowGap = hasTopics ? 18 : 21;
     rows.forEach(([label, value]) => {
       color(doc, '#555555');
       doc.setFont(FONT, 'bold');
@@ -307,47 +318,145 @@ function backPage(doc, certificate, student, first, statements) {
       doc.setLineDashPattern([0.35, 0.8], 0);
       doc.line(u(150), u(y + 6), u(530), u(y + 6));
       doc.setLineDashPattern([], 0);
-      y += 21;
+      y += rowGap;
     });
-    y += 14;
+    y += hasTopics ? 8 : 14;
   }
 
-  const rest = [...statements];
-  if (rest.length) {
-    color(doc, TEAL);
-    spaced(doc, 'DIZERES', 340, y, 12, 3);
-    y += 20;
-  }
+  // Fila de blocos: títulos de secção, conteúdos fixos do modelo e dizeres do administrador.
+  const rest = [...queue];
   while (rest.length) {
-    const lines = wrap(doc, rest[0], 12, 380);
-    const height = lines.length * 15 + 8;
-    if (y + height > 440) break;
-    color(doc, '#444444');
-    doc.setFont(FONT, 'normal');
-    doc.setFontSize(12 * PT);
-    doc.text(lines, u(150), u(y), { lineHeightFactor: 15 / 12 / 1.15 });
-    y += height;
+    const item = rest[0];
+    if (item.kind === 'heading') {
+      // um título nunca fica sozinho no fim da página
+      if (y + 20 + 20 > 440) break;
+      color(doc, TEAL);
+      spaced(doc, item.text, 340, y, 12, 3);
+      y += 20;
+    } else {
+      const topic = item.kind === 'topic';
+      const size = topic ? 11 : 12;
+      const step = topic ? 14 : 15;
+      const lines = wrap(doc, item.text, size, topic ? 366 : 380);
+      const height = lines.length * step + (topic ? 5 : 8);
+      if (y + height > 440) break;
+      color(doc, '#444444');
+      doc.setFont(FONT, 'normal');
+      doc.setFontSize(size * PT);
+      if (topic) doc.text('•', u(150), u(y));
+      doc.text(lines, u(topic ? 164 : 150), u(y), { lineHeightFactor: step / size / 1.15 });
+      y += height;
+    }
     rest.shift();
   }
   footer(doc, certificate);
   return rest;
 }
 
+const backQueue = (model, statements) => [
+  ...(model.topics?.length
+    ? [{ kind: 'heading', text: model.topicsTitle },
+      ...model.topics.map((text) => ({ kind: 'topic', text }))]
+    : []),
+  ...(statements.length
+    ? [{ kind: 'heading', text: 'DIZERES' },
+      ...statements.map((text) => ({ kind: 'statement', text }))]
+    : []),
+];
+
+/** Declaração (A4 vertical, página única): cantos vermelho/azul, texto fixo e selo azul. */
+function declarationPage(doc, certificate, model, student, institution) {
+  corner(doc, 0.5, false, PORTRAIT, RED_CORNER);
+  corner(doc, 0.5, true, PORTRAIT, BLUE_CORNER);
+  const cx = 240;
+
+  const { logo, slogan } = institution;
+  if (logo) {
+    try {
+      const props = doc.getImageProperties(logo);
+      const ratio = props.width / props.height;
+      const h = Math.min(u(46), u(130) / ratio);
+      const w = h * ratio;
+      doc.addImage(logo, imageType(logo), u(cx) - w / 2, u(26), w, h, undefined, 'FAST');
+    } catch {
+      // logótipo ilegível: a declaração sai sem ele
+    }
+  }
+  color(doc, TEAL);
+  centered(doc, CERTIFICATE_INSTITUTION, cx, 96, 16, 'bold');
+  if (slogan) {
+    color(doc, '#555555');
+    doc.setFont(FONT, 'italic');
+    doc.setFontSize(12 * PT);
+    doc.text(slogan, u(cx), u(112), { align: 'center' });
+  }
+
+  // Título com sublinhado vermelho (o curso vai por baixo, sem sublinhado).
+  color(doc, TEAL);
+  spaced(doc, model.title, cx, 150, 15, 1);
+  doc.setFont(FONT, 'bold');
+  doc.setFontSize(15 * PT);
+  doc.setCharSpace(0);
+  const titleWidth = doc.getTextWidth(model.title) / K + model.title.length;
+  doc.setFillColor(...rgb(RED));
+  doc.rect(u(cx - titleWidth / 2), u(157), u(titleWidth), u(2.4), 'F');
+  color(doc, TEAL);
+  centered(doc, model.subtitle, cx, 194, 20, 'bold');
+  color(doc, '#555555');
+  centered(doc, `N.º ${certificate.number}`, cx, 218, 12);
+
+  // Texto: o 1.º parágrafo leva o estudante e o curso; os outros são fixos do modelo.
+  color(doc, TEAL);
+  let y = 252;
+  declarationParagraphs(model, student.name).forEach((segments) => {
+    const lines = richParagraph(doc, segments, 56, y, 368, 12, 18, 'left');
+    y += lines * 18 + 14;
+  });
+
+  // Assinaturas: rótulo por cima da linha, nome só do Director Geral.
+  color(doc, '#333333');
+  spaced(doc, 'SECRETARIA', 125, 540, 11, 2);
+  spaced(doc, 'DIRECTOR GERAL', 355, 540, 11, 2);
+  doc.setDrawColor(51, 51, 51);
+  doc.setLineWidth(0.2);
+  doc.line(u(60), u(566), u(190), u(566));
+  doc.line(u(290), u(566), u(420), u(566));
+  color(doc, '#444444');
+  centered(doc, `(${CERTIFICATE_DIRECTOR})`, 355, 582, 12);
+
+  seal(doc, (certificate.content.issueDate || '').slice(0, 4) || new Date().getFullYear(),
+    cx, 600, 0.62);
+  drawQr(
+    doc,
+    `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
+    40, 616, 44,
+  );
+  color(doc, '#555555');
+  centered(doc, `Emitido em ${toDisplayDate(certificate.content.issueDate)}`, cx, 670, 11);
+}
+
 /**
  * Certificado em PDF (A4 horizontal, Times New Roman): página 1 com o modelo desenhado e
- * página 2 com as informações adicionais e os dizeres acrescentados pelo administrador.
+ * página 2 com as informações adicionais, os conteúdos fixos do modelo (se tiver) e os dizeres
+ * acrescentados pelo administrador.
  */
 export function buildCertificatePdf(certificate, institution = {}) {
   const model = certificateModelOf(certificate.modelCode);
   const student = { name: certificate.studentName, code: certificate.studentCode };
+  if (isDeclaration(model)) {
+    const declaration = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    declaration.setProperties({ title: `${model.name} ${certificate.number}` });
+    declarationPage(declaration, certificate, model, student, institution);
+    return declaration;
+  }
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `${model.name} ${certificate.number}` });
   front(doc, certificate, model, student, institution);
-  let remaining = certificate.content.statements ?? [];
+  let remaining = backQueue(model, certificate.content.statements ?? []);
   let first = true;
   do {
     doc.addPage();
-    remaining = backPage(doc, certificate, student, first, remaining);
+    remaining = backPage(doc, certificate, model, student, first, remaining);
     first = false;
   } while (remaining.length);
   return doc;

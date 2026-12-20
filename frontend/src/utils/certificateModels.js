@@ -8,6 +8,64 @@ export const certificateModels = [
     title: 'CERTIFICADO',
     subtitle: 'DE CONCLUSÃO',
   },
+  {
+    // Igual ao modelo anterior; o verso traz, além disso, os conteúdos abordados (fixos).
+    code: 'TEACHING_METHODOLOGIES',
+    name: 'Certificado de Metodologias de Ensino',
+    title: 'CERTIFICADO',
+    subtitle: 'DE CONCLUSÃO',
+    topicsTitle: 'CONTEÚDOS PROGRAMÁTICOS',
+    topics: [
+      'Condições e ambiente de realização do processo de ensino-aprendizagem;',
+      'Didáctica e processo de ensino-aprendizagem: as categorias didácticas;',
+      'Gestão do processo de ensino-aprendizagem e características da sala de aula;',
+      'Planificação do processo de ensino-aprendizagem;',
+      'Processo de ensino-aprendizagem e concepção do aluno;',
+      'Aprendizagem e atendimento às particularidades do aluno;',
+      'Avaliação das aprendizagens e construção de instrumentos.',
+    ],
+  },
+  {
+    // Declaração (A4 vertical, página única, numeração própria CACOIN-{ano}-DEC0001).
+    code: 'MANDARIN_LEVEL_1_DECLARATION',
+    kind: 'declaration',
+    name: 'Declaração de Mandarim Nível-I',
+    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+    subtitle: 'Língua Mandarim — Nível 1',
+    // Parágrafos fixos (não editáveis); o 1.º é montado com o estudante e o curso.
+    paragraphs: [
+      [
+        { text: 'Este curso contemplou o domínio de competências fundamentais em língua mandarim, '
+          + 'nomeadamente: pinyin e tons, introdução ao sistema de escrita, vocabulário '
+          + 'essencial de nível HSK1, estruturas gramaticais básicas, e práticas comunicativas '
+          + 'de sobrevivência em contexto oral e escrito.' },
+      ],
+      [
+        { text: 'A presente declaração é válida em conformidade com os padrões internacionais de '
+          + 'ensino de língua mandarim (HSK — Hanyu Shuiping Kaoshi) e permite ao portador '
+          + 'prosseguir para o ' },
+        { text: 'Nível 2', bold: true },
+        { text: '.' },
+      ],
+    ],
+  },
+];
+
+export const isDeclaration = (model) => model?.kind === 'declaration';
+
+/** Nome completo do director, na abertura do texto das declarações. */
+export const DECLARATION_DIRECTOR_FULL = 'Etelvino Juvêncio Dgedge';
+
+/** Parágrafos da declaração em segmentos (negrito nos destaques). */
+export const declarationParagraphs = (model, studentName) => [
+  [
+    { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da Cacoin Training Center, declaro para os devidos fins que ` },
+    { text: studentName, bold: true },
+    { text: ', concluiu com êxito todas as unidades curriculares e actividades práticas do Curso de ' },
+    { text: model.subtitle, bold: true },
+    { text: ', de acordo com os objectivos de aprendizagem estabelecidos no âmbito do Método ROO.' },
+  ],
+  ...model.paragraphs,
 ];
 
 export const certificateModelOf = (code) => (
@@ -105,15 +163,15 @@ export const certificateSentence = (content, average, studentName) => {
   return [
     { text: 'A ' },
     { text: CERTIFICATE_INSTITUTION, bold: true },
-    { text: ', tem a honra de atribuir o presente certificado de conclusão de curso ao senhor(a) ' },
+    { text: ' certifica que o(a) senhor(a) ' },
     { text: studentName, bold: true },
-    { text: ', frequentou o curso de ' },
-    { text: content.courseName, bold: true },
-    ...(duration ? [{ text: ' com duração de ' }, { text: duration, bold: true }] : []),
-    { text: ', obtendo a média final de ' },
-    { text: gradeText(average), bold: true },
+    { text: ' concluiu o curso de ' },
+    { text: String(content.courseName ?? '').toLocaleUpperCase('pt-MZ'), bold: true },
+    ...(duration ? [{ text: ', com a duração de ' }, { text: duration, bold: true }] : []),
     { text: ', no período de ' },
     { text: content.period, bold: true },
+    { text: ', tendo obtido a média final de ' },
+    { text: gradeText(average), bold: true },
     { text: '.' },
   ];
 };

@@ -1,6 +1,7 @@
 package mz.cacoin.certificates;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,8 +16,13 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
 
   boolean existsByPautaEntryIdAndModelCode(Long pautaEntryId, String modelCode);
 
-  /** Posição do certificado entre os gerados desde `start` (ele incluído): a sequência do ano. */
-  long countByCreatedAtGreaterThanEqualAndIdLessThanEqual(Instant start, Long id);
+  /** Posição do certificado entre os certificados (não declarações) gerados desde `start`. */
+  long countByModelCodeNotInAndCreatedAtGreaterThanEqualAndIdLessThanEqual(
+      Collection<String> modelCodes, Instant start, Long id);
+
+  /** Posição da declaração entre as declarações geradas desde `start` (ela incluída). */
+  long countByModelCodeInAndCreatedAtGreaterThanEqualAndIdLessThanEqual(
+      Collection<String> modelCodes, Instant start, Long id);
 
   Optional<Certificate> findFirstByCertificateNumberIgnoreCase(String certificateNumber);
 

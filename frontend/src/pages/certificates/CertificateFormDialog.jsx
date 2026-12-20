@@ -18,6 +18,7 @@ import {
   certificateModels,
   durationText,
   initialCertificateContent,
+  isDeclaration,
   periodText,
 } from '../../utils/certificateModels';
 import { createCertificate, getCertificateCandidates, updateCertificate } from '../../services/api';
@@ -180,6 +181,8 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
               onChange={set('issueDate')}
               slotProps={{ inputLabel: { shrink: true } }}
             />
+            {!isDeclaration(model) && (
+              <>
             {statements.map((statement, index) => (
               <Stack key={index} direction="row" spacing={1} alignItems="flex-start">
                 <TextField
@@ -213,6 +216,8 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
             >
               Adicionar dizer
             </Button>
+              </>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -46,8 +47,18 @@ public class CertificateService {
   /** Modelos disponíveis; cada novo modelo entra aqui e no catálogo do frontend. */
   public static final String INFORMATICS_BASIC_ADVANCED = "INFORMATICS_BASIC_ADVANCED";
 
-  private static final List<Model> MODELS = List.of(new Model(
-      INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"));
+  public static final String TEACHING_METHODOLOGIES = "TEACHING_METHODOLOGIES";
+
+  /** Declaração de conclusão (modelo de declaração: número DEC e sem dizeres adicionais). */
+  public static final String MANDARIN_LEVEL_1_DECLARATION = "MANDARIN_LEVEL_1_DECLARATION";
+
+  /** Modelos que são declarações (têm a sua própria numeração anual). */
+  private static final Set<String> DECLARATIONS = Set.of(MANDARIN_LEVEL_1_DECLARATION);
+
+  private static final List<Model> MODELS = List.of(
+      new Model(INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"),
+      new Model(TEACHING_METHODOLOGIES, "Certificado de Metodologias de Ensino"),
+      new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Mandarim Nível-I"));
 
   private static final ZoneId MAPUTO = ZoneId.of("Africa/Maputo");
 
@@ -83,6 +94,7 @@ public class CertificateService {
       Integer average = averageOf(pauta);
       if (average == null || !"APPROVED".equals(pauta.result())) continue;
       if (certificates.existsByPautaEntryIdAndModelCode(pauta.id(), model)) continue;
+      if (MANDARIN_LEVEL_1_DECLARATION.equals(model) && !isMandarin(pauta.courseName())) continue;
       StudentEnrollment enrollment = enrollmentOf(pauta.studentId(), pauta.courseId());
       LocalDate[] period = periodOf(enrollment);
       result.add(new Candidate(
@@ -119,9 +131,12 @@ public class CertificateService {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Este estudante já tem certificado deste modelo");
     }
+    if (MANDARIN_LEVEL_1_DECLARATION.equals(model) && !isMandarin(pauta.courseName())) {
+      throw bad("Esta declaração só se aplica a estudantes do curso de Língua Mandarim");
+    }
     Student student = students.findById(pauta.studentId())
         .orElseThrow(() -> bad("O estudante não foi encontrado"));
-    CertificateContent content = newContent(pauta, request.content());
+    CertificateContent content = forModel(model, newContent(pauta, request.content()));
     Certificate certificate = new Certificate();
     certificate.setModelCode(model);
     certificate.setStudentId(pauta.studentId());
@@ -143,8 +158,8 @@ public class CertificateService {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "O certificado já foi reencaminhado e não pode ser editado");
     }
-    certificate.setContent(write(editedContent(
-        read(certificate.getContent()), request == null ? null : request.content())));
+    certificate.setContent(write(forModel(certificate.getModelCode(), editedContent(
+        read(certificate.getContent()), request == null ? null : request.content()))));
     return responses(List.of(certificates.save(certificate))).get(0);
   }
 
@@ -310,15 +325,33 @@ public class CertificateService {
         issueDate, statements).normalized();
   }
 
+  /** As declarações não têm página 2: não levam dizeres adicionais. */
+  private CertificateContent forModel(String model, CertificateContent content) {
+    if (!DECLARATIONS.contains(model)) return content;
+    return new CertificateContent(
+        content.courseName(), content.period(), content.durationMonths(), content.trainerName(),
+        content.directorName(), content.issueDate(), List.of());
+  }
+
+  private static boolean isMandarin(String courseName) {
+    return courseName != null && courseName.toLowerCase(Locale.ROOT).contains("mandarim");
+  }
+
   /**
-   * Número do certificado: código do estudante + sequência (4 dígitos) dos certificados gerados
-   * no ano em vigor, p. ex. CACOIN2026010001.
+   * Número do documento. Certificado: código do estudante + sequência (4 dígitos) dos
+   * certificados do ano, p. ex. CACOIN2026010001. Declaração: CACOIN-{ano}-DEC{sequência das
+   * declarações do ano, 4 dígitos}, p. ex. CACOIN-2026-DEC0001.
    */
   private String numberOf(Student student, Certificate certificate) {
     int year = certificate.getCreatedAt().atZone(MAPUTO).getYear();
-    java.time.Instant yearStart = LocalDate.of(year, 1, 1).atStartOfDay(MAPUTO).toInstant();
-    long sequence = certificates.countByCreatedAtGreaterThanEqualAndIdLessThanEqual(
-        yearStart, certificate.getId());
+    Instant yearStart = LocalDate.of(year, 1, 1).atStartOfDay(MAPUTO).toInstant();
+    if (DECLARATIONS.contains(certificate.getModelCode())) {
+      long sequence = certificates.countByModelCodeInAndCreatedAtGreaterThanEqualAndIdLessThanEqual(
+          DECLARATIONS, yearStart, certificate.getId());
+      return String.format(Locale.ROOT, "CACOIN-%d-DEC%04d", year, sequence);
+    }
+    long sequence = certificates.countByModelCodeNotInAndCreatedAtGreaterThanEqualAndIdLessThanEqual(
+        DECLARATIONS, yearStart, certificate.getId());
     return StudentCodes.of(student) + String.format(Locale.ROOT, "%04d", sequence);
   }
 
