@@ -7,7 +7,6 @@ export const certificateModels = [
     name: 'Certificado de Informática de Nível Básico ao Avançado',
     title: 'CERTIFICADO',
     subtitle: 'DE CONCLUSÃO',
-    defaultCourseName: 'Informática, do Básico ao Avançado',
   },
 ];
 
@@ -78,23 +77,43 @@ export const todayIso = () => {
   ].join('-');
 };
 
-/** Conteúdo inicial do formulário a partir do estudante (pauta) escolhido. */
-export const initialCertificateContent = (model, candidate) => ({
-  courseName: model.defaultCourseName,
-  period: periodText(candidate?.periodStart, candidate?.periodEnd),
-  trainerName: candidate?.trainerName ?? '',
-  directorName: candidate?.directorName ?? '',
+/** «6 meses». */
+export const durationText = (months) => {
+  const value = Number(months);
+  if (!value || value < 1) return '';
+  return `${value} ${value === 1 ? 'mês' : 'meses'}`;
+};
+
+/** Nome que assina todos os certificados (não editável). */
+export const CERTIFICATE_DIRECTOR = 'Etelvino J. Dgedge';
+
+/** Nome da instituição impresso no certificado (texto fixo, não é lido das definições). */
+export const CERTIFICATE_INSTITUTION = 'Cacoin Training Center';
+
+/** Conteúdo inicial do formulário: só a data de emissão e os dizeres da página 2 são editáveis. */
+export const initialCertificateContent = () => ({
   issueDate: todayIso(),
   statements: [],
 });
 
-/** Frase do certificado em segmentos; os destaques a negrito vêm dos campos editáveis. */
-export const certificateSentence = (content, average) => [
-  { text: 'Frequentou o curso de ' },
-  { text: content.courseName, bold: true },
-  { text: ', obtendo a média final de ' },
-  { text: gradeText(average), bold: true },
-  { text: ', no período de ' },
-  { text: content.period, bold: true },
-  { text: '.' },
-];
+/**
+ * Dizeres do certificado em segmentos (negrito nos destaques). Vêm sempre do sistema (curso,
+ * duração, média e período): já não são editáveis.
+ */
+export const certificateSentence = (content, average, studentName) => {
+  const duration = durationText(content.durationMonths);
+  return [
+    { text: 'A ' },
+    { text: CERTIFICATE_INSTITUTION, bold: true },
+    { text: ', tem a honra de atribuir o presente certificado de conclusão de curso ao senhor(a) ' },
+    { text: studentName, bold: true },
+    { text: ', frequentou o curso de ' },
+    { text: content.courseName, bold: true },
+    ...(duration ? [{ text: ' com duração de ' }, { text: duration, bold: true }] : []),
+    { text: ', obtendo a média final de ' },
+    { text: gradeText(average), bold: true },
+    { text: ', no período de ' },
+    { text: content.period, bold: true },
+    { text: '.' },
+  ];
+};

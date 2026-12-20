@@ -2,7 +2,12 @@ import { jsPDF } from 'jspdf';
 import { downloadFile } from './dataExport';
 import { toDisplayDate } from './date';
 import { qrMatrix } from './qrcode';
-import { certificateModelOf, certificateSentence } from './certificateModels';
+import {
+  CERTIFICATE_DIRECTOR,
+  CERTIFICATE_INSTITUTION,
+  certificateModelOf,
+  certificateSentence,
+} from './certificateModels';
 
 // O modelo foi desenhado em 680 x 480; o PDF é A4 horizontal (297 x 210 mm).
 const K = 297 / 680;
@@ -14,6 +19,10 @@ const TEAL = '#00425F';
 const RED = '#F93B1D';
 const DARK_RED = '#C42A12';
 const GRAY = '#D9DCE0';
+// Selo (badge) a azul
+const BADGE = '#1F5FBF';
+const BADGE_DARK = '#143D86';
+const BADGE_RING = '#2F7DE1';
 
 const rgb = (hex) => [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
 const imageType = (data) => (data.startsWith('data:image/png') ? 'PNG'
@@ -168,7 +177,7 @@ function footer(doc, certificate) {
 function seal(doc, year) {
   const cx = u(340);
   const cy = u(372);
-  doc.setFillColor(...rgb(DARK_RED));
+  doc.setFillColor(...rgb(BADGE_DARK));
   [[322, 396, 342, 396, 334, 438, 324, 428, 312, 434], [338, 396, 358, 396, 368, 434, 356, 428, 346, 438]]
     .forEach(([ax, ay, bx, by, cxp, cyp, dx, dy, ex, ey]) => {
       doc.lines([
@@ -176,12 +185,12 @@ function seal(doc, year) {
         [u(dx - cxp), u(dy - cyp)], [u(ex - dx), u(ey - dy)],
       ], u(ax), u(ay), [1, 1], 'F', true);
     });
-  doc.setDrawColor(...rgb(RED));
+  doc.setDrawColor(...rgb(BADGE_RING));
   doc.setLineWidth(u(7));
   doc.setLineDashPattern([u(4), u(3)], 0);
   doc.circle(cx, cy, u(38), 'S');
   doc.setLineDashPattern([], 0);
-  doc.setFillColor(...rgb(RED));
+  doc.setFillColor(...rgb(BADGE));
   doc.circle(cx, cy, u(34), 'F');
   doc.setDrawColor(255, 255, 255);
   doc.setLineWidth(u(1.2));
@@ -191,72 +200,72 @@ function seal(doc, year) {
   centered(doc, String(year), 340, 386, 12, 'bold');
 }
 
-function front(doc, certificate, model, student, logo) {
+function front(doc, certificate, model, student, institution) {
   corner(doc, 1, false);
   corner(doc, 1, true);
 
+  const { logo, slogan } = institution;
   if (logo) {
     try {
       const props = doc.getImageProperties(logo);
-      const maxH = u(46);
-      const maxW = u(140);
+      const maxH = u(40);
+      const maxW = u(130);
       const ratio = props.width / props.height;
       const h = Math.min(maxH, maxW / ratio);
       const w = h * ratio;
-      doc.addImage(logo, imageType(logo), u(340) - w / 2, u(26), w, h, undefined, 'FAST');
+      doc.addImage(logo, imageType(logo), u(340) - w / 2, u(20), w, h, undefined, 'FAST');
     } catch {
       // logótipo ilegível: o certificado sai sem ele
     }
   }
 
+  // Sob o logótipo: o nome fixo (negrito) e o lema da instituição (itálico, lido das definições).
   color(doc, TEAL);
-  spaced(doc, model.title, 340, 108, 40, 6);
+  centered(doc, CERTIFICATE_INSTITUTION, 340, 76, 17, 'bold');
+  if (slogan) {
+    color(doc, '#555555');
+    const sloganSize = fitText(doc, slogan, 12, 420, 'italic');
+    doc.setFont(FONT, 'italic');
+    doc.setFontSize(sloganSize * PT);
+    doc.text(slogan, u(340), u(92), { align: 'center' });
+  }
+
+  color(doc, TEAL);
+  spaced(doc, model.title, 340, 134, 38, 6);
   color(doc, '#555555');
-  spaced(doc, model.subtitle, 340, 134, 14, 5, 'normal');
-  spaced(doc, 'CERTIFICAMOS QUE', 340, 176, 12, 3, 'normal');
+  spaced(doc, model.subtitle, 340, 158, 14, 5, 'normal');
 
-  color(doc, RED);
-  const nameSize = fitText(doc, student.name, 34, 440, 'italic');
-  doc.setFont(FONT, 'italic');
-  doc.setFontSize(nameSize * PT);
-  doc.text(student.name, u(340), u(224), { align: 'center' });
-  doc.setDrawColor(153, 153, 153);
-  doc.setLineWidth(0.2);
-  doc.setLineDashPattern([0.35, 0.8], 0);
-  doc.line(u(200), u(238), u(480), u(238));
-  doc.setLineDashPattern([], 0);
-
+  // Dizeres fixos: vêm do sistema e não são editáveis.
   color(doc, '#444444');
-  const sentence = certificateSentence(certificate.content, certificate.finalAverage);
-  let size = 13;
-  let lineHeight = 18;
+  const sentence = certificateSentence(certificate.content, certificate.finalAverage, student.name);
+  let size = 14;
+  let lineHeight = 21;
   const probe = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
-  while (size > 9 && richParagraph(probe, sentence, 340, 0, 440, size, lineHeight) > 4) {
+  while (size > 9 && richParagraph(probe, sentence, 340, 0, 440, size, lineHeight) > 6) {
     size -= 0.5;
     lineHeight -= 0.7;
   }
-  richParagraph(doc, sentence, 340, 268, 440, size, lineHeight);
+  richParagraph(doc, sentence, 340, 204, 440, size, lineHeight);
 
   seal(doc, (certificate.content.issueDate || '').slice(0, 4) || new Date().getFullYear());
 
+  // Assinaturas: SECRETARIA (esquerda) e DIRECTOR GERAL (direita), rótulo por cima da linha.
+  color(doc, '#333333');
+  spaced(doc, 'SECRETARIA', 190, 352, 11, 2);
+  spaced(doc, 'DIRECTOR GERAL', 490, 352, 11, 2);
   doc.setDrawColor(51, 51, 51);
   doc.setLineWidth(0.2);
-  doc.line(u(130), u(372), u(250), u(372));
-  doc.line(u(430), u(372), u(550), u(372));
-  color(doc, '#333333');
-  spaced(doc, 'FORMADOR', 190, 390, 11, 2);
-  spaced(doc, 'DIRECTOR GERAL', 490, 390, 11, 2);
+  doc.line(u(120), u(384), u(260), u(384));
+  doc.line(u(420), u(384), u(560), u(384));
   color(doc, '#444444');
-  centered(doc, certificate.content.trainerName, 190, 406, 12);
-  centered(doc, certificate.content.directorName, 490, 406, 12);
+  centered(doc, `(${CERTIFICATE_DIRECTOR})`, 490, 400, 12);
 
-  const qrText = [
-    certificate.number,
-    student.name,
-    certificate.content.courseName,
-    toDisplayDate(certificate.content.issueDate),
-  ].join(' | ').slice(0, 120);
-  drawQr(doc, qrText, 50, 416, 44);
+  // O QR abre a página pública de consulta da credibilidade do certificado.
+  drawQr(
+    doc,
+    `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
+    50, 416, 44,
+  );
   footer(doc, certificate);
 }
 
@@ -282,7 +291,6 @@ function backPage(doc, certificate, student, first, statements) {
       ['Curso', certificate.content.courseName],
       ['Período', certificate.content.period],
       ['Média final', `${certificate.finalAverage} valores`],
-      ['Formador', certificate.content.trainerName],
       ['Emitido em', toDisplayDate(certificate.content.issueDate)],
     ].filter(([, value]) => value);
     rows.forEach(([label, value]) => {
@@ -334,7 +342,7 @@ export function buildCertificatePdf(certificate, institution = {}) {
   const student = { name: certificate.studentName, code: certificate.studentCode };
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `${model.name} ${certificate.number}` });
-  front(doc, certificate, model, student, institution.logo);
+  front(doc, certificate, model, student, institution);
   let remaining = certificate.content.statements ?? [];
   let first = true;
   do {

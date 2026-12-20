@@ -572,6 +572,10 @@ export const getPublicStudentCard = (code) =>
   api.get(`/auth/card/student/${encodeURIComponent(code)}`).then((response) => response.data);
 export const getPublicStaffCard = (code) =>
   api.get(`/auth/card/staff/${encodeURIComponent(code)}`).then((response) => response.data);
+export const getPublicCertificateVerification = (number) =>
+  api.get(`/auth/verification/certificate/${encodeURIComponent(number)}`).then((response) => response.data);
+export const getPublicDeclarationVerification = (code) =>
+  api.get(`/auth/verification/declaration/${encodeURIComponent(code)}`).then((response) => response.data);
 export const getInstitutionProfile = () =>
   api.get('/auth/institution').then((response) => response.data ?? {});
 

@@ -23,8 +23,7 @@ public final class CertificateDtos {
       int finalAverage,
       LocalDate periodStart,
       LocalDate periodEnd,
-      String trainerName,
-      String directorName) {}
+      Integer durationMonths) {}
 
   public record CreateRequest(Long pautaId, String modelCode, CertificateContent content) {}
 

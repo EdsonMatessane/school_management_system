@@ -13,24 +13,30 @@ import {
 } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import {
+  CERTIFICATE_DIRECTOR,
   certificateModelOf,
   certificateModels,
+  durationText,
   initialCertificateContent,
+  periodText,
 } from '../../utils/certificateModels';
 import { createCertificate, getCertificateCandidates, updateCertificate } from '../../services/api';
 import { errorMessage } from './certificateUtils';
 
 const candidateLabel = (item) => `${item.studentCode} — ${item.studentName} (${item.courseName})`;
 
-const emptyContent = (model) => initialCertificateContent(model, null);
+const emptyContent = () => initialCertificateContent();
 
-/** Gerar (ou editar) um certificado: a informação pode ser alterada, a nota vem da pauta. */
+/**
+ * Gerar (ou editar) um certificado. Os dizeres (curso, duração, média, período) e a assinatura vêm
+ * do sistema e não são editáveis: só a data de emissão e os dizeres da página 2 se alteram.
+ */
 export default function CertificateFormDialog({ open, certificate, onClose, onSaved }) {
   const editing = Boolean(certificate);
   const [model, setModel] = useState(certificateModels[0]);
   const [candidates, setCandidates] = useState([]);
   const [candidate, setCandidate] = useState(null);
-  const [content, setContent] = useState(emptyContent(certificateModels[0]));
+  const [content, setContent] = useState(emptyContent());
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +51,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
       return;
     }
     setModel(certificateModels[0]);
-    setContent(emptyContent(certificateModels[0]));
+    setContent(emptyContent());
   }, [open, certificate]);
 
   useEffect(() => {
@@ -65,12 +71,12 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     if (!next) return;
     setModel(next);
     setCandidate(null);
-    setContent(emptyContent(next));
+    setContent(emptyContent());
   };
 
   const pick = (next) => {
     setCandidate(next);
-    setContent(next ? initialCertificateContent(model, next) : emptyContent(model));
+    setContent(emptyContent());
   };
 
   const statements = content.statements ?? [];
@@ -83,6 +89,22 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     () => (editing ? certificate.finalAverage : candidate?.finalAverage),
     [editing, certificate, candidate],
   );
+
+  // Dados fixos mostrados só para conferência (vêm da pauta e da inscrição).
+  const fixed = useMemo(() => {
+    if (editing) {
+      return {
+        course: certificate.content.courseName,
+        duration: durationText(certificate.content.durationMonths),
+        period: certificate.content.period,
+      };
+    }
+    return {
+      course: candidate?.courseName ?? '',
+      duration: durationText(candidate?.durationMonths),
+      period: candidate ? periodText(candidate.periodStart, candidate.periodEnd) : '',
+    };
+  }, [editing, certificate, candidate]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -146,10 +168,10 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
               value={average ?? ''}
               disabled
             />
-            <TextField label="Curso" size="small" value={content.courseName} onChange={set('courseName')} required />
-            <TextField label="Período" size="small" value={content.period} onChange={set('period')} required />
-            <TextField label="Formador" size="small" value={content.trainerName} onChange={set('trainerName')} />
-            <TextField label="Director Geral" size="small" value={content.directorName} onChange={set('directorName')} />
+            <TextField label="Curso" size="small" value={fixed.course} disabled />
+            <TextField label="Duração" size="small" value={fixed.duration} disabled />
+            <TextField label="Período" size="small" value={fixed.period} disabled />
+            <TextField label="Director Geral" size="small" value={CERTIFICATE_DIRECTOR} disabled />
             <TextField
               label="Data de emissão"
               size="small"

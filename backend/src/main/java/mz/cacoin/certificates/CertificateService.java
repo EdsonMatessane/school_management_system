@@ -6,11 +6,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +19,9 @@ import mz.cacoin.certificates.CertificateDtos.Model;
 import mz.cacoin.certificates.CertificateDtos.Response;
 import mz.cacoin.common.StaffCodes;
 import mz.cacoin.common.StudentCodes;
-import mz.cacoin.finance.FinancePosition;
-import mz.cacoin.finance.FinancePositionRepository;
 import mz.cacoin.pautas.PautaResponse;
 import mz.cacoin.pautas.PautaService;
 import mz.cacoin.settings.SystemDate;
-import mz.cacoin.staff.StaffCourseAssignment;
-import mz.cacoin.staff.StaffCourseAssignmentRepository;
 import mz.cacoin.staff.StaffMember;
 import mz.cacoin.staff.StaffRepository;
 import mz.cacoin.students.Student;
@@ -57,13 +51,19 @@ public class CertificateService {
 
   private static final ZoneId MAPUTO = ZoneId.of("Africa/Maputo");
 
+  /** Assina todos os certificados; não é editável. */
+  public static final String DIRECTOR_NAME = "Etelvino J. Dgedge";
+
+  private static final String[] MONTHS = {
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+  };
+
   private final CertificateRepository certificates;
   private final PautaService pautas;
   private final StudentRepository students;
   private final StudentEnrollmentRepository enrollments;
   private final StaffRepository staff;
-  private final StaffCourseAssignmentRepository assignments;
-  private final FinancePositionRepository positions;
   private final UserAccountRepository accounts;
   private final ObjectMapper mapper;
 
@@ -78,20 +78,18 @@ public class CertificateService {
   public List<Candidate> candidates(String modelCode) {
     requireAdmin();
     String model = requireModel(modelCode);
-    String director = defaultDirector();
-    Map<Long, String> trainers = new HashMap<>();
     List<Candidate> result = new ArrayList<>();
     for (PautaResponse pauta : pautas.list(null, null, "APPROVED")) {
       Integer average = averageOf(pauta);
       if (average == null || !"APPROVED".equals(pauta.result())) continue;
       if (certificates.existsByPautaEntryIdAndModelCode(pauta.id(), model)) continue;
-      LocalDate[] period = period(pauta.studentId(), pauta.courseId());
-      String trainer = trainers.computeIfAbsent(pauta.courseId(), this::defaultTrainer);
+      StudentEnrollment enrollment = enrollmentOf(pauta.studentId(), pauta.courseId());
+      LocalDate[] period = periodOf(enrollment);
       result.add(new Candidate(
           pauta.id(), pauta.studentId(), pauta.studentCode(), pauta.studentName(),
           pauta.courseId(), pauta.courseName(), pauta.categoryName(), pauta.levelName(),
           pauta.modalityName(), pauta.academicYear(), average, period[0], period[1],
-          trainer, director));
+          durationOf(enrollment)));
     }
     return result;
   }
@@ -121,7 +119,9 @@ public class CertificateService {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Este estudante já tem certificado deste modelo");
     }
-    CertificateContent content = validContent(request.content());
+    Student student = students.findById(pauta.studentId())
+        .orElseThrow(() -> bad("O estudante não foi encontrado"));
+    CertificateContent content = newContent(pauta, request.content());
     Certificate certificate = new Certificate();
     certificate.setModelCode(model);
     certificate.setStudentId(pauta.studentId());
@@ -130,9 +130,7 @@ public class CertificateService {
     certificate.setContent(write(content));
     certificate.setCreatedByAccountId(currentAccountId());
     certificate = certificates.save(certificate);
-    int year = SystemDate.today().getYear();
-    certificate.setCertificateNumber(
-        String.format(Locale.ROOT, "CAC-%d-%06d", year, certificate.getId()));
+    certificate.setCertificateNumber(numberOf(student, certificate));
     return responses(List.of(certificates.save(certificate))).get(0);
   }
 
@@ -145,7 +143,8 @@ public class CertificateService {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "O certificado já foi reencaminhado e não pode ser editado");
     }
-    certificate.setContent(write(validContent(request == null ? null : request.content())));
+    certificate.setContent(write(editedContent(
+        read(certificate.getContent()), request == null ? null : request.content())));
     return responses(List.of(certificates.save(certificate))).get(0);
   }
 
@@ -239,57 +238,88 @@ public class CertificateService {
         java.math.RoundingMode.HALF_UP).intValue();
   }
 
-  /** Início e fim previstos do curso do estudante, a partir da inscrição e da duração. */
-  private LocalDate[] period(Long studentId, Long courseId) {
+  /** Inscrição do estudante no curso (a mais recente com data de inscrição). */
+  private StudentEnrollment enrollmentOf(Long studentId, Long courseId) {
     return enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId).stream()
         .filter(item -> item.getCourse() != null && courseId.equals(item.getCourse().getId()))
         .filter(item -> item.getEnrollmentDate() != null)
         .findFirst()
-        .map(this::periodOf)
-        .orElse(new LocalDate[] {null, null});
+        .orElse(null);
   }
 
+  /** Início e fim previstos do curso, a partir da inscrição e da duração. */
   private LocalDate[] periodOf(StudentEnrollment enrollment) {
+    if (enrollment == null) return new LocalDate[] {null, null};
     LocalDate start = enrollment.getEnrollmentDate();
     int months = enrollment.getDurationMonths() == null || enrollment.getDurationMonths() < 1
         ? 1 : enrollment.getDurationMonths();
     return new LocalDate[] {start, start.plusMonths(months - 1L)};
   }
 
-  private String defaultTrainer(Long courseId) {
-    return assignments.findAllByCourseIdAndActiveTrue(courseId).stream()
-        .map(StaffCourseAssignment::getStaffMember)
-        .filter(member -> member != null && member.isActive()
-            && "teachers".equals(member.getStaffType()))
-        .map(StaffCodes::fullName)
-        .findFirst()
-        .orElse("");
+  private Integer durationOf(StudentEnrollment enrollment) {
+    return enrollment == null || enrollment.getDurationMonths() == null
+        || enrollment.getDurationMonths() < 1 ? null : enrollment.getDurationMonths();
   }
 
-  private String defaultDirector() {
-    Set<Long> directorPositions = positions.findAllByOrderByIdAsc().stream()
-        .filter(position -> StaffCodes.normalized(position.getName()).equals("director geral"))
-        .map(FinancePosition::getId)
-        .collect(Collectors.toSet());
-    if (directorPositions.isEmpty()) return "";
-    return staff.findAll().stream()
-        .filter(member -> member.isActive() && directorPositions.contains(member.getPositionId()))
-        .map(StaffCodes::fullName)
-        .findFirst()
-        .orElse("");
+  /** «Abril a Setembro de 2026» (ou com os anos, se mudam). */
+  static String periodText(LocalDate start, LocalDate end) {
+    if (start == null && end == null) return "";
+    if (start == null || end == null) {
+      LocalDate only = start != null ? start : end;
+      return MONTHS[only.getMonthValue() - 1] + " de " + only.getYear();
+    }
+    if (start.getYear() == end.getYear() && start.getMonthValue() == end.getMonthValue()) {
+      return MONTHS[start.getMonthValue() - 1] + " de " + start.getYear();
+    }
+    if (start.getYear() == end.getYear()) {
+      return MONTHS[start.getMonthValue() - 1] + " a " + MONTHS[end.getMonthValue() - 1]
+          + " de " + end.getYear();
+    }
+    return MONTHS[start.getMonthValue() - 1] + " de " + start.getYear() + " a "
+        + MONTHS[end.getMonthValue() - 1] + " de " + end.getYear();
   }
 
-  private CertificateContent validContent(CertificateContent raw) {
-    CertificateContent content = raw == null ? null : raw.normalized();
-    if (content == null || content.courseName().isEmpty() || content.period().isEmpty()) {
-      throw bad("Indique o curso e o período do certificado");
-    }
-    if (content.issueDate().isEmpty()) {
-      content = new CertificateContent(content.courseName(), content.period(),
-          content.trainerName(), content.directorName(),
-          SystemDate.today().toString(), content.statements());
-    }
-    return content;
+  /**
+   * Conteúdo de um certificado novo: curso, período, duração e director vêm do sistema (o pedido
+   * só pode trazer a data de emissão e os dizeres da página 2).
+   */
+  private CertificateContent newContent(PautaResponse pauta, CertificateContent requested) {
+    StudentEnrollment enrollment = enrollmentOf(pauta.studentId(), pauta.courseId());
+    LocalDate[] range = periodOf(enrollment);
+    String period = periodText(range[0], range[1]);
+    if (period.isEmpty()) period = String.valueOf(pauta.academicYear());
+    return merged(new CertificateContent(
+        pauta.courseName(), period, durationOf(enrollment), "", DIRECTOR_NAME, "", List.of()),
+        requested);
+  }
+
+  /** Edição: só a data de emissão e os dizeres da página 2 mudam; o resto fica como foi emitido. */
+  private CertificateContent editedContent(CertificateContent stored, CertificateContent requested) {
+    return merged(stored.normalized(), requested);
+  }
+
+  private CertificateContent merged(CertificateContent base, CertificateContent requested) {
+    CertificateContent extra = requested == null ? null : requested.normalized();
+    String issueDate = extra == null || extra.issueDate().isEmpty()
+        ? (base.issueDate() == null || base.issueDate().isEmpty()
+            ? SystemDate.today().toString() : base.issueDate())
+        : extra.issueDate();
+    List<String> statements = extra == null ? base.normalized().statements() : extra.statements();
+    return new CertificateContent(
+        base.courseName(), base.period(), base.durationMonths(), "", DIRECTOR_NAME,
+        issueDate, statements).normalized();
+  }
+
+  /**
+   * Número do certificado: código do estudante + sequência (4 dígitos) dos certificados gerados
+   * no ano em vigor, p. ex. CACOIN2026010001.
+   */
+  private String numberOf(Student student, Certificate certificate) {
+    int year = certificate.getCreatedAt().atZone(MAPUTO).getYear();
+    java.time.Instant yearStart = LocalDate.of(year, 1, 1).atStartOfDay(MAPUTO).toInstant();
+    long sequence = certificates.countByCreatedAtGreaterThanEqualAndIdLessThanEqual(
+        yearStart, certificate.getId());
+    return StudentCodes.of(student) + String.format(Locale.ROOT, "%04d", sequence);
   }
 
   private String requireModel(String code) {
@@ -391,7 +421,7 @@ public class CertificateService {
     try {
       return mapper.readValue(json, CertificateContent.class).normalized();
     } catch (JsonProcessingException error) {
-      return new CertificateContent("", "", "", "", "", List.of());
+      return new CertificateContent("", "", null, "", "", "", List.of());
     }
   }
 
