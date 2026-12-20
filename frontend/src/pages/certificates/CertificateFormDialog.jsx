@@ -36,7 +36,6 @@ const candidateLabel = (item) => `${item.studentCode} — ${item.studentName} ($
 
 const emptyContent = () => initialCertificateContent();
 
-const isMandarinCourse = (course) => /mandarim/i.test(course?.name ?? '');
 
 /**
  * Gerar (ou editar) um certificado. Os dizeres (curso, duração, média, período) e a assinatura vêm
@@ -82,11 +81,6 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
       .catch((loadError) => setError(errorMessage(loadError)))
       .finally(() => setLoading(false));
   }, [open, editing, model]);
-
-  const modelOptions = useMemo(
-    () => certificateModels.filter((item) => !isDeclaration(item) || isMandarinCourse(course)),
-    [course],
-  );
 
   const courseCandidates = useMemo(
     () => candidates.filter((item) => course && item.courseId === course.id),
@@ -266,7 +260,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                 </Stack>
                 {tab === 1 && (
                   <Autocomplete
-                    options={modelOptions}
+                    options={certificateModels}
                     value={model}
                     onChange={(_, next) => changeModel(next)}
                     getOptionLabel={(item) => item.name}
