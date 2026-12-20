@@ -49,6 +49,31 @@ export const certificateModels = [
       ],
     ],
   },
+  {
+    // Declaração de nível do curso de Inglês (mesmo desenho da declaração de Mandarim).
+    code: 'ENGLISH_LEVEL_DECLARATION',
+    kind: 'declaration',
+    name: 'Declaração Nível de Curso de Inglês',
+    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+    subtitle: 'Língua Inglesa',
+    // Texto próprio: usa o estudante, o nível e a nota final da pauta.
+    paragraphsOf: ({ studentName, levelName, average }) => [
+      [
+        { text: 'A ' },
+        { text: CERTIFICATE_INSTITUTION, bold: true },
+        { text: ' declara que o(a) senhor(a) ' },
+        { text: studentName, bold: true },
+        { text: ' concluiu com êxito o curso de inglês nível ' },
+        { text: levelName, bold: true },
+        { text: ', de acordo com o Quadro Europeu Comum de Referência para Línguas, tendo sido '
+          + 'habilitado(a) em todos os ramos que compreendem ' },
+        { text: 'Reading, Speaking, Listening e Writing', bold: true },
+        { text: ', com nota final ' },
+        { text: String(average ?? ''), bold: true },
+        { text: ' valores.' },
+      ],
+    ],
+  },
 ];
 
 export const isDeclaration = (model) => model?.kind === 'declaration';
@@ -57,7 +82,17 @@ export const isDeclaration = (model) => model?.kind === 'declaration';
 export const DECLARATION_DIRECTOR_FULL = 'Etelvino Juvêncio Dgedge';
 
 /** Parágrafos da declaração em segmentos (negrito nos destaques). */
-export const declarationParagraphs = (model, studentName) => [
+export const declarationParagraphs = (model, studentName, certificate) => (
+  model.paragraphsOf
+    ? model.paragraphsOf({
+      studentName,
+      levelName: certificate?.content?.levelName ?? '',
+      average: certificate?.finalAverage,
+    })
+    : mandarinParagraphs(model, studentName)
+);
+
+const mandarinParagraphs = (model, studentName) => [
   [
     { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da Cacoin Training Center, declaro para os devidos fins que ` },
     { text: studentName, bold: true },

@@ -420,7 +420,7 @@ function declarationPage(doc, certificate, model, student, institution) {
   // Texto: o 1.º parágrafo leva o estudante e o curso; os outros são fixos do modelo.
   color(doc, TEAL);
   let y = 252;
-  declarationParagraphs(model, student.name).forEach((segments) => {
+  declarationParagraphs(model, student.name, certificate).forEach((segments) => {
     const lines = richParagraph(doc, segments, 56, y, 368, 12, 18, 'left');
     y += lines * 18 + 14;
   });

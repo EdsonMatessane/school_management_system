@@ -52,13 +52,18 @@ public class CertificateService {
   /** Declaração de conclusão (modelo de declaração: número DEC e sem dizeres adicionais). */
   public static final String MANDARIN_LEVEL_1_DECLARATION = "MANDARIN_LEVEL_1_DECLARATION";
 
+  /** Declaração de conclusão de um nível do curso de Inglês (QECR). */
+  public static final String ENGLISH_LEVEL_DECLARATION = "ENGLISH_LEVEL_DECLARATION";
+
   /** Modelos que são declarações (têm a sua própria numeração anual). */
-  private static final Set<String> DECLARATIONS = Set.of(MANDARIN_LEVEL_1_DECLARATION);
+  private static final Set<String> DECLARATIONS =
+      Set.of(MANDARIN_LEVEL_1_DECLARATION, ENGLISH_LEVEL_DECLARATION);
 
   private static final List<Model> MODELS = List.of(
       new Model(INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"),
       new Model(TEACHING_METHODOLOGIES, "Certificado de Metodologias de Ensino"),
-      new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Mandarim Nível-I"));
+      new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Mandarim Nível-I"),
+      new Model(ENGLISH_LEVEL_DECLARATION, "Declaração Nível de Curso de Inglês"));
 
   private static final ZoneId MAPUTO = ZoneId.of("Africa/Maputo");
 
@@ -98,7 +103,7 @@ public class CertificateService {
       if (average == null || !"APPROVED".equals(pauta.result())) continue;
       if (certifiedPautas.contains(pauta.id())
           || certifiedCourses.contains(studentCourseKey(pauta))) continue;
-      if (MANDARIN_LEVEL_1_DECLARATION.equals(model) && !isMandarin(pauta.courseName())) continue;
+      if (!fitsCourse(model, pauta.courseName())) continue;
       StudentEnrollment enrollment = enrollmentOf(pauta.studentId(), pauta.courseId());
       LocalDate[] period = periodOf(enrollment);
       result.add(new Candidate(
@@ -139,8 +144,10 @@ public class CertificateService {
           HttpStatus.CONFLICT,
           "Este estudante já tem certificado neste curso e não pode voltar a ser certificado");
     }
-    if (MANDARIN_LEVEL_1_DECLARATION.equals(model) && !isMandarin(pauta.courseName())) {
-      throw bad("Esta declaração só se aplica a estudantes do curso de Língua Mandarim");
+    if (!fitsCourse(model, pauta.courseName())) {
+      throw bad(ENGLISH_LEVEL_DECLARATION.equals(model)
+          ? "Esta declaração só se aplica a estudantes do curso de Inglês"
+          : "Esta declaração só se aplica a estudantes do curso de Língua Mandarim");
     }
     Student student = students.findById(pauta.studentId())
         .orElseThrow(() -> bad("O estudante não foi encontrado"));
@@ -312,7 +319,8 @@ public class CertificateService {
     String period = periodText(range[0], range[1]);
     if (period.isEmpty()) period = String.valueOf(pauta.academicYear());
     return merged(new CertificateContent(
-        pauta.courseName(), period, durationOf(enrollment), "", DIRECTOR_NAME, "", List.of()),
+        pauta.courseName(), period, durationOf(enrollment), "", DIRECTOR_NAME, "", List.of(),
+        pauta.levelName()),
         requested);
   }
 
@@ -330,7 +338,7 @@ public class CertificateService {
     List<String> statements = extra == null ? base.normalized().statements() : extra.statements();
     return new CertificateContent(
         base.courseName(), base.period(), base.durationMonths(), "", DIRECTOR_NAME,
-        issueDate, statements).normalized();
+        issueDate, statements, base.levelName()).normalized();
   }
 
   /** As declarações não têm página 2: não levam dizeres adicionais. */
@@ -338,7 +346,7 @@ public class CertificateService {
     if (!DECLARATIONS.contains(model)) return content;
     return new CertificateContent(
         content.courseName(), content.period(), content.durationMonths(), content.trainerName(),
-        content.directorName(), content.issueDate(), List.of());
+        content.directorName(), content.issueDate(), List.of(), content.levelName());
   }
 
   /** Pautas que já têm certificado ou declaração, de qualquer modelo. */
@@ -359,6 +367,20 @@ public class CertificateService {
 
   private static String studentCourseKey(PautaResponse pauta) {
     return pauta.studentId() + ":" + pauta.courseId();
+  }
+
+  /** Declarações específicas de um curso só se aplicam a esse curso. */
+  private static boolean fitsCourse(String model, String courseName) {
+    if (MANDARIN_LEVEL_1_DECLARATION.equals(model)) return isMandarin(courseName);
+    if (ENGLISH_LEVEL_DECLARATION.equals(model)) return isEnglish(courseName);
+    return true;
+  }
+
+  private static boolean isEnglish(String courseName) {
+    if (courseName == null) return false;
+    String plain = java.text.Normalizer.normalize(courseName, java.text.Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    return plain.contains("ingles") || plain.contains("english");
   }
 
   private static boolean isMandarin(String courseName) {
