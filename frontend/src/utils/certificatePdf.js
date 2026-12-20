@@ -288,13 +288,25 @@ function backPage(doc, certificate, model, student, first, queue) {
   const hasTopics = Boolean(model.topics?.length);
   corner(doc, 0.55, false);
   corner(doc, 0.55, true);
-  color(doc, TEAL);
-  spaced(doc, first || hasTopics ? 'INFORMAÇÕES ADICIONAIS' : 'OBSERVAÇÕES', 340, 92, 24, 3);
-  color(doc, '#555555');
-  centered(doc, `Certificado N.º ${certificate.number}`, 340, 112, 11);
-
-  let y = 142;
-  if (first) {
+  // Modelos com conteúdos fixos (p. ex. Metodologias de Ensino): sem «Informações adicionais»,
+  // só os conteúdos programáticos, no centro da página.
+  let y = hasTopics ? 70 : 142;
+  if (!hasTopics) {
+    color(doc, TEAL);
+    spaced(doc, first ? 'INFORMAÇÕES ADICIONAIS' : 'OBSERVAÇÕES', 340, 92, 24, 3);
+    color(doc, '#555555');
+    centered(doc, `Certificado N.º ${certificate.number}`, 340, 112, 11);
+  }
+  if (hasTopics && first) {
+    const blockHeight = queue.reduce((sum, item) => {
+      if (item.kind === 'heading') return sum + 20;
+      const topic = item.kind === 'topic';
+      const lines = wrap(doc, item.text, topic ? 11 : 12, topic ? 366 : 380);
+      return sum + lines.length * (topic ? 14 : 15) + (topic ? 5 : 8);
+    }, 0);
+    y = Math.max(70, (480 - blockHeight) / 2 + 6);
+  }
+  if (first && !hasTopics) {
     const rows = [
       ['Estudante', student.name],
       ['Código de estudante', student.code],
@@ -303,7 +315,7 @@ function backPage(doc, certificate, model, student, first, queue) {
       ['Média final', `${certificate.finalAverage} valores`],
       ['Emitido em', toDisplayDate(certificate.content.issueDate)],
     ].filter(([, value]) => value);
-    const rowGap = hasTopics ? 18 : 21;
+    const rowGap = 21;
     rows.forEach(([label, value]) => {
       color(doc, '#555555');
       doc.setFont(FONT, 'bold');
@@ -320,7 +332,7 @@ function backPage(doc, certificate, model, student, first, queue) {
       doc.setLineDashPattern([], 0);
       y += rowGap;
     });
-    y += hasTopics ? 8 : 14;
+    y += 14;
   }
 
   // Fila de blocos: títulos de secção, conteúdos fixos do modelo e dizeres do administrador.
