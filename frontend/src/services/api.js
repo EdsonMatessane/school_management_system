@@ -898,3 +898,20 @@ export const getStaffAttendanceExcesses = (type) =>
 
 export const getReceiptNumber = (kind, id) =>
   api.get(`/receipt-numbers/${kind}/${id}`).then((response) => response.data.number);
+
+export const getCertificateModels = () =>
+  api.get('/certificates/models').then((response) => response.data);
+export const getCertificateCandidates = (model) =>
+  api.get('/certificates/candidates', { params: { model } }).then((response) => response.data);
+export const getCertificates = () =>
+  api.get('/certificates').then((response) => response.data);
+export const createCertificate = (certificate) =>
+  api.post('/certificates', certificate).then((response) => response.data);
+export const updateCertificate = (id, content) =>
+  api.put(`/certificates/${id}`, { content }).then((response) => response.data);
+export const shareCertificate = (id, staffId) =>
+  api.put(`/certificates/${id}/share`, { staffId }).then((response) => response.data);
+export const getSharedCertificates = () =>
+  api.get('/shared-certificates').then((response) => response.data);
+export const receiveCertificate = (id) =>
+  api.put(`/shared-certificates/${id}/received`).then((response) => response.data);

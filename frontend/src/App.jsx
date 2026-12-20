@@ -127,6 +127,8 @@ const SchoolReportManagement = lazy(() => import('./pages/settings/myschool/Scho
 const TasksManagement = lazy(() => import('./pages/tasks/TasksManagement'));
 const TaskDashboard = lazy(() => import('./pages/tasks/TaskDashboard'));
 const ForwardedTasksPage = lazy(() => import('./pages/staffportal/ForwardedTasksPage'));
+const CertificateManagementPage = lazy(() => import('./pages/certificates/CertificateManagementPage'));
+const SharedCertificatesPage = lazy(() => import('./pages/certificates/SharedCertificatesPage'));
 const TeacherCoursesPage = lazy(() => import('./pages/teacher/TeacherCoursesPage'));
 const TeacherDocumentsPage = lazy(() => import('./pages/teacher/TeacherDocumentsPage'));
 const TeacherNotificationsPage = lazy(() => import('./pages/teacher/TeacherNotificationsPage'));
@@ -499,6 +501,14 @@ export default function App({ teacher = false, hr = false }) {
           </header>
           <p>Esta área será implementada na próxima etapa.</p>
         </section>
+      ) : activeSection === 'certificates-manage' ? (
+        <Suspense fallback={<p>A carregar os certificados…</p>}>
+          <CertificateManagementPage />
+        </Suspense>
+      ) : activeSection === 'certificates-shared' ? (
+        <Suspense fallback={<p>A carregar os certificados compartilhados…</p>}>
+          <SharedCertificatesPage />
+        </Suspense>
       ) : activeSection === 'search-student' ? (
         <Suspense fallback={<p>A carregar a pesquisa…</p>}>
           <StudentLookUpSearch />

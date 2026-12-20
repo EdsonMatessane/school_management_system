@@ -57,6 +57,8 @@ import {
   Percent,
   Split,
   Radio,
+  Award,
+  Share2,
 } from 'lucide-react';
 import { Badge, IconButton, Tooltip } from '@mui/material';
 import TeacherNotificationDialog, {
@@ -99,8 +101,16 @@ const sections = [
   { id: 'folders', label: 'Pastas', icon: FolderTree },
   { id: 'tasks', label: 'Tarefas', icon: ClipboardList },
   { id: 'search', label: 'Pesquisa', icon: Search },
+  { id: 'certificates', label: 'Gestão de Certificados', icon: Award },
   { id: 'settings', label: 'Configurações', icon: Settings },
 ];
+
+// RH: último menu do portal, com os certificados que o administrador lhe reencaminhou.
+const sharedCertificatesSection = {
+  id: 'shared-certificates',
+  label: 'Certificados Compartilhados',
+  icon: Share2,
+};
 
 const courseLinks = [
   { id: 'courses', label: 'Cursos', icon: BookOpen },
@@ -830,6 +840,22 @@ const searchGroups = [
     links: [{ id: 'search-student', label: 'Estudante', icon: UserRound }],
   },
 ];
+const certificateGroups = [
+  {
+    id: 'certificates-main',
+    label: 'Gestão de Certificados',
+    icon: Award,
+    links: [{ id: 'certificates-manage', label: 'Certificados', icon: Award }],
+  },
+];
+const sharedCertificateGroups = [
+  {
+    id: 'shared-certificates-main',
+    label: 'Certificados Compartilhados',
+    icon: Share2,
+    links: [{ id: 'certificates-shared', label: 'Certificados recebidos', icon: Share2 }],
+  },
+];
 const dashboardGroups = [
   {
     id: 'dashboard-main',
@@ -958,7 +984,7 @@ const notificationLoader = (teacher) => (teacher
   })));
 
 // Portal de RH: Meu Perfil + as áreas do sistema geral (sem Dashboard, Usuários, Pastas e Configurações).
-const hrHiddenSections = ['dashboard', 'users', 'folders', 'settings'];
+const hrHiddenSections = ['dashboard', 'users', 'folders', 'settings', 'certificates'];
 // Nome da instituição em uso: o do perfil da escola ou, em falta, o da lista de instituições.
 const currentInstitutionName = () => {
   try {
@@ -973,6 +999,7 @@ const currentInstitutionName = () => {
 const hrSections = [
   hrProfileSection,
   ...sections.filter(({ id }) => !hrHiddenSections.includes(id)),
+  sharedCertificatesSection,
 ];
 
 export default function Layout({
@@ -1124,6 +1151,12 @@ export default function Layout({
   const isSearchSection = flattenLinks(searchGroups).some(
     (link) => link.id === activeSection,
   );
+  const isCertificatesSection = flattenLinks(certificateGroups).some(
+    (link) => link.id === activeSection,
+  );
+  const isSharedCertificatesSection = flattenLinks(sharedCertificateGroups).some(
+    (link) => link.id === activeSection,
+  );
   const isMobileMoneySection = flattenLinks(mobileMoneyGroups).some(
     (link) => link.id === activeSection,
   );
@@ -1176,7 +1209,7 @@ export default function Layout({
   );
   const generalArea = isSchoolSection
     ? { id: 'settings', label: 'Minha Escola', icon: School }
-    : sections.find(
+    : [...sections, sharedCertificatesSection].find(
         ({ id }) =>
           id ===
           (isFolderSection
@@ -1191,6 +1224,10 @@ export default function Layout({
                     ? 'dashboard'
                   : isSearchSection
                     ? 'search'
+                  : isCertificatesSection
+                    ? 'certificates'
+                  : isSharedCertificatesSection
+                    ? 'shared-certificates'
                   : isMobileMoneySection
                     ? 'mobile-money'
                   : isUsersSection
@@ -1270,6 +1307,8 @@ export default function Layout({
         ...flattenLinks(userGroups),
         ...flattenLinks(dashboardGroups),
         ...flattenLinks(searchGroups),
+        ...flattenLinks(certificateGroups),
+        ...flattenLinks(sharedCertificateGroups),
         ...flattenLinks(mobileMoneyGroups),
       ].find((link) => link.id === activeSection) ??
       (isStaffSection
@@ -1356,6 +1395,10 @@ export default function Layout({
                   ? dashboardGroups
                 : isSearchSection
                   ? searchGroups
+                : isCertificatesSection
+                  ? certificateGroups
+                : isSharedCertificatesSection
+                  ? sharedCertificateGroups
                 : isMobileMoneySection
                   ? mobileMoneyGroups
                 : isUsersSection
@@ -1616,6 +1659,10 @@ export default function Layout({
                               ? 'expenses-dashboard'
                               : id === 'search'
                                 ? 'search-student'
+                              : id === 'certificates'
+                                ? 'certificates-manage'
+                              : id === 'shared-certificates'
+                                ? 'certificates-shared'
                               : id === 'notifications'
                                 ? 'notifications-dashboard'
                                 : id === 'mobile-money'

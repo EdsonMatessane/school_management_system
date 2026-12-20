@@ -106,7 +106,7 @@ public class TeacherPolicy {
       "/api/dashboard/**", "/api/users/**", "/api/folders/**",
       "/api/audit/users", "/api/audit/logs",
       "/api/settings/users/**", "/api/settings/notifications/**",
-      "/api/settings/partitions/**");
+      "/api/settings/partitions/**", "/api/certificates/**");
 
   /** Configurações: o RH pode ler (as outras páginas precisam), mas não alterar. */
   private static final List<String> HR_READ_ONLY = List.of(

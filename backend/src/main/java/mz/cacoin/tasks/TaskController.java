@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class TaskController {
   private final TaskService tasks;
+  private final mz.cacoin.certificates.CertificateService certificates;
 
   @GetMapping
   public List<TaskResponse> list() { return tasks.list(); }
@@ -29,7 +30,11 @@ public class TaskController {
 
   /** Novos comentários nas tarefas do utilizador (sino das notificações). */
   @GetMapping("/notifications")
-  public TaskService.Notices notifications() { return new TaskService.Notices(tasks.commentNotices()); }
+  public TaskService.Notices notifications() {
+    java.util.List<TaskService.Notice> items = new java.util.ArrayList<>(tasks.commentNotices());
+    items.addAll(certificates.notices());
+    return new TaskService.Notices(items);
+  }
 
   /** Utilizador autenticado (criador das novas tarefas e autor dos comentários). */
   @GetMapping("/me")

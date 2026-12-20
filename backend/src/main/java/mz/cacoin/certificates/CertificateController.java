@@ -1,0 +1,59 @@
+package mz.cacoin.certificates;
+
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import mz.cacoin.certificates.CertificateDtos.Candidate;
+import mz.cacoin.certificates.CertificateDtos.CreateRequest;
+import mz.cacoin.certificates.CertificateDtos.Model;
+import mz.cacoin.certificates.CertificateDtos.Response;
+import mz.cacoin.certificates.CertificateDtos.ShareRequest;
+import mz.cacoin.certificates.CertificateDtos.UpdateRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Gestão de Certificados: só o administrador (o RH não tem acesso a estas rotas). */
+@RestController
+@RequestMapping("/api/certificates")
+@RequiredArgsConstructor
+public class CertificateController {
+  private final CertificateService certificates;
+
+  @GetMapping("/models")
+  public List<Model> models() {
+    return certificates.models();
+  }
+
+  @GetMapping("/candidates")
+  public List<Candidate> candidates(@RequestParam String model) {
+    return certificates.candidates(model);
+  }
+
+  @GetMapping
+  public List<Response> list() {
+    return certificates.list();
+  }
+
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public Response create(@RequestBody CreateRequest request) {
+    return certificates.create(request);
+  }
+
+  @PutMapping("/{id}")
+  public Response update(@PathVariable Long id, @RequestBody UpdateRequest request) {
+    return certificates.update(id, request);
+  }
+
+  @PutMapping("/{id}/share")
+  public Response share(@PathVariable Long id, @RequestBody ShareRequest request) {
+    return certificates.share(id, request == null ? null : request.staffId());
+  }
+}
