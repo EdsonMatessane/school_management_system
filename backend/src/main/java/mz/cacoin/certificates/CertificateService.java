@@ -90,10 +90,14 @@ public class CertificateService {
     requireAdmin();
     String model = requireModel(modelCode);
     List<Candidate> result = new ArrayList<>();
-    for (PautaResponse pauta : pautas.list(null, null, "APPROVED")) {
+    List<PautaResponse> approved = pautas.list(null, null, "APPROVED");
+    Set<Long> certifiedPautas = certifiedPautaIds();
+    Set<String> certifiedCourses = certifiedStudentCourses(approved, certifiedPautas);
+    for (PautaResponse pauta : approved) {
       Integer average = averageOf(pauta);
       if (average == null || !"APPROVED".equals(pauta.result())) continue;
-      if (certificates.existsByPautaEntryIdAndModelCode(pauta.id(), model)) continue;
+      if (certifiedPautas.contains(pauta.id())
+          || certifiedCourses.contains(studentCourseKey(pauta))) continue;
       if (MANDARIN_LEVEL_1_DECLARATION.equals(model) && !isMandarin(pauta.courseName())) continue;
       StudentEnrollment enrollment = enrollmentOf(pauta.studentId(), pauta.courseId());
       LocalDate[] period = periodOf(enrollment);
@@ -119,7 +123,8 @@ public class CertificateService {
       throw bad("Seleccione o estudante (pauta) do certificado");
     }
     String model = requireModel(request.modelCode());
-    PautaResponse pauta = pautas.list(null, null, "APPROVED").stream()
+    List<PautaResponse> approved = pautas.list(null, null, "APPROVED");
+    PautaResponse pauta = approved.stream()
         .filter(item -> request.pautaId().equals(item.id()))
         .findFirst()
         .orElseThrow(() -> bad("A pauta não está aprovada"));
@@ -127,9 +132,12 @@ public class CertificateService {
     if (average == null || !"APPROVED".equals(pauta.result())) {
       throw bad("O estudante não tem média final positiva na pauta");
     }
-    if (certificates.existsByPautaEntryIdAndModelCode(pauta.id(), model)) {
+    Set<Long> certifiedPautas = certifiedPautaIds();
+    if (certifiedPautas.contains(pauta.id())
+        || certifiedStudentCourses(approved, certifiedPautas).contains(studentCourseKey(pauta))) {
       throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "Este estudante já tem certificado deste modelo");
+          HttpStatus.CONFLICT,
+          "Este estudante já tem certificado neste curso e não pode voltar a ser certificado");
     }
     if (MANDARIN_LEVEL_1_DECLARATION.equals(model) && !isMandarin(pauta.courseName())) {
       throw bad("Esta declaração só se aplica a estudantes do curso de Língua Mandarim");
@@ -331,6 +339,26 @@ public class CertificateService {
     return new CertificateContent(
         content.courseName(), content.period(), content.durationMonths(), content.trainerName(),
         content.directorName(), content.issueDate(), List.of());
+  }
+
+  /** Pautas que já têm certificado ou declaração, de qualquer modelo. */
+  private Set<Long> certifiedPautaIds() {
+    return certificates.findAll().stream()
+        .map(Certificate::getPautaEntryId)
+        .collect(Collectors.toSet());
+  }
+
+  /** Pares estudante/curso já certificados (mesmo que a pauta seja de outro ano lectivo). */
+  private static Set<String> certifiedStudentCourses(
+      List<PautaResponse> approved, Set<Long> certifiedPautas) {
+    return approved.stream()
+        .filter(item -> certifiedPautas.contains(item.id()))
+        .map(CertificateService::studentCourseKey)
+        .collect(Collectors.toSet());
+  }
+
+  private static String studentCourseKey(PautaResponse pauta) {
+    return pauta.studentId() + ":" + pauta.courseId();
   }
 
   private static boolean isMandarin(String courseName) {

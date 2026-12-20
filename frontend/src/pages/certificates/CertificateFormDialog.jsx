@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Autocomplete,
@@ -9,6 +9,8 @@ import {
   DialogTitle,
   IconButton,
   Stack,
+  Tab,
+  Tabs,
   TextField,
 } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
@@ -21,12 +23,20 @@ import {
   isDeclaration,
   periodText,
 } from '../../utils/certificateModels';
-import { createCertificate, getCertificateCandidates, updateCertificate } from '../../services/api';
+import CourseSelector from '../../components/CourseSelector';
+import {
+  createCertificate,
+  getCertificateCandidates,
+  getCourses,
+  updateCertificate,
+} from '../../services/api';
 import { errorMessage } from './certificateUtils';
 
 const candidateLabel = (item) => `${item.studentCode} — ${item.studentName} (${item.courseName})`;
 
 const emptyContent = () => initialCertificateContent();
+
+const isMandarinCourse = (course) => /mandarim/i.test(course?.name ?? '');
 
 /**
  * Gerar (ou editar) um certificado. Os dizeres (curso, duração, média, período) e a assinatura vêm
@@ -34,7 +44,10 @@ const emptyContent = () => initialCertificateContent();
  */
 export default function CertificateFormDialog({ open, certificate, onClose, onSaved }) {
   const editing = Boolean(certificate);
-  const [model, setModel] = useState(certificateModels[0]);
+  const [tab, setTab] = useState(0);
+  const [courses, setCourses] = useState([]);
+  const [course, setCourse] = useState(null);
+  const [model, setModel] = useState(null);
   const [candidates, setCandidates] = useState([]);
   const [candidate, setCandidate] = useState(null);
   const [content, setContent] = useState(emptyContent());
@@ -46,17 +59,23 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     if (!open) return;
     setError('');
     setCandidate(null);
+    setTab(0);
+    setCourse(null);
+    setCandidates([]);
     if (certificate) {
       setModel(certificateModelOf(certificate.modelCode));
       setContent({ ...certificate.content, statements: [...(certificate.content.statements ?? [])] });
       return;
     }
-    setModel(certificateModels[0]);
+    setModel(null);
     setContent(emptyContent());
+    getCourses()
+      .then(setCourses)
+      .catch((loadError) => setError(errorMessage(loadError)));
   }, [open, certificate]);
 
   useEffect(() => {
-    if (!open || editing) return;
+    if (!open || editing || !model) return;
     setLoading(true);
     getCertificateCandidates(model.code)
       .then(setCandidates)
@@ -64,12 +83,28 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
       .finally(() => setLoading(false));
   }, [open, editing, model]);
 
+  const modelOptions = useMemo(
+    () => certificateModels.filter((item) => !isDeclaration(item) || isMandarinCourse(course)),
+    [course],
+  );
+
+  const courseCandidates = useMemo(
+    () => candidates.filter((item) => course && item.courseId === course.id),
+    [candidates, course],
+  );
+
+  const changeCourse = useCallback((next) => {
+    setCourse(next);
+    setModel(null);
+    setCandidate(null);
+    setContent(emptyContent());
+  }, []);
+
   const set = (field) => (event) => setContent((current) => ({
     ...current, [field]: event.target.value,
   }));
 
   const changeModel = (next) => {
-    if (!next) return;
     setModel(next);
     setCandidate(null);
     setContent(emptyContent());
@@ -127,104 +162,151 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     }
   };
 
+  const fields = (
+    <>
+      <TextField label="Média final (pauta)" size="small" value={average ?? ''} disabled />
+      <TextField label="Curso" size="small" value={fixed.course} disabled />
+      <TextField label="Duração" size="small" value={fixed.duration} disabled />
+      <TextField label="Período" size="small" value={fixed.period} disabled />
+      <TextField label="Director Geral" size="small" value={CERTIFICATE_DIRECTOR} disabled />
+      <TextField
+        label="Data de emissão"
+        size="small"
+        type="date"
+        value={content.issueDate}
+        onChange={set('issueDate')}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+      {model && !isDeclaration(model) && (
+        <>
+          {statements.map((statement, index) => (
+            <Stack key={index} direction="row" spacing={1} alignItems="flex-start">
+              <TextField
+                label={`Dizer ${index + 1} (página 2)`}
+                size="small"
+                fullWidth
+                multiline
+                minRows={2}
+                value={statement}
+                onChange={(event) => changeStatement(index, event.target.value)}
+              />
+              <IconButton
+                aria-label="Remover dizer"
+                onClick={() => setContent((current) => ({
+                  ...current,
+                  statements: current.statements.filter((_, position) => position !== index),
+                }))}
+              >
+                <Trash2 size={18} />
+              </IconButton>
+            </Stack>
+          ))}
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<Plus size={16} />}
+            sx={{ alignSelf: 'flex-start' }}
+            onClick={() => setContent((current) => ({
+              ...current, statements: [...(current.statements ?? []), ''],
+            }))}
+          >
+            Adicionar dizer
+          </Button>
+        </>
+      )}
+    </>
+  );
+
+  const lastTab = tab === 2;
+  const nextDisabled = (tab === 0 && !course) || (tab === 1 && !model);
+
   return (
     <Dialog open={open} onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
-      <form onSubmit={submit}>
+      <form
+        onSubmit={(event) => {
+          if (!editing && !lastTab) {
+            event.preventDefault();
+            if (!nextDisabled) setTab(tab + 1);
+            return;
+          }
+          submit(event);
+        }}
+      >
         <DialogTitle>{editing ? 'Editar certificado' : 'Gerar certificado'}</DialogTitle>
         <DialogContent>
-          <Stack spacing={1.5} sx={{ pt: 1 }}>
+          {!editing && (
+            <Tabs value={tab} onChange={(_, next) => setTab(next)} variant="fullWidth">
+              <Tab label="Curso" />
+              <Tab label="Modelo" disabled={!course} />
+              <Tab label="Estudante" disabled={!course || !model} />
+            </Tabs>
+          )}
+          <Stack spacing={1.5} sx={{ pt: 2 }}>
             {error && <Alert severity="error">{error}</Alert>}
-            <Autocomplete
-              options={certificateModels}
-              value={model}
-              disabled={editing}
-              disableClearable
-              onChange={(_, next) => changeModel(next)}
-              getOptionLabel={(item) => item.name}
-              isOptionEqualToValue={(option, value) => option.code === value.code}
-              renderInput={(params) => <TextField {...params} label="Modelo" size="small" />}
-            />
             {editing ? (
-              <TextField
-                label="Estudante"
-                size="small"
-                value={`${certificate.studentCode} — ${certificate.studentName}`}
-                disabled
-              />
-            ) : (
-              <Autocomplete
-                options={candidates}
-                value={candidate}
-                loading={loading}
-                onChange={(_, next) => pick(next)}
-                getOptionLabel={candidateLabel}
-                isOptionEqualToValue={(option, value) => option.pautaId === value.pautaId}
-                noOptionsText="Sem estudantes aprovados por certificar"
-                renderInput={(params) => <TextField {...params} label="Estudante" size="small" />}
-              />
-            )}
-            <TextField
-              label="Média final (pauta)"
-              size="small"
-              value={average ?? ''}
-              disabled
-            />
-            <TextField label="Curso" size="small" value={fixed.course} disabled />
-            <TextField label="Duração" size="small" value={fixed.duration} disabled />
-            <TextField label="Período" size="small" value={fixed.period} disabled />
-            <TextField label="Director Geral" size="small" value={CERTIFICATE_DIRECTOR} disabled />
-            <TextField
-              label="Data de emissão"
-              size="small"
-              type="date"
-              value={content.issueDate}
-              onChange={set('issueDate')}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
-            {!isDeclaration(model) && (
               <>
-            {statements.map((statement, index) => (
-              <Stack key={index} direction="row" spacing={1} alignItems="flex-start">
                 <TextField
-                  label={`Dizer ${index + 1} (página 2)`}
+                  label="Modelo"
                   size="small"
-                  fullWidth
-                  multiline
-                  minRows={2}
-                  value={statement}
-                  onChange={(event) => changeStatement(index, event.target.value)}
+                  value={model?.name ?? ''}
+                  disabled
                 />
-                <IconButton
-                  aria-label="Remover dizer"
-                  onClick={() => setContent((current) => ({
-                    ...current,
-                    statements: current.statements.filter((_, position) => position !== index),
-                  }))}
-                >
-                  <Trash2 size={18} />
-                </IconButton>
-              </Stack>
-            ))}
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Plus size={16} />}
-              sx={{ alignSelf: 'flex-start' }}
-              onClick={() => setContent((current) => ({
-                ...current, statements: [...(current.statements ?? []), ''],
-              }))}
-            >
-              Adicionar dizer
-            </Button>
+                <TextField
+                  label="Estudante"
+                  size="small"
+                  value={`${certificate.studentCode} — ${certificate.studentName}`}
+                  disabled
+                />
+                {fields}
+              </>
+            ) : (
+              <>
+                <Stack spacing={1.5} sx={{ display: tab === 0 ? 'flex' : 'none' }}>
+                  <CourseSelector courses={courses} onChange={changeCourse} />
+                </Stack>
+                {tab === 1 && (
+                  <Autocomplete
+                    options={modelOptions}
+                    value={model}
+                    onChange={(_, next) => changeModel(next)}
+                    getOptionLabel={(item) => item.name}
+                    isOptionEqualToValue={(option, value) => option.code === value.code}
+                    renderInput={(params) => <TextField {...params} label="Modelo" size="small" />}
+                  />
+                )}
+                {tab === 2 && (
+                  <>
+                    <Autocomplete
+                      options={courseCandidates}
+                      value={candidate}
+                      loading={loading}
+                      onChange={(_, next) => pick(next)}
+                      getOptionLabel={candidateLabel}
+                      isOptionEqualToValue={(option, value) => option.pautaId === value.pautaId}
+                      noOptionsText="Sem estudantes por certificar"
+                      renderInput={(params) => (
+                        <TextField {...params} label="Estudante" size="small" />
+                      )}
+                    />
+                    {fields}
+                  </>
+                )}
               </>
             )}
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancelar</Button>
-          <Button type="submit" variant="contained" disabled={saving}>
-            {saving ? 'A guardar…' : editing ? 'Guardar' : 'Gerar'}
-          </Button>
+          {!editing && tab > 0 && (
+            <Button onClick={() => setTab(tab - 1)} disabled={saving}>Anterior</Button>
+          )}
+          {!editing && !lastTab ? (
+            <Button type="submit" variant="contained" disabled={nextDisabled}>Seguinte</Button>
+          ) : (
+            <Button type="submit" variant="contained" disabled={saving}>
+              {saving ? 'A guardar…' : editing ? 'Guardar' : 'Gerar'}
+            </Button>
+          )}
         </DialogActions>
       </form>
     </Dialog>
