@@ -79,7 +79,7 @@ export const certificateModels = [
     code: 'INFORMATICS_LEVEL_DECLARATION',
     kind: 'declaration',
     compact: true,
-    name: 'Declaração de Nível de Curso de Informática',
+    name: 'Declaração de Nível de Curso de Informática - modelo 1',
     title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
     subtitle: 'Informática',
     paragraphsOf: ({ studentName, courseName, levelName, issueDate }) => [
@@ -94,12 +94,58 @@ export const certificateModels = [
         { kind: 'heading', segments: [{ text: title, bold: true }] },
         ...items.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
       ]),
-      [{ text: 'Certifico que as informações acima são verdadeiras e correspondem ao desempenho '
-        + 'do(a) formando(a) durante o curso.' }],
-      { kind: 'date', segments: [{ text: longDate(issueDate) }] },
+      closingBlock,
+      dateBlock(issueDate),
+    ],
+  },
+  {
+    // Declaração de Informática (Excel): sem nível, só a lista de habilidades.
+    code: 'INFORMATICS_LEVEL_DECLARATION_2',
+    kind: 'declaration',
+    compact: true,
+    name: 'Declaração de Nível de Curso de Informática - modelo 2',
+    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+    subtitle: 'Informática',
+    paragraphsOf: ({ studentName, courseName, issueDate }) => [
+      [
+        { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da ${CERTIFICATE_INSTITUTION}, `
+          + 'declaro para os devidos fins que ' },
+        { text: studentName, bold: true },
+        { text: `, concluiu o curso de ${courseName} nesta instituição, `
+          + 'obtendo as seguintes habilidades:' },
+      ],
+      ...excelSkills.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
+      closingBlock,
+      dateBlock(issueDate),
     ],
   },
 ];
+
+const excelSkills = [
+  'Criar planilhas profissionais;',
+  'Fazer análises gráficas;',
+  'Automatizar a busca por informações em grandes conjuntos de dados com PROCV, PROCH, PROCX e ÍNDICE CORRESP;',
+  'Contar grandes conjuntos de dados com CONTAR.VAZIO, CONT.VALORES, CONT.NÚMEROS, CONT.VALORES, CONT.SE e CONT.SES;',
+  'Fazer somatórios rápidos com SOMA para totais gerais;',
+  'Economizar tempo ao automatizar somatórios, especialmente em grandes conjuntos de dados com SOMA.SE e SOMA.SES;',
+  'Fazer relatórios de Tabelas Dinâmicas;',
+  'Fazer análises e relatórios de Gráficos Dinâmicos;',
+  'Analisar tendências com Segmentação de Dados e Linha do Tempo;',
+  'Analisar e detalhar facturação com Gráficos Dinâmicos;',
+  'Criar Dashboards para monitoramento;',
+  'Criar Cadastros Automáticos de Cliente com Formulário, para automatização de tarefas repetitivas com macros.',
+];
+
+// Fecho e data: duas linhas de intervalo; a data vai centrada.
+const closingBlock = {
+  kind: 'p',
+  before: 2,
+  segments: [{ text: 'Certifico que as informações acima são verdadeiras e correspondem ao '
+    + 'desempenho do(a) formando(a) durante o curso.' }],
+};
+const dateBlock = (issueDate) => ({
+  kind: 'date', align: 'center', before: 2, segments: [{ text: longDate(issueDate) }],
+});
 
 const informaticsSections = [
   {

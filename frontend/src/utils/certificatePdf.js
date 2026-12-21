@@ -261,10 +261,10 @@ function front(doc, certificate, model, student, institution) {
 
   seal(doc, (certificate.content.issueDate || '').slice(0, 4) || new Date().getFullYear());
 
-  // Assinaturas: SECRETARIA (esquerda) e DIRECTOR GERAL (direita), rótulo por cima da linha.
+  // Assinaturas: Secretaria (esquerda) e Director Geral (direita), rótulo por cima da linha.
   color(doc, '#333333');
-  spaced(doc, 'SECRETARIA', 190, 352, 11, 2);
-  spaced(doc, 'DIRECTOR GERAL', 490, 352, 11, 2);
+  spaced(doc, 'Secretaria', 190, 352, 11, 2);
+  spaced(doc, 'Director Geral', 490, 352, 11, 2);
   doc.setDrawColor(51, 51, 51);
   doc.setLineWidth(0.2);
   doc.line(u(120), u(384), u(260), u(384));
@@ -439,10 +439,12 @@ function declarationPage(doc, certificate, model, student, institution) {
   declarationParagraphs(model, student.name, certificate).forEach((block) => {
     const { kind = 'p', segments } = Array.isArray(block) ? { segments: block } : block;
     const bullet = kind === 'bullet';
-    const x = bullet ? 74 : 56;
+    const isCentered = block.align === 'center';
+    const x = isCentered ? cx : bullet ? 74 : 56;
     const width = bullet ? 350 : 368;
-    const before = kind === 'heading' ? 4 : 0;
-    const lines = richParagraph(doc, segments, x, y, width, size, step, 'left', false);
+    const align = isCentered ? 'center' : 'left';
+    const before = (kind === 'heading' ? 4 : 0) + (block.before ?? 0) * step;
+    const lines = richParagraph(doc, segments, x, y, width, size, step, align, false);
     if (y + before + (lines - 1) * step > textLimit) y = newPage();
     y += before;
     color(doc, TEAL);
@@ -451,7 +453,7 @@ function declarationPage(doc, certificate, model, student, institution) {
       doc.setFontSize(size * PT);
       doc.text('•', u(62), u(y));
     }
-    richParagraph(doc, segments, x, y, width, size, step, 'left');
+    richParagraph(doc, segments, x, y, width, size, step, align);
     y += lines * step + (kind === 'heading' || bullet ? 1 : gap);
   });
 
@@ -461,8 +463,8 @@ function declarationPage(doc, certificate, model, student, institution) {
     base = newPage() + 20;
   }
   color(doc, '#333333');
-  spaced(doc, 'SECRETARIA', 125, base, 11, 2);
-  spaced(doc, 'DIRECTOR GERAL', 355, base, 11, 2);
+  spaced(doc, 'Secretaria', 125, base, 11, 2);
+  spaced(doc, 'Director Geral', 355, base, 11, 2);
   doc.setDrawColor(51, 51, 51);
   doc.setLineWidth(0.2);
   doc.line(u(60), u(base + 26), u(190), u(base + 26));
