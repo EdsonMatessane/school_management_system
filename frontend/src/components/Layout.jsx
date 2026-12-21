@@ -851,8 +851,8 @@ const certificateGroups = [
     links: [
       { id: 'certificates-manage', label: 'Certificados', icon: Award },
       { id: 'certificates-to-print', label: 'Certificados por imprimir', icon: Printer },
-      { id: 'certificates-to-deliver', label: 'Certificados por entregar', icon: Truck },
       { id: 'certificates-printed', label: 'Certificados Impressos', icon: CircleCheck },
+      { id: 'certificates-to-deliver', label: 'Certificados por entregar', icon: Truck },
       { id: 'certificates-delivered', label: 'Certificados Entregues', icon: PackageCheck },
     ],
   },
@@ -865,8 +865,8 @@ const sharedCertificateGroups = [
     links: [
       { id: 'certificates-shared', label: 'Certificados recebidos', icon: Share2 },
       { id: 'shared-to-print', label: 'Certificados por imprimir', icon: Printer },
-      { id: 'shared-to-deliver', label: 'Certificados por entregar', icon: Truck },
       { id: 'shared-printed', label: 'Certificados Impressos', icon: CircleCheck },
+      { id: 'shared-to-deliver', label: 'Certificados por entregar', icon: Truck },
       { id: 'shared-delivered', label: 'Certificados Entregues', icon: PackageCheck },
     ],
   },
