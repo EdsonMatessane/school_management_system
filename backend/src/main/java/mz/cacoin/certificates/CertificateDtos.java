@@ -47,5 +47,13 @@ public final class CertificateDtos {
       String sharedToCode,
       String sharedToName,
       Instant sharedAt,
-      Instant receivedAt) {}
+      Instant receivedAt,
+      Instant printedAt,
+      Instant deliveredAt,
+      String studentPhone,
+      Long courseId,
+      String courseName,
+      String categoryName,
+      String levelName,
+      String modalityName) {}
 }

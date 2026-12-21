@@ -59,6 +59,9 @@ import {
   Radio,
   Award,
   Share2,
+  Printer,
+  Truck,
+  PackageCheck,
 } from 'lucide-react';
 import { Badge, IconButton, Tooltip } from '@mui/material';
 import TeacherNotificationDialog, {
@@ -845,7 +848,13 @@ const certificateGroups = [
     id: 'certificates-main',
     label: 'Gestão de Certificados',
     icon: Award,
-    links: [{ id: 'certificates-manage', label: 'Certificados', icon: Award }],
+    links: [
+      { id: 'certificates-manage', label: 'Certificados', icon: Award },
+      { id: 'certificates-to-print', label: 'Certificados por imprimir', icon: Printer },
+      { id: 'certificates-to-deliver', label: 'Certificados por entregar', icon: Truck },
+      { id: 'certificates-printed', label: 'Certificados Impressos', icon: CircleCheck },
+      { id: 'certificates-delivered', label: 'Certificados Entregues', icon: PackageCheck },
+    ],
   },
 ];
 const sharedCertificateGroups = [
@@ -853,7 +862,13 @@ const sharedCertificateGroups = [
     id: 'shared-certificates-main',
     label: 'Certificados Compartilhados',
     icon: Share2,
-    links: [{ id: 'certificates-shared', label: 'Certificados recebidos', icon: Share2 }],
+    links: [
+      { id: 'certificates-shared', label: 'Certificados recebidos', icon: Share2 },
+      { id: 'shared-to-print', label: 'Certificados por imprimir', icon: Printer },
+      { id: 'shared-to-deliver', label: 'Certificados por entregar', icon: Truck },
+      { id: 'shared-printed', label: 'Certificados Impressos', icon: CircleCheck },
+      { id: 'shared-delivered', label: 'Certificados Entregues', icon: PackageCheck },
+    ],
   },
 ];
 const dashboardGroups = [

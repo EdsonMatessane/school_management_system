@@ -129,6 +129,22 @@ const TaskDashboard = lazy(() => import('./pages/tasks/TaskDashboard'));
 const ForwardedTasksPage = lazy(() => import('./pages/staffportal/ForwardedTasksPage'));
 const CertificateManagementPage = lazy(() => import('./pages/certificates/CertificateManagementPage'));
 const SharedCertificatesPage = lazy(() => import('./pages/certificates/SharedCertificatesPage'));
+
+// Menus de certificados: secção -> estágio mostrado na página.
+const certificateAdminStages = {
+  'certificates-manage': 'all',
+  'certificates-to-print': 'toPrint',
+  'certificates-to-deliver': 'toDeliver',
+  'certificates-printed': 'printed',
+  'certificates-delivered': 'delivered',
+};
+const certificateHrStages = {
+  'certificates-shared': 'shared',
+  'shared-to-print': 'toPrint',
+  'shared-to-deliver': 'toDeliver',
+  'shared-printed': 'printed',
+  'shared-delivered': 'delivered',
+};
 const TeacherCoursesPage = lazy(() => import('./pages/teacher/TeacherCoursesPage'));
 const TeacherDocumentsPage = lazy(() => import('./pages/teacher/TeacherDocumentsPage'));
 const TeacherNotificationsPage = lazy(() => import('./pages/teacher/TeacherNotificationsPage'));
@@ -501,13 +517,13 @@ export default function App({ teacher = false, hr = false }) {
           </header>
           <p>Esta área será implementada na próxima etapa.</p>
         </section>
-      ) : activeSection === 'certificates-manage' ? (
+      ) : activeSection in certificateAdminStages ? (
         <Suspense fallback={<p>A carregar os certificados…</p>}>
-          <CertificateManagementPage />
+          <CertificateManagementPage stage={certificateAdminStages[activeSection]} />
         </Suspense>
-      ) : activeSection === 'certificates-shared' ? (
+      ) : activeSection in certificateHrStages ? (
         <Suspense fallback={<p>A carregar os certificados compartilhados…</p>}>
-          <SharedCertificatesPage />
+          <SharedCertificatesPage stage={certificateHrStages[activeSection]} />
         </Suspense>
       ) : activeSection === 'search-student' ? (
         <Suspense fallback={<p>A carregar a pesquisa…</p>}>

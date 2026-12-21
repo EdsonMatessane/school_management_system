@@ -1,29 +1,75 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, IconButton, TableCell, TableRow, Tooltip } from '@mui/material';
-import { CircleCheck, Eye } from 'lucide-react';
+import { CircleCheck, Eye, History } from 'lucide-react';
 import SearchField from '../../components/SearchField';
 import StandardTable from '../../components/StandardTable';
-import { getSharedCertificates, receiveCertificate } from '../../services/api';
+import CourseFilterFields, {
+  emptyCourseFilters,
+  filterByCourseFilters,
+} from '../../components/CourseFilterFields';
+import {
+  getCourses,
+  getSharedCertificates,
+  markCertificateDelivered,
+  markCertificatePrinted,
+  receiveCertificate,
+} from '../../services/api';
 import { toDisplayDate } from '../../utils/date';
 import { filterBySearch } from '../../utils/search';
 import { certificateStatusClasses } from '../../utils/certificateModels';
 import CertificatePreviewDialog from './CertificatePreviewDialog';
+import CertificateStageDialog from './CertificateStageDialog';
+import {
+  certificateCourseColumns,
+  CertificateCourseCells,
+  certificateStages,
+} from './certificateListUtils';
 import { errorMessage } from './certificateUtils';
 
 const columns = [
   { key: 'number', label: 'N.º' },
   { key: 'student', label: 'Estudante' },
+  ...certificateCourseColumns,
   { key: 'model', label: 'Modelo' },
   { key: 'sharedAt', label: 'Recebido do administrador em' },
   { key: 'status', label: 'Estado' },
   { key: 'actions', label: 'Acções', align: 'right' },
 ];
 
+// Acção do RH em cada estágio: recebido → por imprimir → por entregar → entregue.
+const stageActions = {
+  shared: {
+    label: 'Marcar como recebido',
+    call: receiveCertificate,
+    done: (number) => `Certificado ${number} marcado como recebido. O administrador foi notificado.`,
+  },
+  toPrint: {
+    label: 'Marcar como impresso',
+    call: markCertificatePrinted,
+    done: (number) => `Certificado ${number} marcado como impresso.`,
+  },
+  toDeliver: {
+    label: 'Marcar como entregue',
+    call: markCertificateDelivered,
+    done: (number) => `Certificado ${number} marcado como entregue.`,
+  },
+};
+
+const hrStatusLabels = {
+  SHARED: 'Por receber',
+  RECEIVED: 'Por imprimir',
+  PRINTED: 'Por entregar',
+  DELIVERED: 'Entregue',
+};
+
 const isoDate = (instant) => (instant ? toDisplayDate(String(instant).slice(0, 10)) : '—');
 
 /** Certificados Compartilhados (RH): os que o administrador reencaminhou, a marcar como recebidos. */
-export default function SharedCertificatesPage() {
+export default function SharedCertificatesPage({ stage = 'shared' }) {
   const [certificates, setCertificates] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [filters, setFilters] = useState(emptyCourseFilters);
+  const [staging, setStaging] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
@@ -47,12 +93,19 @@ export default function SharedCertificatesPage() {
     load();
   }, [load]);
 
-  const markReceived = async (row) => {
+  useEffect(() => {
+    getCourses().then(setCourses).catch((loadError) => setError(errorMessage(loadError)));
+  }, []);
+
+  const current = certificateStages[stage] ?? certificateStages.shared;
+  const action = stageActions[stage];
+
+  const runAction = async (row) => {
     setSavingId(row.id);
     setError('');
     try {
-      await receiveCertificate(row.id);
-      setNotice(`Certificado ${row.number} marcado como recebido. O administrador foi notificado.`);
+      await action.call(row.id);
+      setNotice(action.done(row.number));
       await load();
     } catch (saveError) {
       setError(errorMessage(saveError));
@@ -61,16 +114,21 @@ export default function SharedCertificatesPage() {
     }
   };
 
-  const rows = useMemo(() => filterBySearch(certificates, searchTerm, (item) => [
-    item.number, item.studentCode, item.studentName, item.modelName,
-  ]), [certificates, searchTerm]);
+  const rows = useMemo(() => filterBySearch(
+    filterByCourseFilters(certificates.filter(current.match), courses, filters),
+    searchTerm,
+    (item) => [
+      item.number, item.studentCode, item.studentName, item.studentPhone, item.courseName,
+      item.categoryName, item.levelName, item.modalityName, item.modelName,
+    ],
+  ), [certificates, courses, filters, searchTerm, current]);
 
   return (
     <section className="cacoin-course-page">
       <header className="cacoin-page-heading">
         <div>
           <p className="cacoin-eyebrow">Certificados Compartilhados</p>
-          <h1>Certificados recebidos</h1>
+          <h1>{current.label}</h1>
         </div>
         <div className="cacoin-page-heading-actions">
           <SearchField value={searchTerm} onChange={setSearchTerm} />
@@ -78,26 +136,27 @@ export default function SharedCertificatesPage() {
       </header>
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+      <CourseFilterFields courses={courses} filters={filters} onChange={setFilters} />
       <StandardTable
         ariaLabel="Certificados compartilhados"
         columns={columns}
         loading={loading}
         rows={rows}
-        emptyMessage={searchTerm.trim()
+        emptyMessage={searchTerm.trim() || filters.courseId
           ? 'Nenhum certificado corresponde à pesquisa.'
-          : 'Ainda não recebeu certificados.'}
+          : current.empty}
         renderRow={(row, rowNumber) => {
-          const received = row.status === 'RECEIVED';
           return (
             <TableRow key={row.id} hover>
               <TableCell>{rowNumber}</TableCell>
               <TableCell>{row.number}</TableCell>
               <TableCell>{`${row.studentCode} — ${row.studentName}`}</TableCell>
+              <CertificateCourseCells row={row} />
               <TableCell>{row.modelName}</TableCell>
               <TableCell>{isoDate(row.sharedAt)}</TableCell>
               <TableCell>
                 <span className={`cacoin-status-badge ${certificateStatusClasses[row.status]}`}>
-                  {received ? 'Recebido' : 'Por receber'}
+                  {hrStatusLabels[row.status]}
                 </span>
               </TableCell>
               <TableCell align="right">
@@ -106,16 +165,21 @@ export default function SharedCertificatesPage() {
                     <Eye size={17} />
                   </IconButton>
                 </Tooltip>
-                {!received && (
+                <Tooltip title="Ver estágio">
+                  <IconButton size="small" aria-label="Ver estágio" onClick={() => setStaging(row)}>
+                    <History size={17} />
+                  </IconButton>
+                </Tooltip>
+                {action && (
                   <Button
                     size="small"
                     variant="outlined"
                     startIcon={<CircleCheck size={16} />}
                     disabled={savingId === row.id}
-                    onClick={() => markReceived(row)}
+                    onClick={() => runAction(row)}
                     sx={{ ml: 1 }}
                   >
-                    Marcar como recebido
+                    {action.label}
                   </Button>
                 )}
               </TableCell>
@@ -127,6 +191,7 @@ export default function SharedCertificatesPage() {
         certificate={previewing}
         onClose={() => setPreviewing(null)}
       />
+      <CertificateStageDialog certificate={staging} onClose={() => setStaging(null)} />
     </section>
   );
 }

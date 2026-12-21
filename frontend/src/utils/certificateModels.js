@@ -259,12 +259,16 @@ export const certificateStatusLabels = {
   ISSUED: 'Gerado',
   SHARED: 'Reencaminhado',
   RECEIVED: 'Recebido',
+  PRINTED: 'Impresso',
+  DELIVERED: 'Entregue',
 };
 
 export const certificateStatusClasses = {
   ISSUED: 'cacoin-status-pending',
   SHARED: 'cacoin-status-pending',
-  RECEIVED: 'cacoin-status-paid',
+  RECEIVED: 'cacoin-status-pending',
+  PRINTED: 'cacoin-status-pending',
+  DELIVERED: 'cacoin-status-paid',
 };
 
 const months = [

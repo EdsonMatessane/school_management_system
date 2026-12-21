@@ -919,3 +919,7 @@ export const getSharedCertificates = () =>
   api.get('/shared-certificates').then((response) => response.data);
 export const receiveCertificate = (id) =>
   api.put(`/shared-certificates/${id}/received`).then((response) => response.data);
+export const markCertificatePrinted = (id) =>
+  api.put(`/shared-certificates/${id}/printed`).then((response) => response.data);
+export const markCertificateDelivered = (id) =>
+  api.put(`/shared-certificates/${id}/delivered`).then((response) => response.data);

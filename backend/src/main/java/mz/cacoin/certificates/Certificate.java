@@ -69,6 +69,14 @@ public class Certificate {
   @Column(name = "received_at")
   private Instant receivedAt;
 
+  /** O RH marcou o certificado como impresso. */
+  @Column(name = "printed_at")
+  private Instant printedAt;
+
+  /** O RH marcou o certificado como entregue. */
+  @Column(name = "delivered_at")
+  private Instant deliveredAt;
+
   @PrePersist
   private void setCreatedAtIfMissing() {
     if (createdAt == null) {

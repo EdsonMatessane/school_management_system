@@ -43,6 +43,8 @@ public class CertificateService {
   public static final String ISSUED = "ISSUED";
   public static final String SHARED = "SHARED";
   public static final String RECEIVED = "RECEIVED";
+  public static final String PRINTED = "PRINTED";
+  public static final String DELIVERED = "DELIVERED";
 
   /** Modelos disponíveis; cada novo modelo entra aqui e no catálogo do frontend. */
   public static final String INFORMATICS_BASIC_ADVANCED = "INFORMATICS_BASIC_ADVANCED";
@@ -214,6 +216,10 @@ public class CertificateService {
         .filter(item -> "hr".equals(item.getStaffType()) && item.isActive())
         .orElseThrow(() -> bad("O funcionário seleccionado não é de RH"));
     Certificate certificate = find(id);
+    if (certificate.getPrintedAt() != null) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "O certificado já foi impresso e não pode ser reencaminhado");
+    }
     certificate.setSharedToId(member.getId());
     certificate.setSharedByAccountId(currentAccountId());
     certificate.setSharedAt(Instant.now());
@@ -243,6 +249,44 @@ public class CertificateService {
       certificate = certificates.save(certificate);
     }
     return responses(List.of(certificate)).get(0);
+  }
+
+  /** O RH marca como impresso um certificado que já recebeu. */
+  @Transactional
+  public Response markPrinted(Long id) {
+    Certificate certificate = ownedByHr(id);
+    if (certificate.getReceivedAt() == null) {
+      throw bad("Confirme primeiro a recepção do certificado");
+    }
+    if (certificate.getPrintedAt() == null) {
+      certificate.setPrintedAt(Instant.now());
+      certificate = certificates.save(certificate);
+    }
+    return responses(List.of(certificate)).get(0);
+  }
+
+  /** O RH marca como entregue um certificado que já imprimiu. */
+  @Transactional
+  public Response markDelivered(Long id) {
+    Certificate certificate = ownedByHr(id);
+    if (certificate.getPrintedAt() == null) {
+      throw bad("Marque primeiro o certificado como impresso");
+    }
+    if (certificate.getDeliveredAt() == null) {
+      certificate.setDeliveredAt(Instant.now());
+      certificate = certificates.save(certificate);
+    }
+    return responses(List.of(certificate)).get(0);
+  }
+
+  private Certificate ownedByHr(Long id) {
+    Long self = requireHr();
+    Certificate certificate = find(id);
+    if (!self.equals(certificate.getSharedToId())) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN, "Este certificado não foi compartilhado consigo");
+    }
+    return certificate;
   }
 
   // ---------------------------------------------------------------- notificações
@@ -464,11 +508,17 @@ public class CertificateService {
         items.stream().map(Certificate::getSharedToId).filter(java.util.Objects::nonNull)
             .collect(Collectors.toSet())).stream()
         .collect(Collectors.toMap(StaffMember::getId, member -> member));
+    Map<Long, PautaResponse> pautaMap = pautas.list(null, null, "APPROVED").stream()
+        .collect(Collectors.toMap(PautaResponse::id, pauta -> pauta, (first, second) -> first));
     return items.stream().map(item -> {
       Student student = studentMap.get(item.getStudentId());
+      PautaResponse pauta = pautaMap.get(item.getPautaEntryId());
       StaffMember hr = item.getSharedToId() == null ? null : staffMap.get(item.getSharedToId());
-      String status = item.getReceivedAt() != null ? RECEIVED
+      String status = item.getDeliveredAt() != null ? DELIVERED
+          : item.getPrintedAt() != null ? PRINTED
+          : item.getReceivedAt() != null ? RECEIVED
           : item.getSharedToId() != null ? SHARED : ISSUED;
+      CertificateContent stored = read(item.getContent());
       return new Response(
           item.getId(), item.getCertificateNumber(), item.getModelCode(),
           MODELS.stream().filter(model -> model.code().equals(item.getModelCode()))
@@ -480,7 +530,13 @@ public class CertificateService {
           item.getSharedToId(),
           hr == null ? null : StaffCodes.of(hr),
           hr == null ? null : StaffCodes.fullName(hr),
-          item.getSharedAt(), item.getReceivedAt());
+          item.getSharedAt(), item.getReceivedAt(), item.getPrintedAt(), item.getDeliveredAt(),
+          student == null ? null : student.getPhone(),
+          pauta == null ? null : pauta.courseId(),
+          pauta == null ? stored.courseName() : pauta.courseName(),
+          pauta == null ? null : pauta.categoryName(),
+          pauta == null ? stored.levelName() : pauta.levelName(),
+          pauta == null ? null : pauta.modalityName());
     }).toList();
   }
 

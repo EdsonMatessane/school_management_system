@@ -25,4 +25,14 @@ public class SharedCertificateController {
   public Response received(@PathVariable Long id) {
     return certificates.markReceived(id);
   }
+
+  @PutMapping("/{id}/printed")
+  public Response printed(@PathVariable Long id) {
+    return certificates.markPrinted(id);
+  }
+
+  @PutMapping("/{id}/delivered")
+  public Response delivered(@PathVariable Long id) {
+    return certificates.markDelivered(id);
+  }
 }
