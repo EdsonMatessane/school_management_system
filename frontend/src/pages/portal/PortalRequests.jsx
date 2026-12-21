@@ -15,6 +15,7 @@ import StatusBadge from '../../components/StatusBadge';
 import {
   createPortalRequest,
   getPortalRequestAttachmentUrl,
+  getPortalEnrollments,
   getPortalRequests,
   getPortalRequestTypes,
 } from '../../services/api';
@@ -24,14 +25,17 @@ import PortalTable from './PortalTable';
 import { errorMessage, usePortalData } from './portalUtils';
 
 const loadPortalRequestData = async () => {
-  const [requests, types] = await Promise.all([getPortalRequests(), getPortalRequestTypes()]);
-  return { ...requests, types };
+  const [requests, types, courses] = await Promise.all([
+    getPortalRequests(), getPortalRequestTypes(), getPortalEnrollments(),
+  ]);
+  return { ...requests, types, courses };
 };
 
 export default function PortalRequests() {
   const { data, loading, error, reload } = usePortalData(loadPortalRequestData);
   const [open, setOpen] = useState(false);
   const [type, setType] = useState('');
+  const [courseId, setCourseId] = useState('');
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState([]);
   const [formKey, setFormKey] = useState(0);
@@ -55,7 +59,7 @@ export default function PortalRequests() {
       return;
     }
     const formData = new FormData();
-    formData.append('request', new Blob([JSON.stringify({ typeId: type, description })], {
+    formData.append('request', new Blob([JSON.stringify({ typeId: type, courseId: courseId || data.courses[0]?.courseId, description })], {
       type: 'application/json',
     }));
     files.forEach((file) => formData.append('files', file));
@@ -128,6 +132,24 @@ export default function PortalRequests() {
               <Alert severity="warning" sx={{ mb: 2 }}>Não existem tipos de pedido disponíveis.</Alert>
             )}
             <Stack spacing={2} sx={{ pt: 1 }}>
+              {data.courses.length > 1 && (
+                <TextField
+                  required
+                  select
+                  fullWidth
+                  size="small"
+                  label="Curso"
+                  value={courseId || data.courses[0].courseId}
+                  onChange={(event) => setCourseId(event.target.value)}
+                  disabled={saving}
+                >
+                  {data.courses.map((item) => (
+                    <MenuItem key={item.courseId} value={item.courseId}>
+                      {displayText(item.courseName)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
               <TextField
                 required
                 select

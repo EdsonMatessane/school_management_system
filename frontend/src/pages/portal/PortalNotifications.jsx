@@ -15,6 +15,7 @@ const categories = [
   { id: 'ATTENDANCE', label: 'Presenças' },
   { id: 'SERVICE', label: 'Serviços' },
   { id: 'MESSAGE', label: 'Mensagens' },
+  { id: 'ACHIEVEMENT', label: 'Achievements' },
 ];
 
 const categoryLabel = (id) => categories.find((item) => item.id === id)?.label ?? id;

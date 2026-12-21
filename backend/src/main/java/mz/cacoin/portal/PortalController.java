@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -82,10 +83,23 @@ public class PortalController {
     return portal.services(studentId);
   }
 
+  @GetMapping("/enrollments")
+  public List<PortalDtos.EnrolledCourse> enrollments(
+      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId) {
+    return portal.enrolledCourses(studentId);
+  }
+
+  @GetMapping("/achievements")
+  public PortalDtos.Achievements achievements(
+      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId) {
+    return portal.achievements(studentId);
+  }
+
   @GetMapping("/course")
   public PortalDtos.CourseOverview course(
-      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId) {
-    return portal.course(studentId);
+      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId,
+      @RequestParam(required = false) Long courseId) {
+    return portal.course(studentId, courseId);
   }
 
   @GetMapping("/modules/{id}")
@@ -96,8 +110,9 @@ public class PortalController {
 
   @GetMapping("/online-classes")
   public PortalDtos.OnlineClasses onlineClasses(
-      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId) {
-    return portal.onlineClasses(studentId);
+      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId,
+      @RequestParam(required = false) Long courseId) {
+    return portal.onlineClasses(studentId, courseId);
   }
 
   @GetMapping("/requests/attachments/{id}")

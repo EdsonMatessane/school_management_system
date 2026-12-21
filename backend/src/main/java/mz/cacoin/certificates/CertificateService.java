@@ -251,6 +251,16 @@ public class CertificateService {
     return responses(List.of(certificate)).get(0);
   }
 
+  /** Certificados e declarações do estudante que já foram impressos (menu Achievements). */
+  @Transactional(readOnly = true)
+  public List<Response> printedFor(Long studentId) {
+    return responses(certificates.findAllByStudentIdAndPrintedAtIsNotNullOrderByPrintedAtDesc(studentId));
+  }
+
+  public static boolean isDeclarationModel(String modelCode) {
+    return DECLARATIONS.contains(modelCode);
+  }
+
   /** O RH marca como impresso um certificado que já recebeu. */
   @Transactional
   public Response markPrinted(Long id) {

@@ -28,6 +28,7 @@ import mz.cacoin.attendances.AttendanceNotification;
 import mz.cacoin.attendances.AttendanceNotificationRepository;
 import mz.cacoin.attendances.AttendanceRecordResponse;
 import mz.cacoin.attendances.AttendanceService;
+import mz.cacoin.certificates.CertificateService;
 import mz.cacoin.attendances.AttendanceSettingsService;
 import mz.cacoin.common.StudentCodes;
 import mz.cacoin.common.RichText;
@@ -113,6 +114,7 @@ public class PortalService {
   private final OnlineLessonRepository onlineLessons;
   private final OnlineMaterialRepository onlineMaterials;
   private final StaffCourseAssignmentRepository staffAssignments;
+  private final CertificateService certificates;
 
   @Transactional
   public PortalDtos.Profile profile(Long studentId) {
@@ -233,7 +235,8 @@ public class PortalService {
                 ? charge.description() : charge.description() + " — " + charge.periodLabel(),
             payment.amount(),
             payment.method(),
-            payment.reference())))
+            payment.reference(),
+            charge.courseName())))
         .sorted(Comparator.comparing(PortalDtos.PaymentLine::date,
             Comparator.nullsLast(Comparator.reverseOrder())))
         .toList();
@@ -427,8 +430,8 @@ public class PortalService {
   }
 
   @Transactional(readOnly = true)
-  public PortalDtos.CourseOverview course(Long studentId) {
-    StudentEnrollment enrollment = lastEnrollment(studentId);
+  public PortalDtos.CourseOverview course(Long studentId, Long courseId) {
+    StudentEnrollment enrollment = enrollmentOf(studentId, courseId);
     if (enrollment == null || enrollment.getCourse() == null) {
       return new PortalDtos.CourseOverview(null, null, null, List.of(), List.of(), List.of());
     }
@@ -473,11 +476,11 @@ public class PortalService {
 
   @Transactional(readOnly = true)
   public PortalDtos.ModuleDetail moduleDetail(Long studentId, Long moduleId) {
-    StudentEnrollment enrollment = lastEnrollment(studentId);
+    student(studentId);
     Module module = modules.findById(moduleId)
         .filter(Module::isActive)
-        .filter(item -> enrollment != null && enrollment.getCourse() != null
-            && item.getCourse().getId().equals(enrollment.getCourse().getId()))
+        .filter(item -> enrollments.existsByStudentIdAndCourseId(
+            studentId, item.getCourse().getId()))
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND, "O módulo não foi encontrado"));
     return new PortalDtos.ModuleDetail(
@@ -489,8 +492,8 @@ public class PortalService {
   }
 
   @Transactional(readOnly = true)
-  public PortalDtos.OnlineClasses onlineClasses(Long studentId) {
-    StudentEnrollment enrollment = lastEnrollment(studentId);
+  public PortalDtos.OnlineClasses onlineClasses(Long studentId, Long courseId) {
+    StudentEnrollment enrollment = enrollmentOf(studentId, courseId);
     if (enrollment == null || enrollment.getCourse() == null) {
       return new PortalDtos.OnlineClasses(null, List.of());
     }
@@ -531,7 +534,8 @@ public class PortalService {
   @Transactional
   public StudentRequestDtos.Response createRequest(
       Long studentId, StudentRequestDtos.Request request, List<MultipartFile> files) {
-    StudentEnrollment enrollment = lastEnrollment(studentId);
+    StudentEnrollment enrollment =
+        enrollmentOf(studentId, request == null ? null : request.courseId());
     if (enrollment == null || enrollment.getCourse() == null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Não tem nenhum curso inscrito");
     }
@@ -710,6 +714,15 @@ public class PortalService {
           plain, "neutral", message.getCreatedAt());
     }
 
+    for (PortalDtos.Achievement item : achievements(studentId).items()) {
+      String kind = item.declaration() ? "Declaração" : "Certificado";
+      addNotification(entries, "achievement:" + item.id(), "ACHIEVEMENT",
+          kind + " disponível",
+          "O(A) seu(sua) " + item.modelName()
+              + " encontra-se disponível, dirija-se ou contacte a secretaria para mais detalhes.",
+          "paid", item.printedAt());
+    }
+
     return new PortalDtos.Notifications(entries.stream()
         .sorted(Comparator.comparing(NotificationEntry::at).reversed())
         .limit(150)
@@ -747,6 +760,60 @@ public class PortalService {
         .filter(part -> part != null && !part.isBlank())
         .map(String::trim)
         .collect(Collectors.joining(" · "));
+  }
+
+  @Transactional(readOnly = true)
+  public PortalDtos.CourseOverview course(Long studentId) {
+    return course(studentId, null);
+  }
+
+  @Transactional(readOnly = true)
+  public PortalDtos.OnlineClasses onlineClasses(Long studentId) {
+    return onlineClasses(studentId, null);
+  }
+
+  /** Cursos em que o estudante está inscrito (um por curso, o mais recente primeiro). */
+  @Transactional(readOnly = true)
+  public List<PortalDtos.EnrolledCourse> enrolledCourses(Long studentId) {
+    student(studentId);
+    Map<Long, StudentEnrollment> byCourse = new LinkedHashMap<>();
+    for (StudentEnrollment item : enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId)) {
+      if (item.getCourse() != null) {
+        byCourse.putIfAbsent(item.getCourse().getId(), item);
+      }
+    }
+    return byCourse.values().stream().map(item -> {
+      Integer duration = item.getDurationMonths() != null
+          ? item.getDurationMonths() : item.getCourse().getDurationMonths();
+      LocalDate date = item.getEnrollmentDate() != null ? item.getEnrollmentDate()
+          : item.getCreatedAt() == null ? null
+          : item.getCreatedAt().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+      return new PortalDtos.EnrolledCourse(
+          item.getCourse().getId(), item.getCourseName(), item.getCategoryName(),
+          item.getLevelName(), item.getModalityName(), date, duration);
+    }).toList();
+  }
+
+  /** Certificados e declarações impressos: o estudante pode levantá-los na secretaria. */
+  @Transactional(readOnly = true)
+  public PortalDtos.Achievements achievements(Long studentId) {
+    student(studentId);
+    return new PortalDtos.Achievements(certificates.printedFor(studentId).stream()
+        .map(item -> new PortalDtos.Achievement(
+            item.id(), CertificateService.isDeclarationModel(item.modelCode()), item.number(),
+            item.modelName(), item.courseName(), item.printedAt(), item.deliveredAt()))
+        .toList());
+  }
+
+  /** Inscrição no curso pedido (se o estudante estiver inscrito nele); sem curso, a mais recente. */
+  private StudentEnrollment enrollmentOf(Long studentId, Long courseId) {
+    if (courseId == null) {
+      return lastEnrollment(studentId);
+    }
+    student(studentId);
+    return enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId).stream()
+        .filter(item -> item.getCourse() != null && courseId.equals(item.getCourse().getId()))
+        .findFirst().orElse(null);
   }
 
   private StudentEnrollment lastEnrollment(Long studentId) {

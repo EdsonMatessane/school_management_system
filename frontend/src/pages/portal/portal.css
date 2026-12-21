@@ -1031,3 +1031,298 @@
   color: var(--portal-nav-ink);
   font-size: 12px;
 }
+
+/* ------------------------------------------------------------------ Achievements */
+.portal-celebration {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2000;
+}
+
+.portal-course-tabs {
+  margin-bottom: 14px;
+}
+
+.portal-achievements-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 20px;
+  padding: 28px 32px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255, 183, 3, 0.45), transparent 38%),
+    radial-gradient(circle at 88% 80%, rgba(255, 77, 109, 0.4), transparent 40%),
+    linear-gradient(135deg, var(--portal-primary), var(--portal-primary-2) 55%, #6d45d9);
+  box-shadow: 0 14px 34px rgba(33, 36, 90, 0.28);
+}
+
+.portal-achievements-hero::before,
+.portal-achievements-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  animation: portal-achievements-drift 9s ease-in-out infinite;
+}
+
+.portal-achievements-hero::before {
+  width: 190px;
+  height: 190px;
+  top: -70px;
+  right: 140px;
+}
+
+.portal-achievements-hero::after {
+  width: 120px;
+  height: 120px;
+  bottom: -50px;
+  left: 38%;
+  animation-delay: -4s;
+}
+
+.portal-achievements-trophy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 50%;
+  color: #ffb703;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.08), 0 0 36px rgba(255, 183, 3, 0.55);
+  animation: portal-achievements-float 3.2s ease-in-out infinite;
+}
+
+.portal-achievements-title {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+}
+
+.portal-achievements-title h1 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: 2.1rem;
+  letter-spacing: 0.02em;
+}
+
+.portal-achievements-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.portal-achievements-party {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  color: #3b2a00;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ffd166, #ffb703);
+  box-shadow: 0 8px 20px rgba(255, 183, 3, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.portal-achievements-party:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 12px 26px rgba(255, 183, 3, 0.6);
+}
+
+.portal-achievements-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+.portal-achievement {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid var(--portal-border);
+  border-radius: 20px;
+  background: var(--portal-card);
+  box-shadow: var(--portal-shadow);
+  opacity: 0;
+  animation: portal-achievements-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+}
+
+.portal-achievement::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: linear-gradient(180deg, #ffb703, #ff4d6d, #8338ec);
+}
+
+.portal-achievement.is-new {
+  border-color: rgba(255, 183, 3, 0.7);
+  box-shadow: 0 0 0 4px rgba(255, 183, 3, 0.16), var(--portal-shadow);
+}
+
+.portal-achievement-ribbon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #ffb703, #ff4d6d);
+  box-shadow: 0 8px 18px rgba(255, 77, 109, 0.35);
+}
+
+.portal-achievement-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.portal-achievement-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.portal-achievement-kind,
+.portal-achievement-new,
+.portal-achievement-state {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.portal-achievement-kind {
+  color: var(--portal-primary);
+  background: var(--portal-tile);
+}
+
+.portal-achievement-new {
+  color: #fff;
+  background: linear-gradient(135deg, #ff4d6d, #fb5607);
+  animation: portal-achievements-pulse 1.6s ease-in-out infinite;
+}
+
+.portal-achievement-state {
+  color: #8a5a00;
+  background: #fff1cc;
+}
+
+.portal-achievement-state.done {
+  color: var(--portal-good);
+  background: var(--portal-good-bg);
+}
+
+.portal-achievement h2 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  line-height: 1.3;
+}
+
+.portal-achievement-meta {
+  margin: 0 0 10px;
+  color: var(--portal-muted);
+  font-size: 0.82rem;
+}
+
+.portal-achievement-message {
+  margin: 0;
+  color: var(--portal-soft);
+  line-height: 1.55;
+}
+
+.portal-achievements-thanks {
+  margin-top: 18px;
+  padding: 24px 28px;
+  border-radius: 20px;
+  color: var(--portal-strong);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  text-align: center;
+  background:
+    linear-gradient(135deg, rgba(255, 183, 3, 0.16), rgba(255, 77, 109, 0.12), rgba(131, 56, 236, 0.14));
+  border: 1px dashed rgba(131, 56, 236, 0.4);
+}
+
+.portal-achievements-thanks p {
+  margin: 0;
+}
+
+.portal-achievements-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 48px 20px;
+  color: var(--portal-faint);
+  text-align: center;
+}
+
+@keyframes portal-achievements-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-8px) rotate(4deg); }
+}
+
+@keyframes portal-achievements-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(18px, 14px); }
+}
+
+@keyframes portal-achievements-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes portal-achievements-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@media (max-width: 640px) {
+  .portal-achievements-hero {
+    flex-wrap: wrap;
+    padding: 22px 20px;
+  }
+
+  .portal-achievements-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-achievements-trophy,
+  .portal-achievements-hero::before,
+  .portal-achievements-hero::after,
+  .portal-achievement-new {
+    animation: none;
+  }
+
+  .portal-achievement {
+    opacity: 1;
+    animation: none;
+  }
+}

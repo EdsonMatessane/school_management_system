@@ -27,4 +27,7 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
   Optional<Certificate> findFirstByCertificateNumberIgnoreCase(String certificateNumber);
 
   Optional<Certificate> findFirstByStudentIdOrderByIdDesc(Long studentId);
+
+  /** Certificados e declarações já impressos de um estudante (portal do estudante). */
+  List<Certificate> findAllByStudentIdAndPrintedAtIsNotNullOrderByPrintedAtDesc(Long studentId);
 }

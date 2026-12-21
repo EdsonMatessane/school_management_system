@@ -776,9 +776,16 @@ export const getPortalRequests = () => api.get('/portal/requests').then((respons
 export const getPortalServices = () => api.get('/portal/services').then((response) => response.data);
 export const getPortalDocuments = () => api.get('/portal/documents').then((response) => response.data);
 export const getPortalProfile = () => api.get('/portal/profile').then((response) => response.data);
-export const getPortalCourse = () => api.get('/portal/course').then((response) => response.data);
+export const getPortalCourse = (courseId) =>
+  api.get('/portal/course', { params: courseId ? { courseId } : {} }).then((response) => response.data);
+export const getPortalEnrollments = () =>
+  api.get('/portal/enrollments').then((response) => response.data);
+export const getPortalAchievements = () =>
+  api.get('/portal/achievements').then((response) => response.data);
 export const getPortalModule = (id) => api.get(`/portal/modules/${id}`).then((response) => response.data);
-export const getPortalOnlineClasses = () => api.get('/portal/online-classes').then((response) => response.data);
+export const getPortalOnlineClasses = (courseId) =>
+  api.get('/portal/online-classes', { params: courseId ? { courseId } : {} })
+    .then((response) => response.data);
 export const getPortalNotifications = () =>
   api.get('/portal/notifications').then((response) => response.data);
 export const getPortalRequestTypes = () => api.get('/portal/request-types').then((response) => response.data);

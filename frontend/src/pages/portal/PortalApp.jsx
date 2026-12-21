@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu as MenuIcon,
   ShoppingBag,
+  Trophy,
   UserRound,
   Video,
   Wallet,
@@ -21,8 +22,14 @@ import {
 import logo from '../../assets/logo.png';
 import WelcomeDialog, { openWelcomeGuide } from '../../components/WelcomeDialog';
 import { systemDate } from '../../utils/systemDate';
-import { getPortalNotifications, getPortalProfile, setAuthToken } from '../../services/api';
+import {
+  getPortalAchievements,
+  getPortalNotifications,
+  getPortalProfile,
+  setAuthToken,
+} from '../../services/api';
 import PortalAcademics from './PortalAcademics';
+import PortalAchievements from './PortalAchievements';
 import PortalAttendance from './PortalAttendance';
 import PortalCourses from './PortalCourses';
 import PortalDashboard from './PortalDashboard';
@@ -55,6 +62,7 @@ const groups = [
     { id: 'payments', label: 'Pagamentos', icon: Wallet },
     { id: 'academics', label: 'Notas', icon: GraduationCap },
     { id: 'pautas', label: 'Pautas', icon: FileText },
+    { id: 'achievements', label: 'Achievements', icon: Trophy },
   ],
   [
     { id: 'attendance', label: 'Presenças', icon: CalendarCheck },
@@ -78,6 +86,8 @@ export default function PortalApp() {
   const [bellOpen, setBellOpen] = useState(false);
   const [notificationIds, setNotificationIds] = useState([]);
   const [seen, setSeen] = useState(() => new Set());
+  const [achievementIds, setAchievementIds] = useState([]);
+  const [achievementsSeen, setAchievementsSeen] = useState(() => new Set());
   const [theme, setTheme] = useState(() => readPortalTheme(null) ?? 'blue');
 
   useEffect(() => {
@@ -88,9 +98,14 @@ export default function PortalApp() {
   useEffect(() => {
     if (!profile?.code) return undefined;
     let active = true;
-    const load = () => getPortalNotifications()
-      .then((result) => { if (active) setNotificationIds(result.items.map((item) => item.id)); })
-      .catch(() => {});
+    const load = () => {
+      getPortalNotifications()
+        .then((result) => { if (active) setNotificationIds(result.items.map((item) => item.id)); })
+        .catch(() => {});
+      getPortalAchievements()
+        .then((result) => { if (active) setAchievementIds(result.items.map((item) => item.id)); })
+        .catch(() => {});
+    };
     load();
     const timer = window.setInterval(load, 120000);
     return () => {
@@ -98,6 +113,30 @@ export default function PortalApp() {
       window.clearInterval(timer);
     };
   }, [profile?.code]);
+
+  const achievementsKey = `cacoin.portal.achievementsSeen.${profile?.code ?? ''}`;
+  useEffect(() => {
+    if (!profile?.code) return;
+    try {
+      setAchievementsSeen(new Set(JSON.parse(window.localStorage.getItem(achievementsKey) ?? '[]')));
+    } catch {
+      setAchievementsSeen(new Set());
+    }
+  }, [profile?.code, achievementsKey]);
+
+  const markAchievementsSeen = (ids) => {
+    setAchievementIds(ids);
+    setAchievementsSeen((current) => {
+      const next = new Set([...current, ...ids]);
+      try {
+        window.localStorage.setItem(achievementsKey, JSON.stringify([...next]));
+      } catch {
+        // sem armazenamento: o aviso «Novo» volta a aparecer no próximo acesso
+      }
+      return next;
+    });
+  };
+  const newAchievements = achievementIds.filter((id) => !achievementsSeen.has(id)).length;
 
   const markRead = (ids) => {
     setNotificationIds(ids);
@@ -161,6 +200,7 @@ export default function PortalApp() {
     payments: <PortalPayments />,
     academics: <PortalAcademics />,
     pautas: <PortalPautas />,
+    achievements: <PortalAchievements seen={achievementsSeen} onSeen={markAchievementsSeen} />,
     attendance: <PortalAttendance />,
     requests: <PortalRequests />,
     services: <PortalServices />,
@@ -262,6 +302,9 @@ export default function PortalApp() {
                     {id === 'documents' && !documentsSeen && (
                       <span className="portal-badge">Novo</span>
                     )}
+                    {id === 'achievements' && newAchievements > 0 && (
+                      <span className="portal-badge">{newAchievements > 9 ? '9+' : newAchievements}</span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -302,6 +345,9 @@ export default function PortalApp() {
                   )}
                   {id === 'documents' && !documentsSeen && (
                     <span className="portal-nav-badge">Novo</span>
+                  )}
+                  {id === 'achievements' && newAchievements > 0 && (
+                    <span className="portal-nav-badge">{newAchievements > 9 ? '9+' : newAchievements}</span>
                   )}
                 </button>
               ))}

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ExternalLink, Eye } from 'lucide-react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalOnlineClasses } from '../../services/api';
+import { getPortalEnrollments, getPortalOnlineClasses } from '../../services/api';
 import { displayText } from '../../utils/displayText';
+import PortalCourseTabs from './PortalCourseTabs';
 import PortalTable from './PortalTable';
 import { usePortalData } from './portalUtils';
 import { formatDateTime } from '../../utils/date';
@@ -35,7 +36,14 @@ const lessonState = (lesson, now) => {
 };
 
 export default function PortalOnlineClasses() {
-  const { data, loading, error } = usePortalData(getPortalOnlineClasses);
+  const enrollments = usePortalData(getPortalEnrollments);
+  const [courseId, setCourseId] = useState('');
+  const activeCourse = courseId || String(enrollments.data?.[0]?.courseId ?? '');
+  const loadLessons = useCallback(
+    () => getPortalOnlineClasses(activeCourse || undefined),
+    [activeCourse],
+  );
+  const { data, loading, error } = usePortalData(loadLessons);
   const [selected, setSelected] = useState(null);
   const now = Date.now();
 
@@ -48,7 +56,7 @@ export default function PortalOnlineClasses() {
     return [...upcoming, ...past];
   }, [data]);
 
-  if (loading) return <p className="portal-loading">A carregar…</p>;
+  if (loading && !data) return <p className="portal-loading">A carregar…</p>;
   if (error) return <p className="portal-error">{error}</p>;
 
   return (
@@ -58,6 +66,13 @@ export default function PortalOnlineClasses() {
       </div>
 
       <section className="portal-card">
+        <PortalCourseTabs
+          options={(enrollments.data ?? []).map((item) => ({
+            key: String(item.courseId), label: displayText(item.courseName),
+          }))}
+          value={activeCourse}
+          onChange={setCourseId}
+        />
         <PortalTable
           columns={['N.º', 'Aula', 'Início', 'Fim', 'Plataforma', 'Materiais', 'Estado', 'Ações']}
           rows={lessons}

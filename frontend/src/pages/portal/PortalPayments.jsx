@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalPayments } from '../../services/api';
+import { getPortalEnrollments, getPortalPayments } from '../../services/api';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
+import PortalCourseTabs from './PortalCourseTabs';
 import PortalTable from './PortalTable';
 import { chargeTone, usePortalData } from './portalUtils';
 
@@ -14,14 +15,43 @@ const tabs = [
   { id: 'mobile', label: 'Mobile Money' },
 ];
 
+const loadPaymentData = async () => {
+  const [payments, enrollments] = await Promise.all([getPortalPayments(), getPortalEnrollments()]);
+  return { ...payments, enrollments };
+};
+
+const sumOf = (rows, key) => rows.reduce((total, row) => total + Number(row[key] ?? 0), 0);
+
 export default function PortalPayments() {
-  const { data, loading, error } = usePortalData(getPortalPayments);
+  const { data, loading, error } = usePortalData(loadPaymentData);
   const [tab, setTab] = useState('pending');
+  const [course, setCourse] = useState('');
 
   if (loading) return <p className="portal-loading">A carregar…</p>;
   if (error) return <p className="portal-error">{error}</p>;
 
-  const groups = data.pending.filter((group) => group.items.length);
+  const courseNames = [...new Set([
+    ...data.enrollments.map((item) => item.courseName),
+    ...data.charges.map((item) => item.courseName),
+  ].filter(Boolean))];
+  const byCourse = (row) => !course || row.courseName === course;
+  const charges = data.charges.filter(byCourse);
+  const history = data.history.filter(byCourse);
+  const mobileMoney = data.mobileMoney.filter(byCourse);
+  const chargeCourse = new Map(data.charges.map((item) => [item.id, item.courseName]));
+  const groups = data.pending
+    .map((group) => {
+      const items = group.items.filter((item) => !course
+        || !chargeCourse.has(item.itemId) || chargeCourse.get(item.itemId) === course);
+      return { ...group, items, total: sumOf(items, 'amount') };
+    })
+    .filter((group) => group.items.length);
+  const totals = course ? {
+    billed: sumOf(charges, 'amount'),
+    paid: sumOf(charges, 'paidAmount'),
+    balance: sumOf(charges, 'balance'),
+    overdue: sumOf(charges.filter((item) => item.overdue), 'balance'),
+  } : data;
 
   return (
     <>
@@ -31,10 +61,10 @@ export default function PortalPayments() {
       <section className="portal-card">
         <div className="portal-stats">
           {[
-            ['Facturado', data.billed],
-            ['Pago', data.paid],
-            ['Em dívida', data.balance],
-            ['Em atraso', data.overdue],
+            ['Facturado', totals.billed],
+            ['Pago', totals.paid],
+            ['Em dívida', totals.balance],
+            ['Em atraso', totals.overdue],
           ].map(([label, value]) => (
             <div className="portal-stat" key={label}>
               <div>
@@ -47,6 +77,12 @@ export default function PortalPayments() {
       </section>
 
       <section className="portal-card">
+        <PortalCourseTabs
+          options={courseNames.map((name) => ({ key: name, label: displayText(name) }))}
+          value={course}
+          onChange={setCourse}
+          allLabel="Todos os cursos"
+        />
         <div className="portal-tabs">
           {tabs.map((item) => (
             <button
@@ -81,7 +117,7 @@ export default function PortalPayments() {
         {tab === 'charges' && (
           <PortalTable
             columns={['Descrição', 'Curso', 'Período', 'Tipo', 'Vencimento', 'Valor', 'Pago', 'Saldo', 'Estado']}
-            rows={data.charges}
+            rows={charges}
             empty="Ainda não existem cobranças."
             renderRow={(row) => {
               const state = chargeTone(row);
@@ -105,7 +141,7 @@ export default function PortalPayments() {
         {tab === 'history' && (
           <PortalTable
             columns={['Data', 'Descrição', 'Método', 'Referência', 'Valor']}
-            rows={data.history}
+            rows={history}
             empty="Ainda não existem pagamentos."
             renderRow={(row, index) => (
               <tr key={`${row.reference}-${index}`}>
@@ -122,7 +158,7 @@ export default function PortalPayments() {
         {tab === 'mobile' && (
           <PortalTable
             columns={['Referência', 'Descrição', 'Carteira', 'Valor', 'Estado']}
-            rows={data.mobileMoney}
+            rows={mobileMoney}
             empty="Ainda não existem pagamentos Mobile Money."
             renderRow={(row) => (
               <tr key={row.id}>

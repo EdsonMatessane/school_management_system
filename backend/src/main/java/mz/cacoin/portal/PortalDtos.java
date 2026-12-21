@@ -32,7 +32,7 @@ public final class PortalDtos {
       String enrollmentStatus) {}
 
   public record PaymentLine(
-      LocalDate date, String description, BigDecimal amount, String method, String reference) {}
+      LocalDate date, String description, BigDecimal amount, String method, String reference, String courseName) {}
 
   public record Charge(
       Long id,
@@ -109,6 +109,28 @@ public final class PortalDtos {
       String id, String category, String title, String message, String tone, LocalDate date) {}
 
   public record Notifications(List<NotificationLine> items) {}
+
+  /** Curso em que o estudante está inscrito. */
+  public record EnrolledCourse(
+      Long courseId,
+      String courseName,
+      String categoryName,
+      String levelName,
+      String modalityName,
+      LocalDate enrollmentDate,
+      Integer durationMonths) {}
+
+  /** Certificado ou declaração já impresso, disponível na secretaria. */
+  public record Achievement(
+      Long id,
+      boolean declaration,
+      String number,
+      String modelName,
+      String courseName,
+      java.time.Instant printedAt,
+      java.time.Instant deliveredAt) {}
+
+  public record Achievements(List<Achievement> items) {}
 
   public record CourseModule(Long id, Integer moduleNumber, String name) {}
 

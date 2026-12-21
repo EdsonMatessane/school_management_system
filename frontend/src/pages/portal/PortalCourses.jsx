@@ -6,7 +6,7 @@ import {
   getPortalAcademics,
   getPortalCourse,
   getPortalModule,
-  getPortalProfile,
+  getPortalEnrollments,
 } from '../../services/api';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
@@ -43,9 +43,12 @@ function RegistrationTable({ rows, label }) {
 }
 
 export default function PortalCourses() {
-  const profile = usePortalData(getPortalProfile);
+  const enrollments = usePortalData(getPortalEnrollments);
   const academics = usePortalData(getPortalAcademics);
-  const courseInfo = usePortalData(getPortalCourse);
+  const [info, setInfo] = useState(null);
+  const [unitsTarget, setUnitsTarget] = useState(null);
+  const [unitsLoading, setUnitsLoading] = useState(false);
+  const [unitsError, setUnitsError] = useState('');
   const [tab, setTab] = useState('tests');
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [unitsTab, setUnitsTab] = useState('modules');
@@ -55,19 +58,29 @@ export default function PortalCourses() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState('');
 
-  if (profile.loading || academics.loading || courseInfo.loading) {
+  if (enrollments.loading || academics.loading) {
     return <p className="portal-loading">A carregar…</p>;
   }
-  if (profile.error || academics.error || courseInfo.error) {
-    return <p className="portal-error">{profile.error || academics.error || courseInfo.error}</p>;
+  if (enrollments.error || academics.error) {
+    return <p className="portal-error">{enrollments.error || academics.error}</p>;
   }
 
-  const course = profile.data;
-  const info = courseInfo.data;
+  const units = info ?? { modules: [], disciplines: [], teachers: [] };
 
-  const openUnits = () => {
+  const openUnits = async (row) => {
     setUnitsTab('modules');
+    setUnitsTarget(row);
+    setInfo(null);
+    setUnitsError('');
     setUnitsOpen(true);
+    setUnitsLoading(true);
+    try {
+      setInfo(await getPortalCourse(row.courseId));
+    } catch (loadError) {
+      setUnitsError(errorMessage(loadError));
+    } finally {
+      setUnitsLoading(false);
+    }
   };
 
   const openDetails = async (module) => {
@@ -94,14 +107,15 @@ export default function PortalCourses() {
       <section className="portal-card">
         <PortalTable
           columns={['Curso', 'Categoria', 'Nível', 'Modalidade', 'Duração', 'Data de inscrição', 'Ações']}
-          rows={[course]}
+          rows={enrollments.data}
+          empty="Ainda não está inscrito em nenhum curso."
           renderRow={(row) => (
-            <tr key={row.code}>
+            <tr key={row.courseId}>
               <td>{displayText(row.courseName)}</td>
               <td>{displayText(row.categoryName)}</td>
               <td>{displayText(row.levelName)}</td>
               <td>{displayText(row.modalityName)}</td>
-              <td>{formatDuration(info.durationMonths)}</td>
+              <td>{formatDuration(row.durationMonths)}</td>
               <td>{row.enrollmentDate ? toDisplayDate(row.enrollmentDate) : '—'}</td>
               <td>
                 <button
@@ -109,8 +123,7 @@ export default function PortalCourses() {
                   className="portal-icon-button"
                   title="Ver módulos, disciplinas e professores"
                   aria-label={`Ver módulos, disciplinas e professores do curso ${displayText(row.courseName)}`}
-                  onClick={openUnits}
-                  disabled={!info.courseId}
+                  onClick={() => openUnits(row)}
                 >
                   <Eye size={17} aria-hidden="true" />
                 </button>
@@ -137,9 +150,11 @@ export default function PortalCourses() {
 
       <Dialog open={unitsOpen} onClose={() => setUnitsOpen(false)} fullWidth maxWidth="md" disablePortal>
         <DialogTitle>
-          {unitsTitles[unitsTab]} — {displayText(info.courseName)}
+          {unitsTitles[unitsTab]} — {displayText(unitsTarget?.courseName)}
         </DialogTitle>
         <DialogContent>
+          {unitsLoading && <p className="portal-loading">A carregar…</p>}
+          {unitsError && <p className="portal-error">{unitsError}</p>}
           <div className="portal-tabs">
             <button
               type="button"
@@ -166,7 +181,7 @@ export default function PortalCourses() {
           {unitsTab === 'modules' ? (
             <PortalTable
               columns={['N.º', 'Módulo', 'Nome', 'Ações']}
-              rows={info.modules}
+              rows={units.modules}
               empty="Este curso ainda não tem módulos."
               renderRow={(module, index) => (
                 <tr key={module.id}>
@@ -190,7 +205,7 @@ export default function PortalCourses() {
           ) : unitsTab === 'disciplines' ? (
             <PortalTable
               columns={['N.º', 'Disciplina']}
-              rows={info.disciplines}
+              rows={units.disciplines}
               empty="Este curso ainda não tem disciplinas."
               renderRow={(discipline, index) => (
                 <tr key={discipline.id}>
@@ -202,7 +217,7 @@ export default function PortalCourses() {
           ) : (
             <PortalTable
               columns={['N.º', 'Professor']}
-              rows={info.teachers}
+              rows={units.teachers}
               empty="Este curso ainda não tem professores associados."
               renderRow={(teacher, index) => (
                 <tr key={`${teacher}-${index}`}>
