@@ -15,6 +15,7 @@ import CertificateFormDialog from './CertificateFormDialog';
 import CertificatePreviewDialog from './CertificatePreviewDialog';
 import CertificateShareDialog from './CertificateShareDialog';
 import CertificateStageDialog from './CertificateStageDialog';
+import CertificateZipButton from './CertificateZipButton';
 import {
   certificateCourseColumns,
   CertificateCourseCells,
@@ -103,6 +104,13 @@ export default function CertificateManagementPage({ stage = 'all' }) {
         </div>
         <div className="cacoin-page-heading-actions">
           <SearchField value={searchTerm} onChange={setSearchTerm} />
+          {stage === 'toPrint' && (
+            <CertificateZipButton
+              rows={rows}
+              zipName="certificados-por-imprimir.zip"
+              onError={setError}
+            />
+          )}
           {stage === 'all' && (
             <Button variant="contained" startIcon={<Plus size={17} />} onClick={() => openForm()}>
               Gerar certificado

@@ -19,6 +19,7 @@ import { filterBySearch } from '../../utils/search';
 import { certificateStatusClasses } from '../../utils/certificateModels';
 import CertificatePreviewDialog from './CertificatePreviewDialog';
 import CertificateStageDialog from './CertificateStageDialog';
+import CertificateZipButton from './CertificateZipButton';
 import {
   certificateCourseColumns,
   CertificateCourseCells,
@@ -132,6 +133,13 @@ export default function SharedCertificatesPage({ stage = 'shared' }) {
         </div>
         <div className="cacoin-page-heading-actions">
           <SearchField value={searchTerm} onChange={setSearchTerm} />
+          {stage === 'toPrint' && (
+            <CertificateZipButton
+              rows={rows}
+              zipName="certificados-por-imprimir.zip"
+              onError={setError}
+            />
+          )}
         </div>
       </header>
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
