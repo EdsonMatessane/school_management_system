@@ -13,7 +13,13 @@ import {
 } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import CourseSelector from './CourseSelector';
-import { addStudentCourses, getCourses, getStudentCourses } from '../services/api';
+import {
+  addStudentCourses,
+  getCourses,
+  getStudentCourseProgress,
+  getStudentCourses,
+} from '../services/api';
+import CourseProgressDialog, { CourseProgressMini } from './CourseProgressDialog';
 import { displayText } from '../utils/displayText';
 import { formatMoney as formatMoneyValue } from '../utils/money';
 
@@ -38,6 +44,8 @@ export default function StudentCoursesPanel({
 }) {
   const [courses, setCourses] = useState([]);
   const [enrolled, setEnrolled] = useState([]);
+  const [progress, setProgress] = useState([]);
+  const [progressOpen, setProgressOpen] = useState(null);
   const [selected, setSelected] = useState(null);
   const [formKey, setFormKey] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -45,12 +53,14 @@ export default function StudentCoursesPanel({
 
   const load = useCallback(async () => {
     try {
-      const [loadedCourses, loadedEnrolled] = await Promise.all([
+      const [loadedCourses, loadedEnrolled, loadedProgress] = await Promise.all([
         getCourses(),
         studentId ? getStudentCourses(studentId) : Promise.resolve([]),
+        studentId ? getStudentCourseProgress(studentId) : Promise.resolve([]),
       ]);
       setCourses(loadedCourses.filter((item) => item.active));
       setEnrolled(loadedEnrolled);
+      setProgress(loadedProgress);
     } catch (loadError) {
       setError(messageOf(loadError));
     }
@@ -91,6 +101,7 @@ export default function StudentCoursesPanel({
   const rows = [
     ...enrolled.map((item) => ({
       key: `e${item.enrollmentId}`,
+      progress: progress.find((entry) => entry.courseId === item.courseId),
       courseName: item.courseName,
       categoryName: item.categoryName,
       levelName: item.levelName,
@@ -193,6 +204,7 @@ export default function StudentCoursesPanel({
               <TableCell sx={noWrap}>Categoria</TableCell>
               <TableCell sx={noWrap}>Nível</TableCell>
               <TableCell sx={noWrap}>Modalidade</TableCell>
+              <TableCell sx={noWrap}>Progresso</TableCell>
               <TableCell sx={noWrap}>Duração</TableCell>
               <TableCell sx={noWrap}>Mensalidade</TableCell>
               <TableCell sx={noWrap}>Tipo de Mensalidade</TableCell>
@@ -210,6 +222,11 @@ export default function StudentCoursesPanel({
                 <TableCell sx={noWrap}>{displayText(row.categoryName)}</TableCell>
                 <TableCell sx={noWrap}>{displayText(row.levelName)}</TableCell>
                 <TableCell sx={noWrap}>{displayText(row.modalityName)}</TableCell>
+                <TableCell sx={noWrap}>
+                  {row.progress
+                    ? <CourseProgressMini progress={row.progress} onOpen={setProgressOpen} />
+                    : '—'}
+                </TableCell>
                 <TableCell sx={noWrap}>{formatDuration(row.durationMonths)}</TableCell>
                 <TableCell sx={noWrap}>{formatMoney(row.monthlyFeeAmount)}</TableCell>
                 <TableCell sx={noWrap}>{displayText(row.monthlyFeeType)}</TableCell>
@@ -234,6 +251,7 @@ export default function StudentCoursesPanel({
         </Table>
         </div>
       )}
+      <CourseProgressDialog progress={progressOpen} onClose={() => setProgressOpen(null)} />
     </Stack>
   );
 }

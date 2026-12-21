@@ -385,6 +385,10 @@ export const approvePauta = (id) =>
   api.post(`/pautas/${id}/approve`).then((response) => response.data);
 export const getStudentCourses = (studentId) =>
   api.get(`/students/${studentId}/courses`).then((response) => response.data);
+export const getStudentCourseProgress = (studentId) =>
+  api.get(`/students/${studentId}/course-progress`).then((response) => response.data);
+export const getPortalCourseProgress = () =>
+  api.get('/portal/course-progress').then((response) => response.data);
 export const addStudentCourses = (studentId, courseIds) =>
   api.post(`/students/${studentId}/courses`, { courseIds }).then((response) => response.data);
 export const createPauta = (pauta) =>

@@ -12,4 +12,7 @@ public interface AssessmentSheetRepository extends JpaRepository<AssessmentSheet
   List<AssessmentSheet> findAllByCourseIdAndAcademicYearOrderByIdAsc(Long courseId, int academicYear);
 
   boolean existsByCourseId(Long courseId);
+
+  @EntityGraph(attributePaths = {"course"})
+  java.util.Optional<AssessmentSheet> findFirstByCourseIdOrderByAcademicYearDescIdDesc(Long courseId);
 }

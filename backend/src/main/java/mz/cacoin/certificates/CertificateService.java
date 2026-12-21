@@ -162,6 +162,13 @@ public class CertificateService {
     if (average == null || !"APPROVED".equals(pauta.result())) {
       throw bad("O estudante não tem média final positiva na pauta");
     }
+    String debt = pautas.debtReason(pauta.studentId());
+    if (debt != null) {
+      pautas.notifyDocumentBlocked(
+          pauta.studentId(), isDeclarationModel(model) ? "declaração" : "certificado", debt);
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "BLOQUEADO: o estudante tem dívidas por regularizar — " + debt);
+    }
     Set<Long> certifiedPautas = certifiedPautaIds();
     if (certifiedPautas.contains(pauta.id())
         || certifiedStudentCourses(approved, certifiedPautas).contains(studentCourseKey(pauta))) {

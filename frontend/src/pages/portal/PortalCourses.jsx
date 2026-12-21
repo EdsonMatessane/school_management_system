@@ -6,11 +6,13 @@ import {
   getPortalAcademics,
   getPortalCourse,
   getPortalModule,
+  getPortalCourseProgress,
   getPortalEnrollments,
 } from '../../services/api';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
+import CourseProgressDialog, { CourseProgressMini } from '../../components/CourseProgressDialog';
 import PortalTable from './PortalTable';
 import { errorMessage, usePortalData } from './portalUtils';
 
@@ -44,6 +46,8 @@ function RegistrationTable({ rows, label }) {
 
 export default function PortalCourses() {
   const enrollments = usePortalData(getPortalEnrollments);
+  const courseProgress = usePortalData(getPortalCourseProgress);
+  const [progressOpen, setProgressOpen] = useState(null);
   const academics = usePortalData(getPortalAcademics);
   const [info, setInfo] = useState(null);
   const [unitsTarget, setUnitsTarget] = useState(null);
@@ -106,7 +110,7 @@ export default function PortalCourses() {
 
       <section className="portal-card">
         <PortalTable
-          columns={['Curso', 'Categoria', 'Nível', 'Modalidade', 'Duração', 'Data de inscrição', 'Ações']}
+          columns={['Curso', 'Categoria', 'Nível', 'Modalidade', 'Duração', 'Data de inscrição', 'Progresso', 'Ações']}
           rows={enrollments.data}
           empty="Ainda não está inscrito em nenhum curso."
           renderRow={(row) => (
@@ -117,6 +121,12 @@ export default function PortalCourses() {
               <td>{displayText(row.modalityName)}</td>
               <td>{formatDuration(row.durationMonths)}</td>
               <td>{row.enrollmentDate ? toDisplayDate(row.enrollmentDate) : '—'}</td>
+              <td>
+                <CourseProgressMini
+                  progress={courseProgress.data?.find((item) => item.courseId === row.courseId)}
+                  onOpen={setProgressOpen}
+                />
+              </td>
               <td>
                 <button
                   type="button"
@@ -132,6 +142,8 @@ export default function PortalCourses() {
           )}
         />
       </section>
+
+      <CourseProgressDialog progress={progressOpen} onClose={() => setProgressOpen(null)} />
 
       <section className="portal-card">
         <h2>Inscrições</h2>

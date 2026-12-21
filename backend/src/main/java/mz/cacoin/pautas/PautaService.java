@@ -99,6 +99,10 @@ public class PautaService {
         + " informa-lhe que, a sua pauta não foi gerada devido a " + blockMessage(blockers)
         + ", após feito resolvido a sua pauta estará disponível, para mais detalhes dirija-se"
         + " à direcção.";
+    deliver(student, message);
+  }
+
+  private void deliver(Student student, String message) {
     if (noticeRecorder != null) {
       try {
         noticeRecorder.record(student.getId(), message);
@@ -111,6 +115,40 @@ public class PautaService {
       } catch (RuntimeException ignored) {
       }
     }
+  }
+
+  /** Dívidas (mensalidades, outras cobranças e faltas) que impedem emitir certificados; nulo se não há. */
+  @Transactional
+  public String debtReason(Long studentId) {
+    Student student = findStudent(studentId);
+    List<String> parts = new ArrayList<>();
+    List<String> monthly = fees == null ? List.of() : fees.unpaidMonthly(student.getId());
+    if (!monthly.isEmpty()) {
+      parts.add("Mensalidades: " + String.join(", ", monthly));
+    }
+    List<String> others = fees == null ? List.of() : fees.unpaidCharges(student.getId());
+    if (!others.isEmpty()) {
+      parts.add("Outras dívidas: " + String.join(", ", others));
+    }
+    long absences = attendances == null
+        ? 0 : attendances.countUnjustifiedAbsences(student.getId());
+    if (absences > 0) {
+      parts.add("Faltas não justificadas: " + absences);
+    }
+    return parts.isEmpty() ? null : String.join(", ", parts);
+  }
+
+  /** Avisa o estudante de que o certificado ou a declaração não foi gerado por causa de dívidas. */
+  public void notifyDocumentBlocked(Long studentId, String document, String reason) {
+    Student student = findStudent(studentId);
+    String name = Stream.of(student.getFirstName(), student.getSurname())
+        .filter(value -> value != null && !value.isBlank())
+        .collect(Collectors.joining(" "));
+    String school = institution == null ? "instituição" : institution.get().name();
+    deliver(student, "Caro estudante " + name + ", a " + school
+        + " informa-lhe que, o seu " + document + " não foi gerado devido a " + reason
+        + ", após feito resolvido o mesmo estará disponível, para mais detalhes dirija-se"
+        + " à direcção.");
   }
 
   @Transactional(readOnly = true)

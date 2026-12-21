@@ -30,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class PortalController {
   private final PortalService portal;
+  private final mz.cacoin.progress.CourseProgressService courseProgress;
   private final DocumentIssueService issues;
 
   @GetMapping("/overview")
@@ -87,6 +88,12 @@ public class PortalController {
   public List<PortalDtos.EnrolledCourse> enrollments(
       @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId) {
     return portal.enrolledCourses(studentId);
+  }
+
+  @GetMapping("/course-progress")
+  public List<mz.cacoin.progress.CourseProgressDtos.CourseProgress> courseProgress(
+      @RequestAttribute(AuthFilter.PORTAL_STUDENT) Long studentId) {
+    return courseProgress.forStudent(studentId);
   }
 
   @GetMapping("/achievements")
