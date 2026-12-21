@@ -111,7 +111,9 @@ function fitText(doc, text, size, maxWidth, style) {
 }
 
 /** Quebra uma frase com partes a negrito em linhas e desenha-a (centrada, ou à esquerda de `cx`). */
-function richParagraph(doc, segments, cx, y, maxWidth, size, lineHeight, align = 'center') {
+function richParagraph(
+  doc, segments, cx, y, maxWidth, size, lineHeight, align = 'center', draw = true,
+) {
   const tokens = [];
   segments.forEach(({ text, bold }) => {
     String(text).split(/(\s+)/).filter(Boolean).forEach((part) => {
@@ -143,6 +145,7 @@ function richParagraph(doc, segments, cx, y, maxWidth, size, lineHeight, align =
     lines[lines.length - 1].push({ ...token, width: w });
     width += w;
   });
+  if (!draw) return lines.length;
   lines.forEach((line, index) => {
     while (line.length && line[line.length - 1].space) line.pop();
     const total = line.reduce((sum, token) => sum + token.width, 0);
@@ -417,34 +420,67 @@ function declarationPage(doc, certificate, model, student, institution) {
   color(doc, '#555555');
   centered(doc, `N.º ${certificate.number}`, cx, 218, 12);
 
-  // Texto: o 1.º parágrafo leva o estudante e o curso; os outros são fixos do modelo.
+  // Texto: blocos (parágrafo, título, item, data); o texto longo continua na página seguinte.
+  const compact = Boolean(model.compact);
+  const size = compact ? 10.5 : 12;
+  const step = compact ? 13.5 : 18;
+  const gap = compact ? 6 : 14;
+  const textLimit = 600;
+  let firstPage = true;
+  const newPage = () => {
+    doc.addPage();
+    corner(doc, 0.5, false, PORTRAIT, RED_CORNER);
+    corner(doc, 0.5, true, PORTRAIT, BLUE_CORNER);
+    firstPage = false;
+    return 90;
+  };
   color(doc, TEAL);
-  let y = 252;
-  declarationParagraphs(model, student.name, certificate).forEach((segments) => {
-    const lines = richParagraph(doc, segments, 56, y, 368, 12, 18, 'left');
-    y += lines * 18 + 14;
+  let y = compact ? 244 : 252;
+  declarationParagraphs(model, student.name, certificate).forEach((block) => {
+    const { kind = 'p', segments } = Array.isArray(block) ? { segments: block } : block;
+    const bullet = kind === 'bullet';
+    const x = bullet ? 74 : 56;
+    const width = bullet ? 350 : 368;
+    const before = kind === 'heading' ? 4 : 0;
+    const lines = richParagraph(doc, segments, x, y, width, size, step, 'left', false);
+    if (y + before + (lines - 1) * step > textLimit) y = newPage();
+    y += before;
+    color(doc, TEAL);
+    if (bullet) {
+      doc.setFont(FONT, 'normal');
+      doc.setFontSize(size * PT);
+      doc.text('•', u(62), u(y));
+    }
+    richParagraph(doc, segments, x, y, width, size, step, 'left');
+    y += lines * step + (kind === 'heading' || bullet ? 1 : gap);
   });
 
   // Assinaturas: rótulo por cima da linha, nome só do Director Geral.
+  let base = Math.max(y + 20, firstPage ? 540 : 0);
+  if (base > 545) {
+    base = newPage() + 20;
+  }
   color(doc, '#333333');
-  spaced(doc, 'SECRETARIA', 125, 540, 11, 2);
-  spaced(doc, 'DIRECTOR GERAL', 355, 540, 11, 2);
+  spaced(doc, 'SECRETARIA', 125, base, 11, 2);
+  spaced(doc, 'DIRECTOR GERAL', 355, base, 11, 2);
   doc.setDrawColor(51, 51, 51);
   doc.setLineWidth(0.2);
-  doc.line(u(60), u(566), u(190), u(566));
-  doc.line(u(290), u(566), u(420), u(566));
+  doc.line(u(60), u(base + 26), u(190), u(base + 26));
+  doc.line(u(290), u(base + 26), u(420), u(base + 26));
   color(doc, '#444444');
-  centered(doc, `(${CERTIFICATE_DIRECTOR})`, 355, 582, 12);
+  centered(doc, `(${CERTIFICATE_DIRECTOR})`, 355, base + 42, 12);
 
   seal(doc, (certificate.content.issueDate || '').slice(0, 4) || new Date().getFullYear(),
-    cx, 600, 0.62);
+    cx, base + 60, 0.62);
   drawQr(
     doc,
     `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
-    40, 616, 44,
+    40, base + 76, 44,
   );
-  color(doc, '#555555');
-  centered(doc, `Emitido em ${toDisplayDate(certificate.content.issueDate)}`, cx, 670, 11);
+  if (!compact) {
+    color(doc, '#555555');
+    centered(doc, `Emitido em ${toDisplayDate(certificate.content.issueDate)}`, cx, base + 130, 11);
+  }
 }
 
 /**
@@ -478,7 +514,22 @@ export const certificatePreviewUrl = (certificate, institution) => (
   URL.createObjectURL(buildCertificatePdf(certificate, institution).output('blob'))
 );
 
+const fileSafe = (value) => String(value ?? '')
+  .replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Certificado: {número}-{estudante}-{modelo}. Declaração: {número}-{código do estudante}-
+ * {estudante}-{modelo}.
+ */
+export const certificateFileName = (certificate) => {
+  const model = certificateModelOf(certificate.modelCode);
+  const parts = isDeclaration(model)
+    ? [certificate.number, certificate.studentCode, certificate.studentName, model.name]
+    : [certificate.number, certificate.studentName, model.name];
+  return `${parts.map(fileSafe).filter(Boolean).join('-')}.pdf`;
+};
+
 export function downloadCertificatePdf(certificate, institution) {
   const doc = buildCertificatePdf(certificate, institution);
-  downloadFile(doc.output('blob'), `certificado-${certificate.number}.pdf`, 'application/pdf');
+  downloadFile(doc.output('blob'), certificateFileName(certificate), 'application/pdf');
 }

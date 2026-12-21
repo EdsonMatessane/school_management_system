@@ -5,7 +5,9 @@ import { certificatePreviewUrl, downloadCertificatePdf } from '../../utils/certi
 import { loadCertificateInstitution } from './certificateUtils';
 
 /** Pré-visualiza o certificado (2 páginas) e permite descarregar o PDF. */
-export default function CertificatePreviewDialog({ certificate, onClose }) {
+export default function CertificatePreviewDialog({
+  certificate, onClose, title, hideDownload = false,
+}) {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
   const [institution, setInstitution] = useState(null);
@@ -34,9 +36,9 @@ export default function CertificatePreviewDialog({ certificate, onClose }) {
   }, [certificate]);
 
   return (
-    <Dialog open={Boolean(certificate)} onClose={onClose} fullWidth maxWidth="lg">
-      <DialogTitle>{certificate?.number}</DialogTitle>
-      <DialogContent dividers sx={{ height: '70vh', p: 0 }}>
+    <Dialog open={Boolean(certificate)} onClose={onClose} fullWidth maxWidth="xl">
+      <DialogTitle>{title ?? certificate?.number}</DialogTitle>
+      <DialogContent dividers sx={{ height: '82vh', p: 0 }}>
         {url ? (
           <iframe title="Certificado" src={url} style={{ width: '100%', height: '100%', border: 0 }} />
         ) : (
@@ -47,14 +49,16 @@ export default function CertificatePreviewDialog({ certificate, onClose }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Fechar</Button>
-        <Button
-          variant="contained"
-          startIcon={<Download size={17} />}
-          disabled={!institution}
-          onClick={() => downloadCertificatePdf(certificate, institution)}
-        >
-          Descarregar PDF
-        </Button>
+        {!hideDownload && (
+          <Button
+            variant="contained"
+            startIcon={<Download size={17} />}
+            disabled={!institution}
+            onClick={() => downloadCertificatePdf(certificate, institution)}
+          >
+            Descarregar PDF
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

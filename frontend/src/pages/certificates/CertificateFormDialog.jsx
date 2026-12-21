@@ -22,8 +22,10 @@ import {
   initialCertificateContent,
   isDeclaration,
   periodText,
+  todayIso,
 } from '../../utils/certificateModels';
 import CourseSelector from '../../components/CourseSelector';
+import CertificatePreviewDialog from './CertificatePreviewDialog';
 import {
   createCertificate,
   getCertificateCandidates,
@@ -44,6 +46,7 @@ const emptyContent = () => initialCertificateContent();
 export default function CertificateFormDialog({ open, certificate, onClose, onSaved }) {
   const editing = Boolean(certificate);
   const [tab, setTab] = useState(0);
+  const [previewing, setPreviewing] = useState(false);
   const [courses, setCourses] = useState([]);
   const [course, setCourse] = useState(null);
   const [model, setModel] = useState(null);
@@ -102,7 +105,25 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     setModel(next);
     setCandidate(null);
     setContent(emptyContent());
+    if (next) setPreviewing(true);
   };
+
+  // Exemplo com o curso escolhido, só para pré-visualizar o desenho do modelo.
+  const sample = useMemo(() => (model && course ? {
+    modelCode: model.code,
+    number: isDeclaration(model) ? `CACOIN-${todayIso().slice(0, 4)}-DEC0001` : `CACOIN${todayIso().slice(0, 4)}010001`,
+    studentCode: 'CACOIN202601',
+    studentName: 'Nome do Estudante',
+    finalAverage: 15,
+    content: {
+      courseName: course.name ?? '',
+      levelName: course.levelName ?? '',
+      period: 'Janeiro a Junho de 2026',
+      durationMonths: 6,
+      issueDate: todayIso(),
+      statements: [],
+    },
+  } : null), [model, course]);
 
   const pick = (next) => {
     setCandidate(next);
@@ -259,6 +280,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                   <CourseSelector courses={courses} onChange={changeCourse} />
                 </Stack>
                 {tab === 1 && (
+                  <>
                   <Autocomplete
                     options={certificateModels}
                     value={model}
@@ -267,6 +289,16 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                     isOptionEqualToValue={(option, value) => option.code === value.code}
                     renderInput={(params) => <TextField {...params} label="Modelo" size="small" />}
                   />
+                  {model && (
+                    <Button
+                      size="small"
+                      sx={{ alignSelf: 'flex-start' }}
+                      onClick={() => setPreviewing(true)}
+                    >
+                      Pré-visualizar
+                    </Button>
+                  )}
+                  </>
                 )}
                 {tab === 2 && (
                   <>
@@ -303,6 +335,12 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
           )}
         </DialogActions>
       </form>
+      <CertificatePreviewDialog
+        certificate={previewing ? sample : null}
+        title={model?.name}
+        hideDownload
+        onClose={() => setPreviewing(false)}
+      />
     </Dialog>
   );
 }

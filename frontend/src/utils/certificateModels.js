@@ -74,7 +74,80 @@ export const certificateModels = [
       ],
     ],
   },
+  {
+    // Declaração de nível do curso de Informática: texto longo, pode ocupar duas páginas.
+    code: 'INFORMATICS_LEVEL_DECLARATION',
+    kind: 'declaration',
+    compact: true,
+    name: 'Declaração de Nível de Curso de Informática',
+    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+    subtitle: 'Informática',
+    paragraphsOf: ({ studentName, courseName, levelName, issueDate }) => [
+      [
+        { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director Geral da ${CERTIFICATE_INSTITUTION}, `
+          + 'declaro para os devidos fins que ' },
+        { text: studentName, bold: true },
+        { text: `, concluiu o curso de ${courseName} nível ${levelName} nesta instituição, `
+          + 'obtendo as seguintes habilidades:' },
+      ],
+      ...informaticsSections.flatMap(({ title, items }) => [
+        { kind: 'heading', segments: [{ text: title, bold: true }] },
+        ...items.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
+      ]),
+      [{ text: 'Certifico que as informações acima são verdadeiras e correspondem ao desempenho '
+        + 'do(a) formando(a) durante o curso.' }],
+      { kind: 'date', segments: [{ text: longDate(issueDate) }] },
+    ],
+  },
 ];
+
+const informaticsSections = [
+  {
+    title: 'Teoria',
+    items: [
+      'Dar conceitos de informática, computador, tecnologias de informação e comunicação;',
+      'Explicar a classificação, processamento e funcionamento dos computadores;',
+      'Explicar a funcionalidade de periféricos de entrada, saída, armazenamento e do computador.',
+    ],
+  },
+  {
+    title: 'Prática',
+    items: [
+      'Windows 7, 8, 10, 11 na ótica do utilizador.',
+      'Personalizar o computador (temas, criação e gestão de usuários, ícones).',
+    ],
+  },
+  {
+    title: 'Pacote Microsoft Word',
+    items: [
+      'Criar e organizar ficheiro;',
+      'Formatar texto incluindo inserção de tabelas;',
+      'Formatar documentos administrativos e documentos diversos.',
+    ],
+  },
+  {
+    title: 'Pacote Microsoft Excel',
+    items: [
+      'Criação de planilhas financeiras (fluxo-caixa, planilhas de controle de entrada e saída-stock);',
+      'Criação e formatação de pautas escolares (trimestrais e anuais);',
+      'Estudo e análise gráfica.',
+    ],
+  },
+  {
+    title: 'Microsoft PowerPoint',
+    items: [
+      'Criação e formatação de apresentações personalizadas (para seminários, conferências);',
+      'Gestão de apresentação e coordenadas de slides.',
+    ],
+  },
+];
+
+/** «Maputo, aos 20 de Dezembro de 2026». */
+const longDate = (iso) => {
+  const [year, month, day] = String(iso ?? '').split('-').map(Number);
+  if (!year || !month || !day) return 'Maputo';
+  return `Maputo, aos ${day} de ${months[month - 1]} de ${year}`;
+};
 
 export const isDeclaration = (model) => model?.kind === 'declaration';
 
@@ -87,6 +160,8 @@ export const declarationParagraphs = (model, studentName, certificate) => (
     ? model.paragraphsOf({
       studentName,
       levelName: certificate?.content?.levelName ?? '',
+      courseName: certificate?.content?.courseName ?? '',
+      issueDate: certificate?.content?.issueDate,
       average: certificate?.finalAverage,
     })
     : mandarinParagraphs(model, studentName)
