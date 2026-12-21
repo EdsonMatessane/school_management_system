@@ -1,6 +1,52 @@
 import { systemDate } from './systemDate';
 
+// Base comum das declarações de Informática (texto longo, pode ocupar duas páginas).
+const informaticsBase = {
+  kind: 'declaration',
+  compact: true,
+  title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+  subtitle: 'Informática',
+};
+
 /** Modelos de certificado. Cada novo modelo entra aqui (e no catálogo do backend). */
+// Curso fixo (em vez do curso e nível da pauta) nos modelos «Nível Básico ao Avançado».
+const BASIC_ADVANCED = [{ text: 'Informática, do nível Básico ao Avançado', bold: true }];
+
+function informaticsParagraphs1({ studentName, courseName, levelName, issueDate }, course) {
+  return [
+    [
+      { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director Geral da ${CERTIFICATE_INSTITUTION}, `
+        + 'declaro para os devidos fins que ' },
+      { text: studentName, bold: true },
+      { text: ', concluiu o curso de ' },
+      ...(course ?? [{ text: `${courseName} nível ${levelName}` }]),
+      { text: ' nesta instituição, obtendo as seguintes habilidades:' },
+    ],
+    ...informaticsSections.flatMap(({ title, items }) => [
+      { kind: 'heading', segments: [{ text: title, bold: true }] },
+      ...items.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
+    ]),
+    closingBlock,
+    dateBlock(issueDate),
+  ];
+}
+
+function informaticsParagraphs2({ studentName, courseName, issueDate }, course) {
+  return [
+    [
+      { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da ${CERTIFICATE_INSTITUTION}, `
+        + 'declaro para os devidos fins que ' },
+      { text: studentName, bold: true },
+      { text: ', concluiu o curso de ' },
+      ...(course ?? [{ text: courseName }]),
+      { text: ' nesta instituição, obtendo as seguintes habilidades:' },
+    ],
+    ...excelSkills.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
+    closingBlock,
+    dateBlock(issueDate),
+  ];
+}
+
 export const certificateModels = [
   {
     code: 'INFORMATICS_BASIC_ADVANCED',
@@ -77,47 +123,28 @@ export const certificateModels = [
   {
     // Declaração de nível do curso de Informática: texto longo, pode ocupar duas páginas.
     code: 'INFORMATICS_LEVEL_DECLARATION',
-    kind: 'declaration',
-    compact: true,
+    ...informaticsBase,
     name: 'Declaração de Nível de Curso de Informática - modelo 1',
-    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
-    subtitle: 'Informática',
-    paragraphsOf: ({ studentName, courseName, levelName, issueDate }) => [
-      [
-        { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director Geral da ${CERTIFICATE_INSTITUTION}, `
-          + 'declaro para os devidos fins que ' },
-        { text: studentName, bold: true },
-        { text: `, concluiu o curso de ${courseName} nível ${levelName} nesta instituição, `
-          + 'obtendo as seguintes habilidades:' },
-      ],
-      ...informaticsSections.flatMap(({ title, items }) => [
-        { kind: 'heading', segments: [{ text: title, bold: true }] },
-        ...items.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
-      ]),
-      closingBlock,
-      dateBlock(issueDate),
-    ],
+    paragraphsOf: informaticsParagraphs1,
   },
   {
     // Declaração de Informática (Excel): sem nível, só a lista de habilidades.
     code: 'INFORMATICS_LEVEL_DECLARATION_2',
-    kind: 'declaration',
-    compact: true,
+    ...informaticsBase,
     name: 'Declaração de Nível de Curso de Informática - modelo 2',
-    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
-    subtitle: 'Informática',
-    paragraphsOf: ({ studentName, courseName, issueDate }) => [
-      [
-        { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da ${CERTIFICATE_INSTITUTION}, `
-          + 'declaro para os devidos fins que ' },
-        { text: studentName, bold: true },
-        { text: `, concluiu o curso de ${courseName} nesta instituição, `
-          + 'obtendo as seguintes habilidades:' },
-      ],
-      ...excelSkills.map((text) => ({ kind: 'bullet', segments: [{ text }] })),
-      closingBlock,
-      dateBlock(issueDate),
-    ],
+    paragraphsOf: informaticsParagraphs2,
+  },
+  {
+    ...informaticsBase,
+    code: 'INFORMATICS_BASIC_ADVANCED_DECLARATION_1',
+    name: 'Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 1',
+    paragraphsOf: (context) => informaticsParagraphs1(context, BASIC_ADVANCED),
+  },
+  {
+    ...informaticsBase,
+    code: 'INFORMATICS_BASIC_ADVANCED_DECLARATION_2',
+    name: 'Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 2',
+    paragraphsOf: (context) => informaticsParagraphs2(context, BASIC_ADVANCED),
   },
 ];
 
@@ -125,7 +152,7 @@ const excelSkills = [
   'Criar planilhas profissionais;',
   'Fazer análises gráficas;',
   'Automatizar a busca por informações em grandes conjuntos de dados com PROCV, PROCH, PROCX e ÍNDICE CORRESP;',
-  'Contar grandes conjuntos de dados com CONTAR.VAZIO, CONT.VALORES, CONT.NÚMEROS, CONT.VALORES, CONT.SE e CONT.SES;',
+  'Contar grandes conjuntos de dados com CONTAR.VAZIO, CONT.VALORES, CONT.NÚMEROS, CONT.SE e CONT.SES;',
   'Fazer somatórios rápidos com SOMA para totais gerais;',
   'Economizar tempo ao automatizar somatórios, especialmente em grandes conjuntos de dados com SOMA.SE e SOMA.SES;',
   'Fazer relatórios de Tabelas Dinâmicas;',

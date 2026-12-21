@@ -61,10 +61,18 @@ public class CertificateService {
   /** Declaração de Informática (Excel), sem nível. */
   public static final String INFORMATICS_LEVEL_DECLARATION_2 = "INFORMATICS_LEVEL_DECLARATION_2";
 
+  /** Iguais aos dois modelos de Informática, com o curso fixo «Informática, do nível Básico ao Avançado». */
+  public static final String INFORMATICS_BASIC_ADVANCED_DECLARATION_1 =
+      "INFORMATICS_BASIC_ADVANCED_DECLARATION_1";
+
+  public static final String INFORMATICS_BASIC_ADVANCED_DECLARATION_2 =
+      "INFORMATICS_BASIC_ADVANCED_DECLARATION_2";
+
   /** Modelos que são declarações (têm a sua própria numeração anual). */
   private static final Set<String> DECLARATIONS = Set.of(
       MANDARIN_LEVEL_1_DECLARATION, ENGLISH_LEVEL_DECLARATION, INFORMATICS_LEVEL_DECLARATION,
-      INFORMATICS_LEVEL_DECLARATION_2);
+      INFORMATICS_LEVEL_DECLARATION_2, INFORMATICS_BASIC_ADVANCED_DECLARATION_1,
+      INFORMATICS_BASIC_ADVANCED_DECLARATION_2);
 
   private static final List<Model> MODELS = List.of(
       new Model(INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"),
@@ -74,7 +82,11 @@ public class CertificateService {
       new Model(INFORMATICS_LEVEL_DECLARATION,
           "Declaração de Nível de Curso de Informática - modelo 1"),
       new Model(INFORMATICS_LEVEL_DECLARATION_2,
-          "Declaração de Nível de Curso de Informática - modelo 2"));
+          "Declaração de Nível de Curso de Informática - modelo 2"),
+      new Model(INFORMATICS_BASIC_ADVANCED_DECLARATION_1,
+          "Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 1"),
+      new Model(INFORMATICS_BASIC_ADVANCED_DECLARATION_2,
+          "Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 2"));
 
   private static final ZoneId MAPUTO = ZoneId.of("Africa/Maputo");
 
@@ -158,7 +170,8 @@ public class CertificateService {
     if (!fitsCourse(model, pauta.courseName())) {
       throw bad(switch (model) {
         case ENGLISH_LEVEL_DECLARATION -> "Esta declaração só se aplica a estudantes do curso de Inglês";
-        case INFORMATICS_LEVEL_DECLARATION, INFORMATICS_LEVEL_DECLARATION_2 ->
+        case INFORMATICS_LEVEL_DECLARATION, INFORMATICS_LEVEL_DECLARATION_2,
+            INFORMATICS_BASIC_ADVANCED_DECLARATION_1, INFORMATICS_BASIC_ADVANCED_DECLARATION_2 ->
             "Esta declaração só se aplica a estudantes do curso de Informática";
         default -> "Esta declaração só se aplica a estudantes do curso de Língua Mandarim";
       });
@@ -387,8 +400,12 @@ public class CertificateService {
   private static boolean fitsCourse(String model, String courseName) {
     if (MANDARIN_LEVEL_1_DECLARATION.equals(model)) return isMandarin(courseName);
     if (ENGLISH_LEVEL_DECLARATION.equals(model)) return isEnglish(courseName);
-    if (INFORMATICS_LEVEL_DECLARATION.equals(model)) return plain(courseName).contains("informatic");
-    if (INFORMATICS_LEVEL_DECLARATION_2.equals(model)) {
+    if (INFORMATICS_LEVEL_DECLARATION.equals(model)
+        || INFORMATICS_BASIC_ADVANCED_DECLARATION_1.equals(model)) {
+      return plain(courseName).contains("informatic");
+    }
+    if (INFORMATICS_LEVEL_DECLARATION_2.equals(model)
+        || INFORMATICS_BASIC_ADVANCED_DECLARATION_2.equals(model)) {
       String course = plain(courseName);
       return course.contains("informatic") || course.contains("excel");
     }
