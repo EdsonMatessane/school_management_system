@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { downloadFile } from './dataExport';
 import { toDisplayDate } from './date';
 import { qrMatrix } from './qrcode';
+import { buildDiplomaPdf } from './diplomaPdf';
 import {
   CERTIFICATE_DIRECTOR,
   CERTIFICATE_INSTITUTION,
@@ -9,6 +10,8 @@ import {
   certificateSentence,
   declarationParagraphs,
   isDeclaration,
+  isDiploma,
+  longDate,
 } from './certificateModels';
 
 // O modelo foi desenhado em 680 x 480; o PDF é A4 horizontal (297 x 210 mm). As declarações usam
@@ -493,6 +496,14 @@ function declarationPage(doc, certificate, model, student, institution) {
 export function buildCertificatePdf(certificate, institution = {}) {
   const model = certificateModelOf(certificate.modelCode);
   const student = { name: certificate.studentName, code: certificate.studentCode };
+  if (isDiploma(model)) {
+    return buildDiplomaPdf(certificate, institution, {
+      qr: (doc, text, x, y, side) => drawQr(doc, text, x / K, y / K, side / K),
+      issuedOn: longDate(certificate.content.issueDate),
+      director: CERTIFICATE_DIRECTOR,
+      verifyUrl: `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
+    });
+  }
   if (isDeclaration(model)) {
     const declaration = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     declaration.setProperties({ title: `${model.name} ${certificate.number}` });
@@ -520,11 +531,17 @@ const fileSafe = (value) => String(value ?? '')
   .replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /**
- * Certificado: {número}-{estudante}-{modelo}. Declaração: {número}-{código do estudante}-
+ * Diploma: {número}-{número do estudante}-{estudante}. Certificado: {número}-{estudante}-{modelo}. Declaração: {número}-{código do estudante}-
  * {estudante}-{modelo}.
  */
 export const certificateFileName = (certificate) => {
   const model = certificateModelOf(certificate.modelCode);
+  if (isDiploma(model)) {
+    // {número do diploma}-{número do estudante}-{nome}, p. ex. DH000001-202601-Edson Matessane.pdf
+    const studentNumber = String(certificate.studentCode ?? '').replace(/^CACOIN/i, '');
+    return `${[certificate.number, studentNumber, certificate.studentName]
+      .map(fileSafe).filter(Boolean).join('-')}.pdf`;
+  }
   const parts = isDeclaration(model)
     ? [certificate.number, certificate.studentCode, certificate.studentName, model.name]
     : [certificate.number, certificate.studentName, model.name];

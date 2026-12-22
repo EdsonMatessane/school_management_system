@@ -49,6 +49,12 @@ function informaticsParagraphs2({ studentName, courseName, issueDate }, course) 
 
 export const certificateModels = [
   {
+    // Qualquer curso e nível, sem pauta nem restrições; numeração DH000001.
+    code: 'HONOR_DIPLOMA',
+    kind: 'diploma',
+    name: 'Diploma de Honra',
+  },
+  {
     code: 'INFORMATICS_BASIC_ADVANCED',
     name: 'Certificado de Informática de Nível Básico ao Avançado',
     title: 'CERTIFICADO',
@@ -216,13 +222,15 @@ const informaticsSections = [
 ];
 
 /** «Maputo, aos 20 de Dezembro de 2026». */
-const longDate = (iso) => {
+export const longDate = (iso) => {
   const [year, month, day] = String(iso ?? '').split('-').map(Number);
   if (!year || !month || !day) return 'Maputo';
   return `Maputo, aos ${day} de ${months[month - 1]} de ${year}`;
 };
 
 export const isDeclaration = (model) => model?.kind === 'declaration';
+
+export const isDiploma = (model) => model?.kind === 'diploma';
 
 /** Nome completo do director, na abertura do texto das declarações. */
 export const DECLARATION_DIRECTOR_FULL = 'Etelvino Juvêncio Dgedge';
@@ -252,7 +260,7 @@ const mandarinParagraphs = (model, studentName) => [
 ];
 
 export const certificateModelOf = (code) => (
-  certificateModels.find((model) => model.code === code) ?? certificateModels[0]
+  certificateModels.find((model) => model.code === code) ?? certificateModels[1]
 );
 
 export const certificateStatusLabels = {

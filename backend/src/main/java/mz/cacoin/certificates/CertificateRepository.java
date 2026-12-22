@@ -24,6 +24,9 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
   long countByModelCodeInAndCreatedAtGreaterThanEqualAndIdLessThanEqual(
       Collection<String> modelCodes, Instant start, Long id);
 
+  /** Posição do diploma entre todos os diplomas (ele incluído). */
+  long countByModelCodeAndIdLessThanEqual(String modelCode, Long id);
+
   Optional<Certificate> findFirstByCertificateNumberIgnoreCase(String certificateNumber);
 
   Optional<Certificate> findFirstByStudentIdOrderByIdDesc(Long studentId);

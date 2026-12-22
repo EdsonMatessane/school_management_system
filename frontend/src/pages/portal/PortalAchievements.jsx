@@ -62,7 +62,8 @@ export default function PortalAchievements({ seen, onSeen }) {
         <>
           <div className="portal-achievements-grid">
             {items.map((item, index) => {
-              const kind = item.declaration ? 'Declaração' : 'Certificado';
+              const kind = item.declaration ? 'Declaração'
+                : item.modelName?.startsWith('Diploma') ? 'Diploma' : 'Certificado';
               const Icon = item.declaration ? ScrollText : Award;
               return (
                 <article

@@ -39,11 +39,12 @@ public class Certificate {
   @Column(name = "student_id", nullable = false)
   private Long studentId;
 
-  @Column(name = "pauta_entry_id", nullable = false)
+  /** Vazio no Diploma de Honra, que não depende de pauta. */
+  @Column(name = "pauta_entry_id")
   private Long pautaEntryId;
 
   /** Média final lida da pauta no momento da emissão. */
-  @Column(name = "final_average", nullable = false)
+  @Column(name = "final_average")
   private Integer finalAverage;
 
   /** Informação editável em JSON (curso, período, formador, director, data e dizeres). */

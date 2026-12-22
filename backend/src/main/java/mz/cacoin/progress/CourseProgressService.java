@@ -108,7 +108,8 @@ public class CourseProgressService {
   private Map<Long, Certificate> certifiedCourses(Long studentId) {
     List<Certificate> items = certificates.findAllByStudentIdOrderByIdDesc(studentId);
     Map<Long, PautaEntry> entries = new LinkedHashMap<>();
-    pautaEntries.findAllById(items.stream().map(Certificate::getPautaEntryId).toList())
+    pautaEntries.findAllById(items.stream().map(Certificate::getPautaEntryId)
+            .filter(java.util.Objects::nonNull).toList())
         .forEach(entry -> entries.put(entry.getId(), entry));
     Map<Long, Certificate> result = new LinkedHashMap<>();
     for (Certificate item : items) {

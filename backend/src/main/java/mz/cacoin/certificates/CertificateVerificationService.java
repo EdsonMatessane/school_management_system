@@ -53,8 +53,9 @@ public class CertificateVerificationService {
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND, "O estudante não foi encontrado"));
     CertificateContent content = readCourse(certificate);
-    return build("CERTIFICATE", certificate.getCertificateNumber(), student, content.courseName(),
-        certificate.getFinalAverage());
+    boolean diploma = CertificateService.HONOR_DIPLOMA.equals(certificate.getModelCode());
+    return build(diploma ? "DIPLOMA" : "CERTIFICATE", certificate.getCertificateNumber(), student,
+        content.courseName(), certificate.getFinalAverage());
   }
 
   @Transactional(readOnly = true)
@@ -62,8 +63,10 @@ public class CertificateVerificationService {
     Student student = students.findById(lookup.studentId(code))
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND, "O estudante não foi encontrado"));
-    Integer average = certificates.findFirstByStudentIdOrderByIdDesc(student.getId())
-        .map(Certificate::getFinalAverage).orElse(null);
+    // O diploma não tem média: usa-se o documento mais recente que a tenha.
+    Integer average = certificates.findAllByStudentIdOrderByIdDesc(student.getId()).stream()
+        .map(Certificate::getFinalAverage).filter(java.util.Objects::nonNull)
+        .findFirst().orElse(null);
     return build("DECLARATION", null, student, null, average);
   }
 

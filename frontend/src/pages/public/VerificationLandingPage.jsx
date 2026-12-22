@@ -94,6 +94,9 @@ export default function VerificationLandingPage({ type, code }) {
         {!error && !data && <p className="verify-loading">A validar…</p>}
         {data && (
           <>
+            {data.kind === 'DIPLOMA' && (
+              <p className="verify-title">Diploma de Honra N.º {data.certificateNumber}</p>
+            )}
             <p className="verify-name">{data.studentName}</p>
             <section>
               <h2>INFORMAÇÃO DO ESTUDANTE</h2>
@@ -107,7 +110,9 @@ export default function VerificationLandingPage({ type, code }) {
                 <div><dt>Duração:</dt><dd>{orDash(durationText(data.durationMonths))}</dd></div>
                 <div><dt>Ano/Mês de ingresso:</dt><dd>{orDash(yearMonth(data.startDate))}</dd></div>
                 <div><dt>Ano/Mês de término:</dt><dd>{orDash(yearMonth(data.endDate))}</dd></div>
-                <div><dt>Classificação:</dt><dd>{orDash(classification)}</dd></div>
+                {data.kind !== 'DIPLOMA' && (
+                  <div><dt>Classificação:</dt><dd>{orDash(classification)}</dd></div>
+                )}
               </dl>
             </section>
             <p className="verify-text">

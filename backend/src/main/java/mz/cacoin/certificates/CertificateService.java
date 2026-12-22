@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +34,7 @@ import mz.cacoin.tasks.TaskService;
 import mz.cacoin.users.UserAccount;
 import mz.cacoin.users.UserAccountRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -70,13 +72,22 @@ public class CertificateService {
   public static final String INFORMATICS_BASIC_ADVANCED_DECLARATION_2 =
       "INFORMATICS_BASIC_ADVANCED_DECLARATION_2";
 
+  /** Diploma de Honra: qualquer curso e nível, sem pauta nem restrições; numeração DH000001. */
+  public static final String HONOR_DIPLOMA = "HONOR_DIPLOMA";
+
   /** Modelos que são declarações (têm a sua própria numeração anual). */
   private static final Set<String> DECLARATIONS = Set.of(
       MANDARIN_LEVEL_1_DECLARATION, ENGLISH_LEVEL_DECLARATION, INFORMATICS_LEVEL_DECLARATION,
       INFORMATICS_LEVEL_DECLARATION_2, INFORMATICS_BASIC_ADVANCED_DECLARATION_1,
       INFORMATICS_BASIC_ADVANCED_DECLARATION_2);
 
+  /** Modelos que não contam para a numeração dos certificados. */
+  private static final Set<String> OWN_NUMBERING = Stream
+      .concat(DECLARATIONS.stream(), Stream.of(HONOR_DIPLOMA))
+      .collect(Collectors.toUnmodifiableSet());
+
   private static final List<Model> MODELS = List.of(
+      new Model(HONOR_DIPLOMA, "Diploma de Honra"),
       new Model(INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"),
       new Model(TEACHING_METHODOLOGIES, "Certificado de Metodologias de Ensino"),
       new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Mandarim Nível-I"),
@@ -107,6 +118,7 @@ public class CertificateService {
   private final StaffRepository staff;
   private final UserAccountRepository accounts;
   private final ObjectMapper mapper;
+  private final JdbcTemplate jdbc;
 
   public List<Model> models() {
     return MODELS;
@@ -119,6 +131,7 @@ public class CertificateService {
   public List<Candidate> candidates(String modelCode) {
     requireAdmin();
     String model = requireModel(modelCode);
+    if (HONOR_DIPLOMA.equals(model)) return diplomaCandidates();
     List<Candidate> result = new ArrayList<>();
     List<PautaResponse> approved = pautas.list(null, null, "APPROVED");
     Set<Long> certifiedPautas = certifiedPautaIds();
@@ -149,6 +162,9 @@ public class CertificateService {
   @Transactional
   public Response create(CreateRequest request) {
     requireAdmin();
+    if (request != null && HONOR_DIPLOMA.equals(request.modelCode())) {
+      return createDiploma(request);
+    }
     if (request == null || request.pautaId() == null) {
       throw bad("Seleccione o estudante (pauta) do certificado");
     }
@@ -193,6 +209,59 @@ public class CertificateService {
     certificate.setStudentId(pauta.studentId());
     certificate.setPautaEntryId(pauta.id());
     certificate.setFinalAverage(average);
+    certificate.setContent(write(content));
+    certificate.setCreatedByAccountId(currentAccountId());
+    certificate = certificates.save(certificate);
+    certificate.setCertificateNumber(numberOf(student, certificate));
+    return responses(List.of(certificates.save(certificate))).get(0);
+  }
+
+  /** Todos os estudantes inscritos (um por estudante e curso): o diploma não tem restrições. */
+  private List<Candidate> diplomaCandidates() {
+    Map<String, StudentEnrollment> byStudentCourse = new LinkedHashMap<>();
+    for (StudentEnrollment item : enrollments.findAllByOrderByCreatedAtDescIdDesc()) {
+      if (item.getCourse() == null) continue;
+      byStudentCourse.putIfAbsent(
+          item.getStudent().getId() + ":" + item.getCourse().getId(), item);
+    }
+    Map<Long, Student> studentMap = students.findAllById(byStudentCourse.values().stream()
+            .map(item -> item.getStudent().getId()).collect(Collectors.toSet())).stream()
+        .collect(Collectors.toMap(Student::getId, student -> student));
+    return byStudentCourse.values().stream().map(item -> {
+      Student student = studentMap.get(item.getStudent().getId());
+      LocalDate[] period = periodOf(item.getEnrollmentDate() == null ? null : item);
+      int year = item.getEnrollmentDate() == null
+          ? SystemDate.today().getYear() : item.getEnrollmentDate().getYear();
+      return new Candidate(
+          null, student.getId(), StudentCodes.of(student), studentName(student),
+          item.getCourse().getId(), item.getCourseName(), item.getCategoryName(),
+          item.getLevelName(), item.getModalityName(), year, null, period[0], period[1],
+          durationOf(item));
+    }).toList();
+  }
+
+  /** Gera um Diploma de Honra: sem pauta, média, dívidas ou limite por estudante. */
+  private Response createDiploma(CreateRequest request) {
+    if (request.studentId() == null || request.courseId() == null) {
+      throw bad("Seleccione o curso e o estudante do diploma");
+    }
+    Student student = students.findById(request.studentId())
+        .orElseThrow(() -> bad("O estudante não foi encontrado"));
+    StudentEnrollment enrollment = enrollments
+        .findAllByStudentIdOrderByCreatedAtDescIdDesc(student.getId()).stream()
+        .filter(item -> item.getCourse() != null
+            && request.courseId().equals(item.getCourse().getId()))
+        .findFirst()
+        .orElseThrow(() -> bad("O estudante não está inscrito neste curso"));
+    LocalDate[] range = periodOf(enrollment.getEnrollmentDate() == null ? null : enrollment);
+    CertificateContent content = forModel(HONOR_DIPLOMA, merged(new CertificateContent(
+        enrollment.getCourseName(), periodText(range[0], range[1]), durationOf(enrollment), "",
+        DIRECTOR_NAME, "", List.of(), enrollment.getLevelName()), request.content()));
+    // Um de cada vez, para a numeração DH não se repetir (liberta no fim da transacção).
+    jdbc.queryForList("SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext('diploma_number'))) l");
+    Certificate certificate = new Certificate();
+    certificate.setModelCode(HONOR_DIPLOMA);
+    certificate.setStudentId(student.getId());
     certificate.setContent(write(content));
     certificate.setCreatedByAccountId(currentAccountId());
     certificate = certificates.save(certificate);
@@ -322,8 +391,8 @@ public class CertificateService {
       for (Certificate item : received) {
         notices.add(new TaskService.Notice(
             "certificate-received:" + item.getId() + ":" + item.getReceivedAt().getEpochSecond(),
-            "CERTIFICATE", "Certificado recebido",
-            hrNames.getOrDefault(item.getSharedToId(), "O RH") + " recebeu o certificado de "
+            "CERTIFICATE", titleWord(item) + " recebido",
+            hrNames.getOrDefault(item.getSharedToId(), "O RH") + " recebeu o " + documentWord(item) + " de "
                 + names.getOrDefault(item.getStudentId(), "estudante")
                 + " (" + item.getCertificateNumber() + ")",
             "paid", item.getReceivedAt().atZone(MAPUTO).toLocalDate()));
@@ -339,8 +408,8 @@ public class CertificateService {
       for (Certificate item : pending) {
         notices.add(new TaskService.Notice(
             "certificate-shared:" + item.getId() + ":" + item.getSharedAt().getEpochSecond(),
-            "CERTIFICATE", "Certificado compartilhado",
-            "Recebeu o certificado de " + names.getOrDefault(item.getStudentId(), "estudante")
+            "CERTIFICATE", titleWord(item) + " compartilhado",
+            "Recebeu o " + documentWord(item) + " de " + names.getOrDefault(item.getStudentId(), "estudante")
                 + " (" + item.getCertificateNumber() + ")",
             "pending", item.getSharedAt().atZone(MAPUTO).toLocalDate()));
       }
@@ -349,6 +418,14 @@ public class CertificateService {
   }
 
   // ------------------------------------------------------------------ auxiliares
+
+  private static String documentWord(Certificate item) {
+    return HONOR_DIPLOMA.equals(item.getModelCode()) ? "diploma" : "certificado";
+  }
+
+  private static String titleWord(Certificate item) {
+    return HONOR_DIPLOMA.equals(item.getModelCode()) ? "Diploma" : "Certificado";
+  }
 
   private Integer averageOf(PautaResponse pauta) {
     if (pauta.finalAverage() != null) return pauta.finalAverage();
@@ -429,9 +506,9 @@ public class CertificateService {
         issueDate, statements, base.levelName()).normalized();
   }
 
-  /** As declarações não têm página 2: não levam dizeres adicionais. */
+  /** As declarações e o diploma não têm página 2: não levam dizeres adicionais. */
   private CertificateContent forModel(String model, CertificateContent content) {
-    if (!DECLARATIONS.contains(model)) return content;
+    if (!OWN_NUMBERING.contains(model)) return content;
     return new CertificateContent(
         content.courseName(), content.period(), content.durationMonths(), content.trainerName(),
         content.directorName(), content.issueDate(), List.of(), content.levelName());
@@ -441,6 +518,7 @@ public class CertificateService {
   private Set<Long> certifiedPautaIds() {
     return certificates.findAll().stream()
         .map(Certificate::getPautaEntryId)
+        .filter(java.util.Objects::nonNull)
         .collect(Collectors.toSet());
   }
 
@@ -492,9 +570,14 @@ public class CertificateService {
   /**
    * Número do documento. Certificado: código do estudante + sequência (4 dígitos) dos
    * certificados do ano, p. ex. CACOIN2026010001. Declaração: CACOIN-{ano}-DEC{sequência das
-   * declarações do ano, 4 dígitos}, p. ex. CACOIN-2026-DEC0001.
+   * declarações do ano, 4 dígitos}, p. ex. CACOIN-2026-DEC0001. Diploma de Honra: DH seguido da
+   * sequência de todos os diplomas (6 dígitos), p. ex. DH000001.
    */
   private String numberOf(Student student, Certificate certificate) {
+    if (HONOR_DIPLOMA.equals(certificate.getModelCode())) {
+      return String.format(Locale.ROOT, "DH%06d",
+          certificates.countByModelCodeAndIdLessThanEqual(HONOR_DIPLOMA, certificate.getId()));
+    }
     int year = certificate.getCreatedAt().atZone(MAPUTO).getYear();
     Instant yearStart = LocalDate.of(year, 1, 1).atStartOfDay(MAPUTO).toInstant();
     if (DECLARATIONS.contains(certificate.getModelCode())) {
@@ -503,7 +586,7 @@ public class CertificateService {
       return String.format(Locale.ROOT, "CACOIN-%d-DEC%04d", year, sequence);
     }
     long sequence = certificates.countByModelCodeNotInAndCreatedAtGreaterThanEqualAndIdLessThanEqual(
-        DECLARATIONS, yearStart, certificate.getId());
+        OWN_NUMBERING, yearStart, certificate.getId());
     return StudentCodes.of(student) + String.format(Locale.ROOT, "%04d", sequence);
   }
 

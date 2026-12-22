@@ -20,12 +20,14 @@ public final class CertificateDtos {
       String levelName,
       String modalityName,
       int academicYear,
-      int finalAverage,
+      Integer finalAverage,
       LocalDate periodStart,
       LocalDate periodEnd,
       Integer durationMonths) {}
 
-  public record CreateRequest(Long pautaId, String modelCode, CertificateContent content) {}
+  /** Certificados e declarações usam a pauta; o Diploma de Honra usa o estudante e o curso. */
+  public record CreateRequest(
+      Long pautaId, String modelCode, CertificateContent content, Long studentId, Long courseId) {}
 
   public record UpdateRequest(CertificateContent content) {}
 
@@ -39,7 +41,7 @@ public final class CertificateDtos {
       Long studentId,
       String studentCode,
       String studentName,
-      int finalAverage,
+      Integer finalAverage,
       CertificateContent content,
       String status,
       Instant createdAt,

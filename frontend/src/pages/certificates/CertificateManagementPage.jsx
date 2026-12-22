@@ -136,7 +136,7 @@ export default function CertificateManagementPage({ stage = 'all' }) {
             <TableCell>{`${row.studentCode} — ${row.studentName}`}</TableCell>
             <CertificateCourseCells row={row} />
             <TableCell>{row.modelName}</TableCell>
-            <TableCell>{row.finalAverage}</TableCell>
+            <TableCell>{row.finalAverage ?? '—'}</TableCell>
             <TableCell>{toDisplayDate(row.content.issueDate)}</TableCell>
             <TableCell>{row.sharedToName ? `${row.sharedToCode} — ${row.sharedToName}` : '—'}</TableCell>
             <TableCell>

@@ -20,6 +20,7 @@ public class SchemaRelaxationInitializer implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(SchemaRelaxationInitializer.class);
 
   private static final List<String[]> OPTIONAL_COLUMNS = List.of(
+      new String[] {"certificates", "pauta_entry_id final_average"},
       new String[] {"students", "first_name surname father_name mother_name gender birth_date bi_number nuit issue_date expiry_date country birth_province birth_district address_province address_district address phone email"},
       new String[] {"student_enrollments", "course_id course_name category_name level_name modality_name monthly_fee_type monthly_fee_amount enrollment_fee_type enrollment_fee_amount manual_fee_type manual_fee_amount"},
       new String[] {"task_comments", "author"},

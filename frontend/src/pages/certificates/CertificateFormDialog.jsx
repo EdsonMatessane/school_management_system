@@ -21,6 +21,7 @@ import {
   durationText,
   initialCertificateContent,
   isDeclaration,
+  isDiploma,
   periodText,
   todayIso,
 } from '../../utils/certificateModels';
@@ -111,7 +112,8 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
   // Exemplo com o curso escolhido, só para pré-visualizar o desenho do modelo.
   const sample = useMemo(() => (model && course ? {
     modelCode: model.code,
-    number: isDeclaration(model) ? `CACOIN-${todayIso().slice(0, 4)}-DEC0001` : `CACOIN${todayIso().slice(0, 4)}010001`,
+    number: isDiploma(model) ? 'DH000001'
+      : isDeclaration(model) ? `CACOIN-${todayIso().slice(0, 4)}-DEC0001` : `CACOIN${todayIso().slice(0, 4)}010001`,
     studentCode: 'CACOIN202601',
     studentName: 'Nome do Estudante',
     finalAverage: 15,
@@ -168,7 +170,14 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     try {
       const saved = editing
         ? await updateCertificate(certificate.id, content)
-        : await createCertificate({ pautaId: candidate.pautaId, modelCode: model.code, content });
+        : await createCertificate(isDiploma(model)
+          ? {
+            modelCode: model.code,
+            studentId: candidate.studentId,
+            courseId: candidate.courseId,
+            content,
+          }
+          : { pautaId: candidate.pautaId, modelCode: model.code, content });
       onSaved(saved, editing);
     } catch (saveError) {
       setError(errorMessage(saveError));
@@ -179,7 +188,9 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
 
   const fields = (
     <>
-      <TextField label="Média final (pauta)" size="small" value={average ?? ''} disabled />
+      {!isDiploma(model) && (
+        <TextField label="Média final (pauta)" size="small" value={average ?? ''} disabled />
+      )}
       <TextField label="Curso" size="small" value={fixed.course} disabled />
       <TextField label="Duração" size="small" value={fixed.duration} disabled />
       <TextField label="Período" size="small" value={fixed.period} disabled />
@@ -192,7 +203,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
         onChange={set('issueDate')}
         slotProps={{ inputLabel: { shrink: true } }}
       />
-      {model && !isDeclaration(model) && (
+      {model && !isDeclaration(model) && !isDiploma(model) && (
         <>
           {statements.map((statement, index) => (
             <Stack key={index} direction="row" spacing={1} alignItems="flex-start">
@@ -308,8 +319,11 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                       loading={loading}
                       onChange={(_, next) => pick(next)}
                       getOptionLabel={candidateLabel}
-                      isOptionEqualToValue={(option, value) => option.pautaId === value.pautaId}
-                      noOptionsText="Sem estudantes por certificar"
+                      isOptionEqualToValue={(option, value) => (
+                        option.studentId === value.studentId && option.courseId === value.courseId
+                      )}
+                      noOptionsText={isDiploma(model)
+                        ? 'Sem estudantes inscritos neste curso' : 'Sem estudantes por certificar'}
                       renderInput={(params) => (
                         <TextField {...params} label="Estudante" size="small" />
                       )}
