@@ -1115,7 +1115,8 @@ export default function Layout({
     (link) => link.id === activeSection,
   );
   const isStaffSection = staffLinks.some((group) =>
-    flattenLinks(group.links).some((link) => link.id === activeSection),
+    // «Gestão de Cartões» é uma entrada directa, sem sub-menu.
+    flattenLinks(group.links ?? [group]).some((link) => link.id === activeSection),
   );
   const isPaymentSettingsSection = paymentSettingsLinks.some(
     (link) => link.id === activeSection,
@@ -1319,7 +1320,7 @@ export default function Layout({
         ...moduleLinks,
         ...studentSectionLinks,
         ...flattenLinks(onlineClassesNavigationLinks),
-        ...staffLinks.flatMap((group) => flattenLinks(group.links)),
+        ...staffLinks.flatMap((group) => flattenLinks(group.links ?? [group])),
         ...taskLinks,
         ...taskStatusLinks,
         ...flattenLinks(financeGroups),
