@@ -110,6 +110,7 @@ import {
 } from './appSections';
 
 // Páginas carregadas só quando se abrem, para o ficheiro inicial ser mais leve.
+const ReportsPage = lazy(() => import('./pages/reports/ReportsPage'));
 const CoursesManagement = lazy(() => import('./pages/courses/courses/CoursesManagement'));
 const CategoriesManagement = lazy(() => import('./pages/courses/categories/CategoriesManagement'));
 const EnrollmentFeesManagement = lazy(() => import('./pages/courses/enrollmentfees/EnrollmentFeesManagement'));
@@ -354,6 +355,10 @@ export default function App({ teacher = false, hr = false }) {
             key={activeSection}
             mode={activeSection.slice('mobile-money-'.length)}
           />
+        </Suspense>
+      ) : activeSection.startsWith('reports-') ? (
+        <Suspense fallback={<p>A carregar…</p>}>
+          <ReportsPage key={activeSection} annual={activeSection === 'reports-annual'} />
         </Suspense>
       ) : activeSection === 'dashboard' ? (
         <Suspense fallback={<p>A carregar o Dashboard…</p>}>

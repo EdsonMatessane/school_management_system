@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
@@ -141,6 +142,7 @@ public class DashboardService {
   private final OnlineAttendanceRepository onlineAttendances;
   private final GraduationRegistrationRepository graduationRegistrations;
   private final GraduateRepository graduates;
+  private final mz.cacoin.certificates.CertificateRepository certificates;
   private final SuspensionRegistrationRepository suspensions;
   private final UniformOrderRepository uniformOrders;
   private final ExpenseRepository expenses;
@@ -288,6 +290,17 @@ public class DashboardService {
             pie("studentStatus", "Estudantes por estado", counts(studentList, item -> item.isActive() ? "Activos" : "Inactivos")),
             pie("requestsStatus", "Pedidos por estado", counts(requestList, item -> requestLabel.apply(item.getStatus()))))));
 
+    Set<Long> concluded = graduates.findAll().stream()
+        .map(item -> item.getStudent().getId()).collect(java.util.stream.Collectors.toSet());
+    Set<Long> certified = new java.util.HashSet<>();
+    long honorDiplomas = 0;
+    long declarations = 0;
+    for (var item : certificates.findAll()) {
+      if (mz.cacoin.certificates.CertificateService.HONOR_DIPLOMA.equals(item.getModelCode())) honorDiplomas++;
+      else if (item.getModelCode().contains("DECLARATION")) declarations++;
+      else certified.add(item.getStudentId());
+    }
+
     tabs.add(new DashboardDtos.Tab("students", "Estudantes", List.of(
         kpi("total", "Total de estudantes", studentList.size(), "number", activeStudents + " activos"),
         kpi("inactive", "Inactivos", studentList.size() - activeStudents, "number", null),
@@ -296,6 +309,11 @@ public class DashboardService {
         kpi("suspended", "Trancados", suspensionList.stream().filter(SuspensionRegistration::isSuspended).count(), "number", suspensionList.size() + " registos"),
         kpi("graduates", "Formados", graduates.count(), "number", graduationList.size() + " inscritos na graduação"),
         kpi("uniforms", "Uniformes entregues", uniformList.stream().filter(UniformOrder::isDelivered).count(), "number", uniformList.size() + " encomendas"),
+        kpi("concluded", "Concluíram", concluded.size(), "number", null),
+        kpi("certified", "Com certificado", certified.size(), "number", null),
+        kpi("uncertified", "Concluídos sem certificado", concluded.stream().filter(id -> !certified.contains(id)).count(), "number", null),
+        kpi("honor", "Diplomas de honra", honorDiplomas, "number", null),
+        kpi("declarations", "Declarações", declarations, "number", null),
         kpi("withoutPhone", "Sem telefone", studentList.stream().filter(item -> item.getPhone() == null || item.getPhone().isBlank()).count(), "number", null)),
         List.of(
             bar("byCourse", "Estudantes por curso", counts(latestEnrollment.values(), StudentEnrollment::getCourseName), 10),

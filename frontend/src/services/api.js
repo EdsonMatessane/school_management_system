@@ -779,6 +779,8 @@ export const getAuditLogs = (accountId) =>
   api.get('/audit/logs', { params: accountId ? { accountId } : {} }).then((response) => response.data);
 export const getAuditRecord = (entity, id) =>
   api.get(`/audit/records/${entity}/${id}`).then((response) => response.data);
+export const getReport = (type, params) =>
+  api.get(`/reports/${type}`, { params }).then((response) => response.data);
 export const getDashboard = () => api.get('/dashboard').then((response) => response.data);
 export const getMobileMoneyWalletSettings = () =>
   api.get('/settings/mobile-money').then((response) => response.data);

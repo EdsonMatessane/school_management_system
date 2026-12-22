@@ -104,6 +104,7 @@ const sections = [
   { id: 'folders', label: 'Pastas', icon: FolderTree },
   { id: 'tasks', label: 'Tarefas', icon: ClipboardList },
   { id: 'search', label: 'Pesquisa', icon: Search },
+  { id: 'reports', label: 'Relatórios', icon: FileText },
   { id: 'certificates', label: 'Gestão de Certificados', icon: Award },
   { id: 'settings', label: 'Configurações', icon: Settings },
 ];
@@ -1005,7 +1006,7 @@ const notificationLoader = (teacher) => (teacher
   })));
 
 // Portal de RH: Meu Perfil + as áreas do sistema geral (sem Dashboard, Usuários, Pastas e Configurações).
-const hrHiddenSections = ['dashboard', 'users', 'folders', 'settings', 'certificates'];
+const hrHiddenSections = ['reports', 'dashboard', 'users', 'folders', 'settings', 'certificates'];
 // Nome da instituição em uso: o do perfil da escola ou, em falta, o da lista de instituições.
 const currentInstitutionName = () => {
   try {
@@ -1170,6 +1171,7 @@ export default function Layout({
     (link) => link.id === activeSection,
   );
   const isDashboardSection = activeSection === 'dashboard';
+  const isReportsSection = activeSection.startsWith('reports-');
   const isSearchSection = flattenLinks(searchGroups).some(
     (link) => link.id === activeSection,
   );
@@ -1234,7 +1236,9 @@ export default function Layout({
     : [...sections, sharedCertificatesSection].find(
         ({ id }) =>
           id ===
-          (isFolderSection
+          (isReportsSection
+            ? 'reports'
+            : isFolderSection
             ? 'folders'
             : isFinanceSection
               ? 'finance'
@@ -1413,6 +1417,16 @@ export default function Layout({
               ? expenseGroups
               : isNotificationsSection
                 ? notificationGroups
+                : isReportsSection
+                  ? [{
+                      id: 'reports',
+                      label: activeArea.label,
+                      icon: ActiveAreaIcon,
+                      links: [
+                        { id: 'reports-monthly', label: 'Relatório Mensal', icon: FileText },
+                        { id: 'reports-annual', label: 'Relatório Anual', icon: FileText },
+                      ],
+                    }]
                 : isDashboardSection
                   ? dashboardGroups
                 : isSearchSection
@@ -1679,6 +1693,8 @@ export default function Layout({
                             ? 'finance-dashboard'
                             : id === 'expenses'
                               ? 'expenses-dashboard'
+                              : id === 'reports'
+                                ? 'reports-monthly'
                               : id === 'search'
                                 ? 'search-student'
                               : id === 'certificates'
