@@ -23,6 +23,7 @@ public class AuthFilter extends OncePerRequestFilter {
   private final TokenService tokens;
   private final UserAccountRepository accounts;
   private final TeacherPolicy teacherPolicy;
+  private final mz.cacoin.license.LicenseService license;
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -36,6 +37,15 @@ public class AuthFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
+    // Licença expirada: nada funciona fora de /api/auth/ (antes de haver administrador, deixa-se
+    // criar o primeiro, para depois se poder entrar e activar).
+    if (license.locked() && accounts.existsByKind(UserAccount.ADMIN)) {
+      response.setStatus(423);
+      response.setContentType("application/json;charset=UTF-8");
+      response.getOutputStream().write(
+          "{\"message\":\"Licença expirada ou em falta\"}".getBytes(StandardCharsets.UTF_8));
+      return;
+    }
     Optional<UserAccount> account = verified(request);
     if (request.getRequestURI().startsWith("/api/portal/")) {
       if (account.isPresent()

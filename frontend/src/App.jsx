@@ -125,6 +125,7 @@ const SchoolManagement = lazy(() => import('./pages/settings/myschool/SchoolMana
 const SchoolCustomization = lazy(() => import('./pages/settings/myschool/SchoolCustomization'));
 const SchoolReportManagement = lazy(() => import('./pages/settings/myschool/SchoolReportManagement'));
 const WelcomeLetterManagement = lazy(() => import('./pages/settings/myschool/WelcomeLetterManagement'));
+const LicenseSettings = lazy(() => import('./pages/settings/LicenseSettings'));
 const TasksManagement = lazy(() => import('./pages/tasks/TasksManagement'));
 const TaskDashboard = lazy(() => import('./pages/tasks/TaskDashboard'));
 const ForwardedTasksPage = lazy(() => import('./pages/staffportal/ForwardedTasksPage'));
@@ -247,7 +248,9 @@ export default function App({ teacher = false, hr = false }) {
       hr={hr}
     >
       <Suspense fallback={<p>A carregar…</p>}>
-      {(teacher || hr) && teacherPages[activeSection] ? teacherPages[activeSection] : activeSection === 'settings' ||
+      {(teacher || hr) && teacherPages[activeSection] ? teacherPages[activeSection] : activeSection === 'settings-license' ? (
+        <LicenseSettings />
+      ) : activeSection === 'settings' ||
       activeSection === 'settings-form' ||
       activeSection === 'staff-form' ? (
         <SettingsManagement

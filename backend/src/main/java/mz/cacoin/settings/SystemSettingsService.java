@@ -34,6 +34,7 @@ public class SystemSettingsService {
   private static final int FIRST_SYSTEM_YEAR = 2000;
   private final SystemSettingsRepository repository;
   private final SystemDateSource dateSource;
+  private final mz.cacoin.license.LicenseService license;
 
   @Transactional
   public SystemSettingsResponse get() {
@@ -73,6 +74,13 @@ public class SystemSettingsService {
       if (systemYear > java.time.LocalDate.now(ZoneId.of(timeZone)).getYear()) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O ano não pode estar no futuro");
       }
+    }
+    int requestedYear = previousYear
+        ? systemYear : java.time.LocalDate.now(ZoneId.of(timeZone)).getYear();
+    if (requestedYear < SystemDate.today().getYear() && license.rollbackBlocked()) {
+      throw new ResponseStatusException(
+          HttpStatus.PRECONDITION_REQUIRED,
+          "Falta um mês ou menos para a licença expirar: active a nova licença antes de recuar o ano");
     }
     String start = required(request.schoolDayStart(), "A hora de início é obrigatória", 5);
     String end = required(request.schoolDayEnd(), "A hora de fim é obrigatória", 5);

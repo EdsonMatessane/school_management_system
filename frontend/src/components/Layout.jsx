@@ -669,6 +669,7 @@ const taskLinks = [
 const settingsLinks = [
   { id: 'settings', label: 'Geral', icon: Settings },
   { id: 'settings-form', label: 'Formulário', icon: UserPlus },
+  { id: 'settings-license', label: 'Licença', icon: Settings },
 ];
 
 const staffSettingsLinks = [

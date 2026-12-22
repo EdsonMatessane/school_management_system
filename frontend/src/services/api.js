@@ -59,6 +59,7 @@ export const holdUnauthorizedRedirect = (hold) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response?.status === 423) window.dispatchEvent(new Event('cacoin:license'));
     if (error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
       setAuthToken(null);
       if (!holdUnauthorizedReload) window.location.reload();
@@ -66,6 +67,12 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+export const getLicense = () => api.get('/auth/license').then((response) => response.data);
+export const activateLicense = (code) =>
+  api.post('/auth/license/activate', { code }).then((response) => response.data);
+export const getLicenseHistory = () =>
+  api.get('/settings/license/history').then((response) => response.data);
 
 export const getFolders = () => api.get('/folders').then((response) => response.data);
 export const createFolder = (folder) =>

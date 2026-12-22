@@ -9,6 +9,7 @@ import StudentLookUp from './pages/lookup/StudentLookUp';
 import CardLandingPage from './pages/public/CardLandingPage';
 import VerificationLandingPage from './pages/public/VerificationLandingPage';
 import PortalApp from './pages/portal/PortalApp';
+import LicenseGate from './components/LicenseGate';
 import WelcomeDialog from './components/WelcomeDialog';
 import {
   getAuthStatus,
@@ -73,7 +74,7 @@ const openApp = async () => {
   }
   // O servidor é a fonte do cabeçalho/rodapé dos relatórios: este navegador adopta-os antes de abrir.
   await pullInstitutionProfile();
-  render(<><App teacher={teacher} hr={hr} /><WelcomeDialog /></>);
+  render(<><App teacher={teacher} hr={hr} /><WelcomeDialog /><LicenseGate /></>);
 };
 
 const openStandalone = async (element) => {
@@ -84,7 +85,7 @@ const openStandalone = async (element) => {
     required = false;
   }
   if (required && !getAuthToken()) return false;
-  render(element);
+  render(<>{element}<LicenseGate /></>);
   return true;
 };
 
@@ -112,7 +113,7 @@ const start = async () => {
     return;
   }
   if (getAuthToken() && getAuthTokenKind() === 'STUDENT') {
-    render(<PortalApp />);
+    render(<><PortalApp /><LicenseGate /></>);
     return;
   }
   let required;

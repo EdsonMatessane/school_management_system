@@ -3,7 +3,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 11px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
@@ -26,14 +26,14 @@
   min-width: 60px;
   height: 7px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: 0;
   background: #e3e5ee;
 }
 
 .cp-mini-bar > span {
   display: block;
   height: 100%;
-  border-radius: inherit;
+  border-radius: 0;
   background: linear-gradient(90deg, #2ec4d6, #6d45d9);
   transition: width 0.6s ease;
 }
@@ -50,7 +50,7 @@
 
 .cp-dialog .MuiDialog-paper {
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: 0;
 }
 
 .cp-hero {
@@ -60,17 +60,8 @@
   gap: 24px;
   padding: 28px 32px;
   color: #fff;
-  background:
-    radial-gradient(circle at 10% 15%, rgba(255, 183, 3, 0.4), transparent 40%),
-    radial-gradient(circle at 92% 85%, rgba(255, 77, 109, 0.35), transparent 42%),
-    linear-gradient(135deg, #0b2a4a, #1c3d69 55%, #6d45d9);
-}
-
-.cp-hero.COMPLETED {
-  background:
-    radial-gradient(circle at 10% 15%, rgba(255, 223, 90, 0.5), transparent 40%),
-    radial-gradient(circle at 92% 85%, rgba(139, 212, 80, 0.4), transparent 42%),
-    linear-gradient(135deg, #0d5f3a, #1f9d5b 60%, #2ec4d6);
+  /* Cores da instituição: vermelho (principal) para azul. */
+  background: linear-gradient(135deg, #c42a12 0%, #f93b1d 42%, #00425f 100%);
 }
 
 .cp-ring {
@@ -131,7 +122,7 @@
   left: 12.5%;
   right: 12.5%;
   height: 4px;
-  border-radius: 4px;
+  border-radius: 0;
   background: #e3e5ee;
 }
 
@@ -140,7 +131,7 @@
   top: 19px;
   left: 12.5%;
   height: 4px;
-  border-radius: 4px;
+  border-radius: 0;
   background: linear-gradient(90deg, #2ec4d6, #6d45d9, #ffb703);
   transition: width 1s ease;
 }
@@ -194,7 +185,7 @@
   gap: 12px;
   padding: 10px 14px;
   margin-bottom: 6px;
-  border-radius: 14px;
+  border-radius: 0;
   background: #f6f6fb;
   animation: cp-rise 0.45s ease both;
 }
@@ -214,7 +205,7 @@
   gap: 14px;
   margin: 6px 0 10px;
   padding: 14px 18px;
-  border-radius: 16px;
+  border-radius: 0;
   color: #11713f;
   font-weight: 600;
   background: linear-gradient(135deg, #e3f6ec, #f1fbd9);

@@ -1,3 +1,4 @@
+import LicenseActivationDialog from '../../components/LicenseActivationDialog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Clock3, History, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import {
@@ -255,6 +256,7 @@ export default function SettingsManagement({ formMode = false, formType = 'stude
   const changeSetting = (name, value) => {
     setSettings((current) => ({ ...current, [name]: value }));
   };
+  const [rollbackNotice, setRollbackNotice] = useState('');
   const saveSettings = async (event) => {
     event.preventDefault();
     setError('');
@@ -294,6 +296,8 @@ export default function SettingsManagement({ formMode = false, formType = 'stude
       setEditingTab(null);
       setNotice('As configurações foram guardadas.');
     } catch (saveError) {
+      // Último mês da licença: recuar o ano pede primeiro a activação.
+      if (saveError.response?.status === 428) setRollbackNotice(errorMessage(saveError));
       setError(errorMessage(saveError));
     } finally {
       setSaving(false);
@@ -973,6 +977,16 @@ export default function SettingsManagement({ formMode = false, formType = 'stude
           </Button>
         </DialogActions>
       </Dialog>
+      <LicenseActivationDialog
+        open={Boolean(rollbackNotice)}
+        message={rollbackNotice}
+        onClose={() => setRollbackNotice('')}
+        onActivated={() => {
+          setRollbackNotice('');
+          setError('');
+          setNotice('Licença activada. Já pode guardar o ano do sistema.');
+        }}
+      />
     </section>
   );
 }

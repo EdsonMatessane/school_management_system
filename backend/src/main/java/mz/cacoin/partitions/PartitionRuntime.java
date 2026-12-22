@@ -111,6 +111,8 @@ public class PartitionRuntime implements ApplicationRunner {
       builder.directory(home.toFile());
       var env = builder.environment();
       env.put("CACOIN_DB_URL", urlFor(partition.getDatabaseName()));
+      // A repartição lê a licença na base do sistema principal: expiram juntas.
+      env.put("CACOIN_LICENSE_DB_URL", url);
       env.put("CACOIN_DB_USER", username);
       env.put("CACOIN_DB_PASSWORD", password);
       env.put("SERVER_PORT", String.valueOf(partition.getPort()));
