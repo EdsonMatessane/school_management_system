@@ -966,6 +966,7 @@ const notificationSettingsGroup = {
 const schoolReportLinks = [
   { id: 'school-report-header', label: 'Cabeçalho', icon: FileText },
   { id: 'school-report-footer', label: 'Rodapé', icon: FileText },
+  { id: 'school-welcome-letter', label: 'Welcome Letter', icon: FileText },
 ];
 
 const schoolLinks = [

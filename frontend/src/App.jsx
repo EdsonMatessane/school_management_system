@@ -124,6 +124,7 @@ const PaymentPeriodManagement = lazy(() => import('./pages/settings/payments/Pay
 const SchoolManagement = lazy(() => import('./pages/settings/myschool/SchoolManagement'));
 const SchoolCustomization = lazy(() => import('./pages/settings/myschool/SchoolCustomization'));
 const SchoolReportManagement = lazy(() => import('./pages/settings/myschool/SchoolReportManagement'));
+const WelcomeLetterManagement = lazy(() => import('./pages/settings/myschool/WelcomeLetterManagement'));
 const TasksManagement = lazy(() => import('./pages/tasks/TasksManagement'));
 const TaskDashboard = lazy(() => import('./pages/tasks/TaskDashboard'));
 const ForwardedTasksPage = lazy(() => import('./pages/staffportal/ForwardedTasksPage'));
@@ -491,6 +492,8 @@ export default function App({ teacher = false, hr = false }) {
           logo={logo}
           onLogoChange={saveLogo}
         />
+      ) : activeSection === 'school-welcome-letter' ? (
+        <WelcomeLetterManagement />
       ) : activeSection === 'school-report-header' ||
         activeSection === 'school-report-footer' ? (
         <SchoolReportManagement

@@ -580,6 +580,10 @@ export const getPublicCertificateVerification = (number) =>
   api.get(`/auth/verification/certificate/${encodeURIComponent(number)}`).then((response) => response.data);
 export const getPublicDeclarationVerification = (code) =>
   api.get(`/auth/verification/declaration/${encodeURIComponent(code)}`).then((response) => response.data);
+export const getWelcomeLetter = () =>
+  api.get('/auth/welcome-letter').then((response) => response.data);
+export const updateWelcomeLetter = (texts) =>
+  api.put('/settings/welcome-letter', texts).then((response) => response.data);
 export const getInstitutionProfile = () =>
   api.get('/auth/institution').then((response) => response.data ?? {});
 

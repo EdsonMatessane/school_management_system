@@ -21,6 +21,8 @@ import {
 import { maskDate, parseDisplayDate, toDisplayDate } from '../../utils/date';
 import { formatMoney as formatMoneyValue } from '../../utils/money';
 import { dateFields, getFieldError, maskBiNumber, maskDigits } from '../../utils/personForm';
+import WelcomeLetterDialog from '../../components/WelcomeLetterDialog';
+import { initialPasswordOf } from '../../utils/welcomeLetter';
 import NotificationNumberFields from '../../components/NotificationNumberFields';
 import { AddressFields, PersonalInformationFields } from '../../components/PersonFormFields';
 
@@ -125,6 +127,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [welcomeStudent, setWelcomeStudent] = useState(null);
   const [error, setError] = useState('');
   const [requiredStudentFields, setRequiredStudentFields] = useState([]);
 
@@ -369,7 +372,12 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
             // o estudante já foi inscrito; os cursos adicionais podem ser inscritos em Gerir
           }
         }
-        onEnrolled(result.studentCode);
+        // Abre a Welcome Letter; só ao fechá-la se sai do formulário.
+        setWelcomeStudent({
+          code: result.studentCode,
+          name: [form.firstName, form.surname].map((part) => part.trim()).filter(Boolean).join(' '),
+          password: initialPasswordOf(form.phone, form.whatsappNumber, form.smsNumber),
+        });
       }
     } catch (saveError) {
       setError(getErrorMessage(saveError));
@@ -633,6 +641,14 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
           </div>
         </form>
       )}
+      <WelcomeLetterDialog
+        student={welcomeStudent}
+        onClose={() => {
+          const { code } = welcomeStudent;
+          setWelcomeStudent(null);
+          onEnrolled(code);
+        }}
+      />
     </section>
   );
 }
