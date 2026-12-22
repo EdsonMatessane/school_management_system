@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Alert, Button, TextField } from '@mui/material';
 import ThemeSelector from '../../components/ThemeSelector';
-import { changeOwnPassword, getPortalProfile, setAuthToken } from '../../services/api';
+import { changeOwnPassword, setAuthToken } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { errorMessage, usePortalData } from './portalUtils';
 
 export default function PortalProfile({ theme, onThemeChange }) {
-  const { data, loading, error } = usePortalData(getPortalProfile);
+  const { source, readOnly } = usePortal();
+  const { data, loading, error } = usePortalData(source.profile);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -78,6 +80,7 @@ export default function PortalProfile({ theme, onThemeChange }) {
             </div>
           ))}
         </section>
+        {!readOnly && (
         <section className="portal-card">
           <h2>Alterar palavra-passe</h2>
           {message && <Alert severity={message.severity} sx={{ mb: 2 }}>{message.text}</Alert>}
@@ -114,8 +117,10 @@ export default function PortalProfile({ theme, onThemeChange }) {
             </Button>
           </form>
         </section>
+        )}
       </div>
 
+      {!readOnly && (
       <section className="portal-card">
         <h2 id="portal-theme-heading">Tema</h2>
         <ThemeSelector
@@ -125,6 +130,7 @@ export default function PortalProfile({ theme, onThemeChange }) {
           name="portal-theme"
         />
       </section>
+      )}
     </>
   );
 }

@@ -46,6 +46,18 @@ public class PersonPhotoService {
     return result;
   }
 
+  /** Fotografias de vários funcionários de uma vez (gestão de cartões). */
+  @Transactional(readOnly = true)
+  public Map<Long, String> findStaffPhotos(Collection<Long> staffIds) {
+    Map<Long, String> result = new HashMap<>();
+    if (staffIds.isEmpty()) {
+      return result;
+    }
+    photos.findByStaffIdIn(staffIds)
+        .forEach(photo -> result.put(photo.getStaffId(), photo.getPhoto()));
+    return result;
+  }
+
   @Transactional
   public void saveStudent(Long studentId, String photo) {
     String clean = validated(photo);

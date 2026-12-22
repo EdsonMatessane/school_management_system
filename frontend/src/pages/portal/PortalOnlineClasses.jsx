@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ExternalLink, Eye } from 'lucide-react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalEnrollments, getPortalOnlineClasses } from '../../services/api';
+import { usePortal } from './portalSource';
 import { displayText } from '../../utils/displayText';
 import PortalCourseTabs from './PortalCourseTabs';
 import PortalTable from './PortalTable';
@@ -36,12 +36,13 @@ const lessonState = (lesson, now) => {
 };
 
 export default function PortalOnlineClasses() {
-  const enrollments = usePortalData(getPortalEnrollments);
+  const { source, readOnly } = usePortal();
+  const enrollments = usePortalData(source.enrollments);
   const [courseId, setCourseId] = useState('');
   const activeCourse = courseId || String(enrollments.data?.[0]?.courseId ?? '');
   const loadLessons = useCallback(
-    () => getPortalOnlineClasses(activeCourse || undefined),
-    [activeCourse],
+    () => source.onlineClasses(activeCourse || undefined),
+    [activeCourse, source],
   );
   const { data, loading, error } = usePortalData(loadLessons);
   const [selected, setSelected] = useState(null);
@@ -90,7 +91,7 @@ export default function PortalOnlineClasses() {
                 <td><StatusBadge label={state.label} tone={state.tone} /></td>
                 <td>
                   <div className="portal-row-actions">
-                    {lesson.meetingUrl && state.label !== 'Concluída' && (
+                    {!readOnly && lesson.meetingUrl && state.label !== 'Concluída' && (
                       <a
                         className="portal-icon-button"
                         href={lesson.meetingUrl}
@@ -137,7 +138,8 @@ export default function PortalOnlineClasses() {
                 {selected.meetingUrl && (
                   <div>
                     <dt>Link da aula</dt>
-                    <dd><a href={selected.meetingUrl} target="_blank" rel="noreferrer">Abrir aula</a></dd>
+                    <dd>{readOnly ? selected.meetingUrl
+                      : <a href={selected.meetingUrl} target="_blank" rel="noreferrer">Abrir aula</a>}</dd>
                   </div>
                 )}
               </dl>

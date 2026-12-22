@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { Eye } from 'lucide-react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { RichTextViewer } from '../../components/RichTextEditor';
-import {
-  getPortalAcademics,
-  getPortalCourse,
-  getPortalModule,
-  getPortalCourseProgress,
-  getPortalEnrollments,
-} from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
@@ -45,10 +39,11 @@ function RegistrationTable({ rows, label }) {
 }
 
 export default function PortalCourses() {
-  const enrollments = usePortalData(getPortalEnrollments);
-  const courseProgress = usePortalData(getPortalCourseProgress);
+  const { source } = usePortal();
+  const enrollments = usePortalData(source.enrollments);
+  const courseProgress = usePortalData(source.courseProgress);
   const [progressOpen, setProgressOpen] = useState(null);
-  const academics = usePortalData(getPortalAcademics);
+  const academics = usePortalData(source.academics);
   const [info, setInfo] = useState(null);
   const [unitsTarget, setUnitsTarget] = useState(null);
   const [unitsLoading, setUnitsLoading] = useState(false);
@@ -79,7 +74,7 @@ export default function PortalCourses() {
     setUnitsOpen(true);
     setUnitsLoading(true);
     try {
-      setInfo(await getPortalCourse(row.courseId));
+      setInfo(await source.course(row.courseId));
     } catch (loadError) {
       setUnitsError(errorMessage(loadError));
     } finally {
@@ -94,7 +89,7 @@ export default function PortalCourses() {
     setDetailsError('');
     setDetailsLoading(true);
     try {
-      setDetailsModule(await getPortalModule(module.id));
+      setDetailsModule(await source.module(module.id));
     } catch (loadError) {
       setDetailsError(errorMessage(loadError));
     } finally {

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Drawer, IconButton, Menu, MenuItem } from '@mui/material';
+import { lookupSource, PortalContext, portalSource } from './portalSource';
 import {
   Bell,
   BookOpen,
@@ -7,6 +8,7 @@ import {
   CalendarDays,
   ClipboardList,
   CreditCard,
+  Eye,
   HelpCircle,
   FileText,
   GraduationCap,
@@ -23,9 +25,6 @@ import logo from '../../assets/logo.png';
 import WelcomeDialog, { openWelcomeGuide } from '../../components/WelcomeDialog';
 import { systemDate } from '../../utils/systemDate';
 import {
-  getPortalAchievements,
-  getPortalNotifications,
-  getPortalProfile,
   setAuthToken,
 } from '../../services/api';
 import PortalAcademics from './PortalAcademics';
@@ -43,6 +42,7 @@ import PortalProfile from './PortalProfile';
 import PortalRequests from './PortalRequests';
 import PortalServices from './PortalServices';
 import {
+  errorMessage,
   initials,
   readPortalTheme,
   readSeenNotifications,
@@ -78,7 +78,12 @@ const signOut = () => {
   window.location.reload();
 };
 
-export default function PortalApp() {
+/** `consult` é o código do estudante consultado: mesmas páginas, sem nenhuma acção. */
+export default function PortalApp({ consult }) {
+  const readOnly = Boolean(consult);
+  const source = useMemo(() => (consult ? lookupSource(consult) : portalSource), [consult]);
+  const context = useMemo(() => ({ source, readOnly }), [source, readOnly]);
+  const [loadError, setLoadError] = useState('');
   const [section, setSection] = useState('dashboard');
   const [profile, setProfile] = useState(null);
   const [anchor, setAnchor] = useState(null);
@@ -99,10 +104,10 @@ export default function PortalApp() {
     if (!profile?.code) return undefined;
     let active = true;
     const load = () => {
-      getPortalNotifications()
+      source.notifications()
         .then((result) => { if (active) setNotificationIds(result.items.map((item) => item.id)); })
         .catch(() => {});
-      getPortalAchievements()
+      source.achievements()
         .then((result) => { if (active) setAchievementIds(result.items.map((item) => item.id)); })
         .catch(() => {});
     };
@@ -136,7 +141,8 @@ export default function PortalApp() {
       return next;
     });
   };
-  const newAchievements = achievementIds.filter((id) => !achievementsSeen.has(id)).length;
+  const newAchievements = readOnly
+    ? 0 : achievementIds.filter((id) => !achievementsSeen.has(id)).length;
 
   const markRead = (ids) => {
     setNotificationIds(ids);
@@ -173,21 +179,29 @@ export default function PortalApp() {
     }
   }, [profile?.code, documentsKey]);
   useEffect(() => {
-    if (section !== 'documents' || documentsSeen) return;
+    if (readOnly || section !== 'documents' || documentsSeen) return;
     setDocumentsSeen(true);
     try {
       window.localStorage.setItem(documentsKey, '1');
     } catch {
       // sem armazenamento: o aviso «Novo» volta a aparecer no próximo acesso
     }
-  }, [section, documentsSeen, documentsKey]);
+  }, [section, documentsSeen, documentsKey, readOnly]);
 
-  const unread = notificationIds.filter((id) => !seen.has(id)).length;
+  // Na consulta não há «novas»: nada se marca como lido em nome do estudante.
+  const unread = readOnly ? 0 : notificationIds.filter((id) => !seen.has(id)).length;
   const badgeText = unread > 9 ? '9+' : String(unread);
 
   useEffect(() => {
-    getPortalProfile().then(setProfile).catch(() => setProfile(null));
-  }, []);
+    source.profile().then(setProfile).catch((error) => {
+      setProfile(null);
+      if (readOnly) setLoadError(errorMessage(error));
+    });
+  }, [source, readOnly]);
+
+  useEffect(() => {
+    if (consult) document.title = `${profile?.name ?? consult} — Consulta de estudante`;
+  }, [consult, profile?.name]);
 
   const today = systemDate();
   const dateText = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
@@ -208,7 +222,18 @@ export default function PortalApp() {
     documents: <PortalDocuments />,
   }[section];
 
+  if (loadError) {
+    return (
+      <div className="portal-app">
+        <div className="portal-frame">
+          <main className="portal-main"><p className="portal-error">{loadError}</p></main>
+        </div>
+      </div>
+    );
+  }
+
   return (
+    <PortalContext.Provider value={context}>
     <div className="portal-app">
       <div className="portal-frame">
         <div className="portal-logo">
@@ -239,7 +264,17 @@ export default function PortalApp() {
               <CalendarDays size={16} aria-hidden="true" />
               {dateText}
             </span>
-            <button type="button" className="portal-user" onClick={(event) => setAnchor(event.currentTarget)}>
+            {readOnly && (
+              <span className="portal-chip">
+                <Eye size={16} aria-hidden="true" />
+                Modo de consulta
+              </span>
+            )}
+            <button
+              type="button"
+              className="portal-user"
+              onClick={(event) => { if (!readOnly) setAnchor(event.currentTarget); }}
+            >
               <span className="portal-avatar">{initials(profile?.name) || '?'}</span>
               <span className="portal-user-name">{profile?.name ?? ''}</span>
             </button>
@@ -250,12 +285,12 @@ export default function PortalApp() {
           </div>
         </header>
 
-        <WelcomeDialog onOpenDocuments={() => setSection('documents')} />
+        {!readOnly && <WelcomeDialog onOpenDocuments={() => setSection('documents')} />}
 
         <PortalNotificationDialog
           open={bellOpen}
           onClose={() => setBellOpen(false)}
-          load={getPortalNotifications}
+          load={source.notifications}
           seen={seen}
           onRead={markRead}
           onViewAll={() => setSection('notifications')}
@@ -299,7 +334,7 @@ export default function PortalApp() {
                     {id === 'notifications' && unread > 0 && (
                       <span className="portal-badge">{badgeText}</span>
                     )}
-                    {id === 'documents' && !documentsSeen && (
+                    {!readOnly && id === 'documents' && !documentsSeen && (
                       <span className="portal-badge">Novo</span>
                     )}
                     {id === 'achievements' && newAchievements > 0 && (
@@ -309,6 +344,7 @@ export default function PortalApp() {
                 ))}
               </div>
             ))}
+            {!readOnly && (<>
             <hr className="portal-drawer-divider" />
             <button
               type="button"
@@ -322,6 +358,7 @@ export default function PortalApp() {
               <LogOut size={19} aria-hidden="true" />
               <span>Sair</span>
             </button>
+            </>)}
           </nav>
         </Drawer>
 
@@ -343,7 +380,7 @@ export default function PortalApp() {
                   {id === 'notifications' && unread > 0 && (
                     <span className="portal-nav-badge">{badgeText}</span>
                   )}
-                  {id === 'documents' && !documentsSeen && (
+                  {!readOnly && id === 'documents' && !documentsSeen && (
                     <span className="portal-nav-badge">Novo</span>
                   )}
                   {id === 'achievements' && newAchievements > 0 && (
@@ -353,6 +390,7 @@ export default function PortalApp() {
               ))}
             </div>
           ))}
+          {!readOnly && (
           <div className="portal-nav-group portal-nav-exit">
             <hr className="portal-nav-divider" />
             <button
@@ -370,10 +408,12 @@ export default function PortalApp() {
               <span>Sair</span>
             </button>
           </div>
+          )}
         </nav>
 
         <main className="portal-main">{page}</main>
       </div>
     </div>
+    </PortalContext.Provider>
   );
 }

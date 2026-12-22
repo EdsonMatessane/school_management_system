@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalEnrollments, getPortalPayments } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
@@ -15,15 +15,17 @@ const tabs = [
   { id: 'mobile', label: 'Mobile Money' },
 ];
 
-const loadPaymentData = async () => {
-  const [payments, enrollments] = await Promise.all([getPortalPayments(), getPortalEnrollments()]);
+const loadPaymentData = async (source) => {
+  const [payments, enrollments] = await Promise.all([source.payments(), source.enrollments()]);
   return { ...payments, enrollments };
 };
 
 const sumOf = (rows, key) => rows.reduce((total, row) => total + Number(row[key] ?? 0), 0);
 
 export default function PortalPayments() {
-  const { data, loading, error } = usePortalData(loadPaymentData);
+  const { source } = usePortal();
+  const load = useCallback(() => loadPaymentData(source), [source]);
+  const { data, loading, error } = usePortalData(load);
   const [tab, setTab] = useState('pending');
   const [course, setCourse] = useState('');
 

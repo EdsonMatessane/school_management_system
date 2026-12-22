@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LookupController {
   private final LookupService lookup;
   private final PortalService portal;
+  private final mz.cacoin.progress.CourseProgressService courseProgress;
 
   @GetMapping("/overview")
   public PortalDtos.Overview overview(@PathVariable String code) {
@@ -68,9 +69,27 @@ public class LookupController {
     return portal.services(lookup.studentId(code));
   }
 
+  @GetMapping("/enrollments")
+  public java.util.List<PortalDtos.EnrolledCourse> enrollments(@PathVariable String code) {
+    return portal.enrolledCourses(lookup.studentId(code));
+  }
+
+  @GetMapping("/course-progress")
+  public java.util.List<mz.cacoin.progress.CourseProgressDtos.CourseProgress> courseProgress(
+      @PathVariable String code) {
+    return courseProgress.forStudent(lookup.studentId(code));
+  }
+
+  @GetMapping("/achievements")
+  public PortalDtos.Achievements achievements(@PathVariable String code) {
+    return portal.achievements(lookup.studentId(code));
+  }
+
   @GetMapping("/course")
-  public PortalDtos.CourseOverview course(@PathVariable String code) {
-    return portal.course(lookup.studentId(code));
+  public PortalDtos.CourseOverview course(
+      @PathVariable String code,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) Long courseId) {
+    return portal.course(lookup.studentId(code), courseId);
   }
 
   @GetMapping("/modules/{id}")
@@ -79,8 +98,10 @@ public class LookupController {
   }
 
   @GetMapping("/online-classes")
-  public PortalDtos.OnlineClasses onlineClasses(@PathVariable String code) {
-    return portal.onlineClasses(lookup.studentId(code));
+  public PortalDtos.OnlineClasses onlineClasses(
+      @PathVariable String code,
+      @org.springframework.web.bind.annotation.RequestParam(required = false) Long courseId) {
+    return portal.onlineClasses(lookup.studentId(code), courseId);
   }
 
   @GetMapping("/notifications")

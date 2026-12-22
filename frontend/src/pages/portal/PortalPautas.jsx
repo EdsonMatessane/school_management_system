@@ -1,9 +1,10 @@
-import { getPortalAcademics } from '../../services/api';
+import { usePortal } from './portalSource';
 import PautaTables, { latestPautaStats } from './PautaTables';
 import { usePortalData } from './portalUtils';
 
 export default function PortalPautas() {
-  const { data, loading, error } = usePortalData(getPortalAcademics);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.academics);
 
   if (loading) return <p className="portal-loading">A carregar…</p>;
   if (error) return <p className="portal-error">{error}</p>;

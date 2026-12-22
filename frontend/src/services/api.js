@@ -587,10 +587,10 @@ export const getPublicCertificateVerification = (number) =>
   api.get(`/auth/verification/certificate/${encodeURIComponent(number)}`).then((response) => response.data);
 export const getPublicDeclarationVerification = (code) =>
   api.get(`/auth/verification/declaration/${encodeURIComponent(code)}`).then((response) => response.data);
-export const getWelcomeLetter = () =>
-  api.get('/auth/welcome-letter').then((response) => response.data);
-export const updateWelcomeLetter = (texts) =>
-  api.put('/settings/welcome-letter', texts).then((response) => response.data);
+export const getWelcomeLetter = (audience = 'STUDENT') =>
+  api.get('/auth/welcome-letter', { params: { audience } }).then((response) => response.data);
+export const updateWelcomeLetter = (texts, audience = 'STUDENT') =>
+  api.put('/settings/welcome-letter', texts, { params: { audience } }).then((response) => response.data);
 export const getInstitutionProfile = () =>
   api.get('/auth/institution').then((response) => response.data ?? {});
 
@@ -653,6 +653,10 @@ export const pullInstitutionProfile = async () => {
 export const getTeacherPhoto = () => api.get('/teacher/photo').then((response) => response.data?.photo ?? null);
 export const saveStudentCardPhoto = (studentId, photo) =>
   api.put(`/student-cards/${studentId}/photo`, { photo });
+export const getStaffCardPhotos = () => api.get('/staff-cards/photos').then((response) => response.data);
+export const saveStaffCardPhoto = (staffId, photo) => api.put(`/staff-cards/${staffId}/photo`, { photo });
+export const removeStaffCardPhoto = (staffId) => api.delete(`/staff-cards/${staffId}/photo`);
+export const recordStaffCardsIssued = (ids) => api.post('/staff-cards/issued', { ids }).catch(() => {});
 export const removeStudentCardPhoto = (studentId) => api.delete(`/student-cards/${studentId}/photo`);
 /** Regista a exportação dos cartões destes estudantes; nunca bloqueia a exportação. */
 export const recordStudentCardsIssued = (ids) =>
@@ -821,9 +825,14 @@ export const getLookupAcademics = (code) => lookupGet(code, 'academics');
 export const getLookupAttendance = (code) => lookupGet(code, 'attendance');
 export const getLookupRequests = (code) => lookupGet(code, 'requests');
 export const getLookupServices = (code) => lookupGet(code, 'services');
-export const getLookupCourse = (code) => lookupGet(code, 'course');
+export const getLookupCourse = (code, courseId) =>
+  lookupGet(code, courseId ? `course?courseId=${courseId}` : 'course');
+export const getLookupEnrollments = (code) => lookupGet(code, 'enrollments');
+export const getLookupCourseProgress = (code) => lookupGet(code, 'course-progress');
+export const getLookupAchievements = (code) => lookupGet(code, 'achievements');
 export const getLookupModule = (code, id) => lookupGet(code, `modules/${id}`);
-export const getLookupOnlineClasses = (code) => lookupGet(code, 'online-classes');
+export const getLookupOnlineClasses = (code, courseId) =>
+  lookupGet(code, courseId ? `online-classes?courseId=${courseId}` : 'online-classes');
 export const getLookupNotifications = (code) => lookupGet(code, 'notifications');
 export const getLookupRequestAttachmentUrl = (code, id) =>
   withToken(api.getUri({ url: lookupPath(code, `requests/attachments/${id}`) }));

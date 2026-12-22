@@ -5,7 +5,7 @@ import { drawReportFooter, singleLine } from './dataExport';
 import { loadReportHeader } from './reportHeader';
 import { websiteLabel } from './website';
 
-/** Textos por omissão do sistema; o administrador pode alterá-los em Relatórios › Welcome Letter. */
+/** Textos por omissão do sistema (estudante); o administrador pode alterá-los em Relatórios › Welcome Letter. */
 export const DEFAULT_WELCOME_TEXTS = {
   title: 'Welcome Letter',
   salutation: 'Caro(a) estudante',
@@ -22,6 +22,37 @@ export const DEFAULT_WELCOME_TEXTS = {
   signature: 'Secretaria',
 };
 
+const staffAccess = (label) => 'Foi criada a sua conta no sistema da instituição, onde poderá '
+  + `${label} Aceda a {portal} com as seguintes credenciais iniciais:`;
+
+const staffBody = 'É com enorme satisfação que lhe damos as boas-vindas à {instituicao}. O seu registo '
+  + 'foi concluído com sucesso e passa, a partir de hoje, a integrar a nossa equipa. Contamos com o '
+  + 'seu profissionalismo, assiduidade e respeito pelas normas da instituição, e asseguramos-lhe o '
+  + 'nosso apoio. Desejamos-lhe os maiores sucessos no exercício das suas funções.';
+
+/** Um modelo por destinatário; os restantes textos são os mesmos da carta do estudante. */
+export const welcomeDefaults = (audience = 'STUDENT') => {
+  if (audience === 'TEACHER') {
+    return {
+      ...DEFAULT_WELCOME_TEXTS,
+      salutation: 'Caro(a) professor(a)',
+      body: staffBody,
+      accessTitle: 'Informações de Acesso ao Sistema',
+      accessText: staffAccess('consultar as suas turmas, presenças, avaliações e avisos.'),
+    };
+  }
+  if (audience === 'STAFF') {
+    return {
+      ...DEFAULT_WELCOME_TEXTS,
+      salutation: 'Caro(a) funcionário(a)',
+      body: staffBody,
+      accessTitle: 'Informações de Acesso ao Sistema',
+      accessText: staffAccess('realizar as suas tarefas e consultar presenças e avisos.'),
+    };
+  }
+  return DEFAULT_WELCOME_TEXTS;
+};
+
 /** Palavra-passe inicial, como a calcula o servidor: o telefone, sem espaços e sem +258. */
 export const initialPasswordOf = (...phones) => {
   const phone = phones.find((value) => String(value ?? '').trim());
@@ -30,8 +61,8 @@ export const initialPasswordOf = (...phones) => {
   return digits;
 };
 
-const withDefaults = (texts = {}) => Object.fromEntries(
-  Object.entries(DEFAULT_WELCOME_TEXTS).map(([key, value]) => [key, texts[key] || value]),
+const withDefaults = (audience, texts = {}) => Object.fromEntries(
+  Object.entries(welcomeDefaults(audience)).map(([key, value]) => [key, texts[key] || value]),
 );
 
 const criteria = (rules) => (rules ? [
@@ -42,13 +73,13 @@ const criteria = (rules) => (rules ? [
 ] : []);
 
 /** Cabeçalho centrado, corpo, acesso ao portal, data e assinatura (A4, uma página). */
-export function buildWelcomeLetter({ student, header, texts, passwordRules }) {
+export function buildWelcomeLetter({ student, header, texts, passwordRules, audience }) {
   const { profile, footer, logo } = header;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
   const center = 105;
   const margin = 20;
   const width = 170;
-  const content = withDefaults(texts);
+  const content = withDefaults(audience, texts);
   const institution = profile.institutionName || 'nossa instituição';
   const fill = (value) => value
     .replaceAll('{instituicao}', institution)
@@ -119,7 +150,7 @@ export function buildWelcomeLetter({ student, header, texts, passwordRules }) {
   [
     ['Código de utilizador', student.code],
     ['Palavra-passe inicial',
-      student.password || 'o número de telefone indicado na inscrição, sem o prefixo +258'],
+      student.password || 'o número de telefone indicado no registo, sem o prefixo +258'],
   ].forEach(([label, value]) => {
     const prefix = `${label}: `;
     write(prefix, 12, 'normal', margin + 6, 'left');
@@ -163,16 +194,17 @@ export function buildWelcomeLetter({ student, header, texts, passwordRules }) {
 }
 
 /** Lê o cabeçalho e os textos actuais e devolve o PDF; `texts` permite pré-visualizar alterações. */
-export async function createWelcomeLetter(student, texts) {
+export async function createWelcomeLetter(student, texts, audience = 'STUDENT') {
   const [header, saved] = await Promise.all([
     loadReportHeader(),
-    getWelcomeLetter().catch(() => ({})),
+    getWelcomeLetter(audience).catch(() => ({})),
   ]);
   return buildWelcomeLetter({
     student,
     header,
     texts: texts ?? saved.texts,
     passwordRules: saved.passwordRules,
+    audience,
   });
 }
 

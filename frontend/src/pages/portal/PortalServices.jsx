@@ -1,4 +1,4 @@
-import { getPortalServices } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
@@ -8,7 +8,8 @@ import { usePortalData } from './portalUtils';
 const yesNo = (value) => (value ? 'Sim' : 'Não');
 
 export default function PortalServices() {
-  const { data, loading, error } = usePortalData(getPortalServices);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.services);
 
   if (loading) return <p className="portal-loading">A carregar…</p>;
   if (error) return <p className="portal-error">{error}</p>;

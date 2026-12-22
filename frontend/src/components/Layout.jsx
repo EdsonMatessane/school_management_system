@@ -521,7 +521,11 @@ const staffLinks = [
       links: staffAttendanceLinks(id),
     },
   ],
-})).concat([staffDocumentsGroup, staffLeaveGroup]);
+})).concat([
+  staffDocumentsGroup,
+  staffLeaveGroup,
+  { id: 'staff-cards', label: 'Gestão de Cartões', icon: CreditCard },
+]);
 
 const financeGroups = [
   {

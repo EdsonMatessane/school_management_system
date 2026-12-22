@@ -1,7 +1,7 @@
 import { displayGrade } from '../../utils/grade';
 import { useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalAcademics } from '../../services/api';
+import { usePortal } from './portalSource';
 import { displayText } from '../../utils/displayText';
 import PortalTable from './PortalTable';
 import { usePortalData } from './portalUtils';
@@ -62,7 +62,8 @@ function GradeTable({ rows, empty }) {
 }
 
 export default function PortalAcademics() {
-  const { data, loading, error } = usePortalData(getPortalAcademics);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.academics);
   const [tab, setTab] = useState('tests');
 
   if (loading) return <p className="portal-loading">A carregar…</p>;

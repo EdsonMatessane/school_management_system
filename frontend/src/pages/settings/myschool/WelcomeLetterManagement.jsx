@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, TextField } from '@mui/material';
+import { Alert, Button, Tab, Tabs, TextField } from '@mui/material';
 import SettingsFormDialog from '../../../components/SettingsFormDialog';
 import SettingsValuesTable from '../../../components/SettingsValuesTable';
 import { getWelcomeLetter, updateWelcomeLetter } from '../../../services/api';
-import { createWelcomeLetter, DEFAULT_WELCOME_TEXTS } from '../../../utils/welcomeLetter';
+import { createWelcomeLetter, welcomeDefaults } from '../../../utils/welcomeLetter';
 
 const fields = [
   ['title', 'Título'],
@@ -15,7 +15,11 @@ const fields = [
   ['signature', 'Assinatura'],
 ];
 
-const sample = { code: 'CACOIN202601', name: 'Nome do Estudante', password: '840000000' };
+const audiences = [
+  ['STUDENT', 'Estudante', { code: 'CACOIN202601', name: 'Nome do Estudante', password: '840000000' }],
+  ['TEACHER', 'Professor', { code: 'PROF0001', name: 'Nome do Professor', password: '840000000' }],
+  ['STAFF', 'Funcionário', { code: 'HR0001', name: 'Nome do Funcionário', password: '840000000' }],
+];
 
 const messageOf = (error) => (
   error.response?.data?.message || error.message || 'Não foi possível concluir a operação.'
@@ -23,6 +27,8 @@ const messageOf = (error) => (
 
 /** Minha Escola › Relatórios › Welcome Letter: textos editáveis e pré-visualização. */
 export default function WelcomeLetterManagement() {
+  const [tab, setTab] = useState(0);
+  const [audience, , sample] = audiences[tab];
   const [texts, setTexts] = useState(null);
   const [editing, setEditing] = useState(null);
   const [preview, setPreview] = useState('');
@@ -31,16 +37,21 @@ export default function WelcomeLetterManagement() {
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    getWelcomeLetter()
-      .then((loaded) => setTexts(loaded.texts ?? {}))
-      .catch((loadError) => setError(messageOf(loadError)));
-  }, []);
+    let active = true;
+    setTexts(null);
+    setPreview('');
+    setError('');
+    getWelcomeLetter(audience)
+      .then((loaded) => { if (active) setTexts(loaded.texts ?? {}); })
+      .catch((loadError) => { if (active) setError(messageOf(loadError)); });
+    return () => { active = false; };
+  }, [audience]);
 
   useEffect(() => {
     if (!texts) return undefined;
     let active = true;
     let url = '';
-    createWelcomeLetter(sample, texts)
+    createWelcomeLetter(sample, texts, audience)
       .then((doc) => {
         if (!active) return;
         url = URL.createObjectURL(doc.output('blob'));
@@ -51,13 +62,14 @@ export default function WelcomeLetterManagement() {
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texts]);
 
   const save = async (next, message) => {
     setSaving(true);
     setError('');
     try {
-      const saved = await updateWelcomeLetter(next);
+      const saved = await updateWelcomeLetter(next, audience);
       setTexts(saved.texts);
       setEditing(null);
       setNotice(message);
@@ -68,7 +80,7 @@ export default function WelcomeLetterManagement() {
     }
   };
 
-  const valueOf = (key) => texts?.[key] || DEFAULT_WELCOME_TEXTS[key];
+  const valueOf = (key) => texts?.[key] || welcomeDefaults(audience)[key];
 
   return (
     <section className="cacoin-course-page cacoin-settings-page">
@@ -83,6 +95,9 @@ export default function WelcomeLetterManagement() {
           </Button>
         </div>
       </header>
+      <Tabs value={tab} onChange={(_, value) => { setTab(value); setNotice(''); }} sx={{ mb: 2 }}>
+        {audiences.map(([key, label]) => <Tab key={key} label={label} />)}
+      </Tabs>
       {error && !editing && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
       <SettingsValuesTable

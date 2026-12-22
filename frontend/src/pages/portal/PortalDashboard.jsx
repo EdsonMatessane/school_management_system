@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GraduationCap, Wallet } from 'lucide-react';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalOverview } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
@@ -41,7 +41,8 @@ function KpiGroup({ icon: Icon, title, items }) {
 }
 
 export default function PortalDashboard({ onNavigate }) {
-  const { data, loading, error } = usePortalData(getPortalOverview);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.overview);
   const [tab, setTab] = useState('payments');
 
   if (loading) return <p className="portal-loading">A carregar…</p>;

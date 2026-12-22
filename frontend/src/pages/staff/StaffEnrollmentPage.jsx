@@ -54,6 +54,9 @@ import {
 import NotificationNumberFields from '../../components/NotificationNumberFields';
 import { AddressFields, PersonalInformationFields } from '../../components/PersonFormFields';
 import StandardTable from '../../components/StandardTable';
+import WelcomeLetterDialog from '../../components/WelcomeLetterDialog';
+import { staffLetterAudience } from '../../utils/staffLetter';
+import { initialPasswordOf } from '../../utils/welcomeLetter';
 
 const initialForm = {
   firstName: '',
@@ -154,6 +157,7 @@ export default function StaffEnrollmentPage({
   onSaved,
 }) {
   const [form, setForm] = useState(initialForm);
+  const [welcome, setWelcome] = useState(null);
   const [persistedStaff, setPersistedStaff] = useState(null);
   const [positions, setPositions] = useState([]);
   const [documentTypes, setDocumentTypes] = useState([]);
@@ -531,10 +535,22 @@ export default function StaffEnrollmentPage({
       const saved = currentStaff
         ? await updateStaff(staffType, currentStaff.id, formData)
         : await createStaff(staffType, formData);
-      if (hasCourseTab && tab !== tabNotifications) {
+      const stays = hasCourseTab && tab !== tabNotifications;
+      // Primeiro registo: abre a Welcome Letter; só depois de a fechar se sai do formulário.
+      if (!currentStaff) {
+        setWelcome({
+          person: {
+            code: saved.staffCode,
+            name: [request.firstName, request.surname].filter(Boolean).join(' '),
+            password: initialPasswordOf(request.phone, request.whatsappNumber, request.smsNumber),
+          },
+          done: stays ? null : () => onSaved(saved, false),
+        });
+      }
+      if (stays) {
         setPersistedStaff(saved);
         setTab(TAB_COURSE);
-      } else {
+      } else if (currentStaff) {
         onSaved(saved, Boolean(staff));
       }
     } catch (saveError) {
@@ -1031,6 +1047,15 @@ export default function StaffEnrollmentPage({
           </div>
         </form>
       )}
+      <WelcomeLetterDialog
+        student={welcome?.person ?? null}
+        audience={staffLetterAudience(staffType)}
+        onClose={() => {
+          const { done } = welcome;
+          setWelcome(null);
+          done?.();
+        }}
+      />
       <Dialog
         open={Boolean(courseToView)}
         onClose={() => setCourseToView(null)}

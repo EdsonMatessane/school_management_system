@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Textos da Welcome Letter que o administrador alterou (linha única). Um campo vazio usa o texto
+ * Textos da Welcome Letter que o administrador alterou (uma linha por modelo). Um campo vazio usa o texto
  * por omissão do sistema, definido no frontend. Não guarda dados de pessoas.
  */
 @Entity
@@ -19,10 +19,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class WelcomeLetter {
-  public static final long SINGLE_ID = 1L;
-
   @Id
-  private Long id = SINGLE_ID;
+  private Long id;
 
   @Column(columnDefinition = "TEXT")
   private String title;

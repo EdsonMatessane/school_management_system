@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalNotifications } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import PortalTable from './PortalTable';
@@ -21,7 +21,8 @@ const categories = [
 const categoryLabel = (id) => categories.find((item) => item.id === id)?.label ?? id;
 
 export default function PortalNotifications({ seen, onRead }) {
-  const { data, loading, error } = usePortalData(getPortalNotifications);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.notifications);
   const [category, setCategory] = useState('ALL');
   const [fresh, setFresh] = useState(() => new Set());
 

@@ -1,6 +1,6 @@
 import { Alert } from '@mui/material';
 import StatusBadge from '../../components/StatusBadge';
-import { getPortalAttendance } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import { formatMoney } from '../../utils/money';
@@ -9,7 +9,8 @@ import PortalTable from './PortalTable';
 import { attendanceLabel, usePortalData } from './portalUtils';
 
 export default function PortalAttendance() {
-  const { data, loading, error } = usePortalData(getPortalAttendance);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.attendance);
 
   if (loading) return <p className="portal-loading">A carregar…</p>;
   if (error) return <p className="portal-error">{error}</p>;

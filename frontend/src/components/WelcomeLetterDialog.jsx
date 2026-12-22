@@ -4,8 +4,8 @@ import { Download } from 'lucide-react';
 import { downloadFile } from '../utils/dataExport';
 import { createWelcomeLetter, welcomeLetterFileName } from '../utils/welcomeLetter';
 
-/** Pré-visualização grande da Welcome Letter do estudante acabado de inscrever. */
-export default function WelcomeLetterDialog({ student, onClose }) {
+/** Pré-visualização grande da Welcome Letter de quem acabou de ser inscrito. */
+export default function WelcomeLetterDialog({ student, audience = 'STUDENT', onClose }) {
   const [file, setFile] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -15,7 +15,7 @@ export default function WelcomeLetterDialog({ student, onClose }) {
     let url = '';
     setFile(null);
     setFailed(false);
-    createWelcomeLetter(student)
+    createWelcomeLetter(student, undefined, audience)
       .then((doc) => {
         if (!active) return;
         const blob = doc.output('blob');
@@ -27,7 +27,7 @@ export default function WelcomeLetterDialog({ student, onClose }) {
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [student]);
+  }, [student, audience]);
 
   return (
     <Dialog

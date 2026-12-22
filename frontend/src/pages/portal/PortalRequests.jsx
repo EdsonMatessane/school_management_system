@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   Button,
@@ -12,27 +12,24 @@ import {
 } from '@mui/material';
 import { Plus } from 'lucide-react';
 import StatusBadge from '../../components/StatusBadge';
-import {
-  createPortalRequest,
-  getPortalRequestAttachmentUrl,
-  getPortalEnrollments,
-  getPortalRequests,
-  getPortalRequestTypes,
-} from '../../services/api';
+import { createPortalRequest } from '../../services/api';
+import { usePortal } from './portalSource';
 import { toDisplayDate } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import PortalTable from './PortalTable';
 import { errorMessage, usePortalData } from './portalUtils';
 
-const loadPortalRequestData = async () => {
+const loadPortalRequestData = async (source) => {
   const [requests, types, courses] = await Promise.all([
-    getPortalRequests(), getPortalRequestTypes(), getPortalEnrollments(),
+    source.requests(), source.requestTypes(), source.enrollments(),
   ]);
   return { ...requests, types, courses };
 };
 
 export default function PortalRequests() {
-  const { data, loading, error, reload } = usePortalData(loadPortalRequestData);
+  const { source, readOnly } = usePortal();
+  const load = useCallback(() => loadPortalRequestData(source), [source]);
+  const { data, loading, error, reload } = usePortalData(load);
   const [open, setOpen] = useState(false);
   const [type, setType] = useState('');
   const [courseId, setCourseId] = useState('');
@@ -85,13 +82,15 @@ export default function PortalRequests() {
     <>
       <div className="portal-heading portal-heading-row">
         <h1>Pedidos</h1>
-        <Button
-          variant="contained"
-          startIcon={<Plus size={16} aria-hidden="true" />}
-          onClick={() => { setNotice(''); setOpen(true); }}
-        >
-          Novo pedido
-        </Button>
+        {!readOnly && (
+          <Button
+            variant="contained"
+            startIcon={<Plus size={16} aria-hidden="true" />}
+            onClick={() => { setNotice(''); setOpen(true); }}
+          >
+            Novo pedido
+          </Button>
+        )}
       </div>
 
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
@@ -109,7 +108,7 @@ export default function PortalRequests() {
               <td>
                 {row.attachments.length ? row.attachments.map((item) => (
                   <div key={item.id}>
-                    <a href={getPortalRequestAttachmentUrl(item.id)} target="_blank" rel="noreferrer">
+                    <a href={source.attachmentUrl(item.id)} target="_blank" rel="noreferrer">
                       {item.fileName}
                     </a>
                   </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Award, PartyPopper, ScrollText, Sparkles, Trophy } from 'lucide-react';
-import { getPortalAchievements } from '../../services/api';
+import { usePortal } from './portalSource';
 import { formatDateTime } from '../../utils/date';
 import { displayText } from '../../utils/displayText';
 import Celebration from './Celebration';
@@ -9,7 +9,8 @@ import { usePortalData } from './portalUtils';
 const MOTTO = 'Quem Investe No Conhecimento, Investe No Futuro';
 
 export default function PortalAchievements({ seen, onSeen }) {
-  const { data, loading, error } = usePortalData(getPortalAchievements);
+  const { source } = usePortal();
+  const { data, loading, error } = usePortalData(source.achievements);
   const [burst, setBurst] = useState(0);
   const [fresh, setFresh] = useState(() => new Set());
 
