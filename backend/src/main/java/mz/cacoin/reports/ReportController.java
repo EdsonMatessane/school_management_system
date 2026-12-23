@@ -236,7 +236,7 @@ public class ReportController {
     return table(items, cols);
   }
 
-  /** Vencimento no período; nos pagos conta a data do pagamento. */
+  /** Pendentes e em atraso: situação actual. Pagos: data do pagamento no período. */
   private Report charges(String type, Predicate<LocalDate> in, int year, Integer month,
       List<StudentEnrollment> all) {
     LocalDate end = month == null ? LocalDate.of(year, 12, 31) : YearMonth.of(year, month).atEndOfMonth();
@@ -253,7 +253,7 @@ public class ReportController {
       if (type.endsWith("paid")) return paid && paidInPeriod.contains(c.id());
       if (paid) return false;
       if (type.equals("debts-all")) return c.dueDate() == null || !c.dueDate().isAfter(end);
-      return in.test(c.dueDate()) && "OVERDUE".equals(c.status()) == type.endsWith("overdue");
+      return "OVERDUE".equals(c.status()) == type.endsWith("overdue");
     }).toList();
     return table(items, List.of(
         new Col<StudentFeeChargeResponse>("Código", c -> c.studentCode()),

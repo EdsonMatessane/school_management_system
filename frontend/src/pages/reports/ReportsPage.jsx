@@ -11,7 +11,10 @@ export default function ReportsPage({ annual = false }) {
   const [year, setYear] = useState(now.getFullYear());
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
-  const period = annual ? String(year) : `${month.label} de ${year}`;
+  const current = /-(pending|overdue)$/.test(type.id) || type.id === 'students-inactive';
+  const period = current
+    ? `Situação em ${now.toLocaleDateString('pt-MZ')}`
+    : annual ? String(year) : `${month.label} de ${year}`;
   const title = `Relatório ${annual ? 'anual' : 'mensal'} de ${type.label.toLowerCase()}`;
 
   useEffect(() => {
@@ -58,8 +61,8 @@ export default function ReportsPage({ annual = false }) {
       </header>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         {select('Relatório', type, reportTypes, setType, 340)}
-        {!annual && select('Mês', month, months, setMonth, 180)}
-        <TextField size="small" type="number" label="Ano" value={year} onChange={(event) => setYear(Number(event.target.value))} sx={{ width: 120 }} />
+        {!annual && !current && select('Mês', month, months, setMonth, 180)}
+        {!current && <TextField size="small" type="number" label="Ano" value={year} onChange={(event) => setYear(Number(event.target.value))} sx={{ width: 120 }} />}
       </div>
       {error && <Alert severity="error">{error}</Alert>}
       {!report && !error && <p>A carregar…</p>}
