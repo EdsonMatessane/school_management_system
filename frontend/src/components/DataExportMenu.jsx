@@ -19,6 +19,7 @@ export default function DataExportMenu({
   onError,
   onExportPdf,
   secondary,
+  summary,
 }) {
   const [anchor, setAnchor] = useState(null);
 
@@ -28,6 +29,10 @@ export default function DataExportMenu({
       ...row,
       reportRowNumber: index + 1,
     }));
+    if (summary && columns.length) {
+      const empty = Object.fromEntries(numberedColumns.map((column) => [column.key, '']));
+      numberedRows.push({ ...empty, [columns[0].key]: summary });
+    }
     const options = {
       columns: numberedColumns,
       rows: numberedRows,

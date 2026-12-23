@@ -53,6 +53,7 @@ export default function ReportsPage({ annual = false }) {
             rows={report?.rows ?? []}
             filename={`relatorio-${type.id}-${year}${annual ? '' : `-${month.id}`}`}
             title={title}
+            summary={report?.total ? `Saldo Total: ${report.total}` : undefined}
             details={[{ label: 'Período', value: period }, { label: 'Total de registos', value: report?.rows.length ?? 0 }]}
             disabled={!report?.rows.length}
             onError={(failure) => setError(failure.message)}
@@ -86,6 +87,7 @@ export default function ReportsPage({ annual = false }) {
           </Table>
         </TableContainer>
       )}
+      {report?.total && <p><strong>Saldo Total: {report.total}</strong></p>}
       {report && !report.rows.length && <p>Sem registos.</p>}
     </section>
   );

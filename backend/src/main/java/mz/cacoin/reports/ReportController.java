@@ -43,10 +43,15 @@ public class ReportController {
   private final StaffRepository staff;
   private final ExpenseRepository expenses;
   private final ExtraReports extras;
+  private final SuspensionRegistrationRepository suspensionRecords;
   private final SystemSettingsRepository settings;
 
   public record Column(String key, String label) {}
-  public record Report(List<Column> columns, List<Map<String, String>> rows) {}
+  public record Report(List<Column> columns, List<Map<String, String>> rows, String total) {
+    Report(List<Column> columns, List<Map<String, String>> rows) {
+      this(columns, rows, null);
+    }
+  }
   private record Col<T>(String label, Function<T, Object> value) {}
   private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -139,8 +144,10 @@ public class ReportController {
               .collect(java.util.stream.Collectors.joining(", "))),
           new Col<>("Data de Pedido", r -> r.requestDate()),
           new Col<>("Estado", r -> r.statusLabel())));
-      case "salaries" -> table(finance.listPayments(null).stream()
-          .filter(s -> in.test(s.month())).toList(), List.of(
+      case "salaries" -> {
+        List<SalaryPaymentResponse> paid = finance.listPayments(null).stream()
+            .filter(s -> in.test(s.month())).toList();
+        yield withTotal(table(paid, List.of(
           new Col<SalaryPaymentResponse>("Mês", s -> s.month()),
           new Col<>("Código do Funcionário", s -> s.staffCode()),
           new Col<>("Nome", s -> s.staffName()),
@@ -160,34 +167,61 @@ public class ReportController {
           new Col<>("Data/Hora de Processamento", s -> s.processedAt()),
           new Col<>("Confirmação do Recebimento", s -> s.confirmedAt() == null ? "Por confirmar"
               : text(s.confirmedAt()) + " - " + text(s.confirmedByName())),
-          new Col<>("Estado", s -> label(s.status()))));
-      case "staff-new" -> {
-        Map<Long, String> codes = new HashMap<>();
-        for (String group : List.of("hr", "teachers", "other"))
-          staffService.list(group).forEach(r -> codes.put(r.id(), r.staffCode()));
-        yield table(staff.findAll().stream().filter(s -> in.test(day.apply(s.getCreatedAt()))).toList(), List.of(
-            new Col<StaffMember>("Código do Funcionário", s -> codes.get(s.getId())),
-            new Col<>("Nome", s -> s.getFirstName() + " " + s.getSurname()),
-            new Col<>("Nome do Pai", s -> s.getFatherName()),
-            new Col<>("Nome da Mãe", s -> s.getMotherName()),
-            new Col<>("Género", s -> s.getGender()),
-            new Col<>("Data de Nascimento", s -> s.getBirthDate()),
-            new Col<>("Número de BI", s -> s.getBiNumber()),
-            new Col<>("Data de Emissão", s -> s.getIssueDate()),
-            new Col<>("Data de Validade", s -> s.getExpiryDate()),
-            new Col<>("NUIT", s -> s.getNuit()),
-            new Col<>("País", s -> s.getCountry()),
-            new Col<>("Província", s -> s.getAddressProvince()),
-            new Col<>("Distrito", s -> s.getAddressDistrict()),
-            new Col<>("Endereço", s -> s.getAddress()),
-            new Col<>("Telefone", s -> s.getPhone()),
-            new Col<>("Email", s -> s.getEmail()),
-            new Col<>("WhatsApp", s -> s.getWhatsappNumber()),
-            new Col<>("SMS", s -> s.getSmsNumber()),
-            new Col<>("Estado", s -> s.isActive() ? "Activo" : "Inactivo")));
+          new Col<>("Estado", s -> label(s.status())))), paid.stream().map(s -> s.paidAmount()));
       }
-      case "expenses" -> table(expenses.findAll().stream()
-          .filter(e -> in.test(e.getServiceDate())).toList(), List.of(
+      case "staff-new", "staff-all" -> {
+        List<StaffResponse> items = Stream.of("hr", "teachers", "other")
+            .flatMap(group -> staffService.list(group).stream())
+            .filter(r -> type.equals("staff-all") || in.test(day.apply(r.createdAt()))).toList();
+        yield table(items, List.of(
+            new Col<StaffResponse>("Código do Funcionário", r -> r.staffCode()),
+            new Col<>("Nome", r -> r.firstName() + " " + r.surname()),
+            new Col<>("Nome do Pai", r -> r.fatherName()),
+            new Col<>("Nome da Mãe", r -> r.motherName()),
+            new Col<>("Género", r -> r.gender()),
+            new Col<>("Data de Nascimento", r -> r.birthDate()),
+            new Col<>("Cargo", r -> r.positionName()),
+            new Col<>("Tipo de Documento", r -> r.documentTypeName()),
+            new Col<>("Número do Documento", r -> r.biNumber()),
+            new Col<>("Data de Emissão", r -> r.issueDate()),
+            new Col<>("Data de Validade", r -> r.expiryDate()),
+            new Col<>("NUIT", r -> r.nuit()),
+            new Col<>("País", r -> r.country()),
+            new Col<>("Naturalidade", r -> Stream.of(r.birthDistrict(), r.birthProvince())
+                .filter(v -> v != null && !v.isBlank()).collect(java.util.stream.Collectors.joining(", "))),
+            new Col<>("Província", r -> r.addressProvince()),
+            new Col<>("Distrito", r -> r.addressDistrict()),
+            new Col<>("Endereço", r -> r.address()),
+            new Col<>("Telefone", r -> r.phone()),
+            new Col<>("WhatsApp", r -> r.whatsappNumber()),
+            new Col<>("SMS", r -> r.smsNumber()),
+            new Col<>("Email", r -> r.email()),
+            new Col<>("Curso de Formação", r -> r.trainingCourse()),
+            new Col<>("Instituição", r -> r.institution()),
+            new Col<>("Ano de Ingresso", r -> r.entryYear()),
+            new Col<>("Ano de Término", r -> r.completionYear()),
+            new Col<>("Formação em Progresso", r -> r.trainingInProgress() ? "Sim" : "Não"),
+            new Col<>("Data de Registo", r -> day.apply(r.createdAt()))));
+      }
+      case "students-all" -> {
+        List<Row> items = new ArrayList<>();
+        students.findAll().forEach(st -> byStudent.getOrDefault(st.getId(), Collections.singletonList(null))
+            .forEach(e -> items.add(new Row(st, e))));
+        Set<Long> suspended = new HashSet<>();
+        suspensionRecords.findAll().stream().filter(r -> r.isSuspended())
+            .forEach(r -> suspended.add(r.getStudent().getId()));
+        Set<String> concluded = new HashSet<>();
+        graduates.findAll().forEach(g -> concluded.add(g.getStudent().getId() + ":" + g.getCourse().getId()));
+        yield full(items, day, true, List.of(new Col<Row>("Estado", r -> {
+          if (r.enrollment() != null && r.enrollment().getCourse() != null
+              && concluded.contains(r.student().getId() + ":" + r.enrollment().getCourse().getId())) return "Concluído";
+          if (suspended.contains(r.student().getId())) return "Trancado";
+          return r.student().isActive() ? "Activo" : "Inactivo";
+        })));
+      }
+      case "expenses" -> {
+        List<Expense> spent = expenses.findAll().stream().filter(e -> in.test(e.getServiceDate())).toList();
+        yield withTotal(table(spent, List.of(
           new Col<Expense>("Nome", e -> e.getName()),
           new Col<>("Tipo de Despesa", e -> e.getExpenseType() == null ? null : e.getExpenseType().getName()),
           new Col<>("Tipo de Serviço", e -> e.getServiceType() == null ? null : e.getServiceType().getName()),
@@ -195,14 +229,24 @@ public class ReportController {
           new Col<>("Descrição", e -> plain(e.getDescription())),
           new Col<>("Especificação", e -> plain(e.getSpecification())),
           new Col<>("Data do Serviço", e -> e.getServiceDate()),
-          new Col<>("Estado", e -> label(e.getStatus()))));
+          new Col<>("Estado", e -> label(e.getStatus())))), spent.stream().map(e -> e.getRequestedAmount()));
+      }
       default -> extras.build(type, in, day);
     };
   }
 
   private record Row(Student student, StudentEnrollment enrollment) {}
 
+  private static Report withTotal(Report report, Stream<BigDecimal> amounts) {
+    BigDecimal total = amounts.filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    return new Report(report.columns(), report.rows(), String.format(Locale.US, "%,.2f MZN", total));
+  }
+
   private Report full(List<Row> items, Function<Instant, LocalDate> day, boolean withFees) {
+    return full(items, day, withFees, List.of());
+  }
+
+  private Report full(List<Row> items, Function<Instant, LocalDate> day, boolean withFees, List<Col<Row>> extra) {
     List<Col<Row>> cols = new ArrayList<>(List.of(
         new Col<Row>("Código do Estudante", r -> code(r.student())),
         new Col<>("Nome", r -> name(r.student())),
@@ -237,6 +281,7 @@ public class ReportController {
         new Col<Row>("Tipo de Taxa de Inscrição", r -> of(r, StudentEnrollment::getEnrollmentFeeType)),
         new Col<Row>("Tipo de Valor do Manual", r -> of(r, StudentEnrollment::getManualFeeType)),
         new Col<Row>("Valor do Manual", r -> of(r, StudentEnrollment::getManualFeeAmount))));
+    cols.addAll(extra);
     return table(items, cols);
   }
 
@@ -259,7 +304,7 @@ public class ReportController {
       if (type.equals("debts-all")) return c.dueDate() == null || !c.dueDate().isAfter(end);
       return "OVERDUE".equals(c.status()) == type.endsWith("overdue");
     }).toList();
-    return table(items, List.of(
+    return withTotal(table(items, List.of(
         new Col<StudentFeeChargeResponse>("Código", c -> c.studentCode()),
         new Col<>("Estudante", c -> c.studentName()),
         new Col<>("Curso", c -> c.courseName()),
@@ -273,7 +318,8 @@ public class ReportController {
         new Col<>("Multa", c -> c.fineAmount()),
         new Col<>("Pago", c -> c.paidAmount()),
         new Col<>("Data limite", c -> c.dueDate()),
-        new Col<>("Estado", c -> label(c.status()))));
+        new Col<>("Estado", c -> label(c.status())))),
+        items.stream().map(c -> type.endsWith("paid") ? c.paidAmount() : c.balance()));
   }
 
   private static <T> List<Col<T>> study(Function<T, Student> student,
