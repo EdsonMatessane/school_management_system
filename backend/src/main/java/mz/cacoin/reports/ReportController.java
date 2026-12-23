@@ -32,6 +32,7 @@ public class ReportController {
   private final StudentFeeChargeRepository charges;
   private final StudentFeePaymentRepository payments;
   private final CertificateRepository certificates;
+  private final CertificateService certificateService;
   private final GraduateRepository graduates;
   private final GraduationRegistrationRepository graduations;
   private final SuspensionRegistrationService suspensions;
@@ -76,7 +77,7 @@ public class ReportController {
           "fees-paid", "debts-all" -> charges(type, in, year, month, all);
       case "graduates", "certificates-missing" -> {
         Set<Long> with = new HashSet<>();
-        certificates.findAll().stream().filter(c -> "Certificado".equals(kind(c)))
+        certificates.findAll().stream().filter(c -> "Certificado".equals(kind(c.getModelCode())))
             .forEach(c -> with.add(c.getStudentId()));
         yield table(graduates.findAll().stream().filter(g -> in.test(g.getGraduationDate())
             && (type.equals("graduates") || !with.contains(g.getStudent().getId()))).toList(),
@@ -88,17 +89,19 @@ public class ReportController {
       case "certificates", "honor-diplomas", "declarations" -> {
         String wanted = type.equals("certificates") ? "Certificado"
             : type.equals("declarations") ? "Declaração" : "Diploma de Honra";
-        Map<Long, Student> byId = new HashMap<>();
-        students.findAll().forEach(s -> byId.put(s.getId(), s));
-        yield table(certificates.findAll().stream()
-            .filter(c -> wanted.equals(kind(c)) && in.test(day.apply(c.getCreatedAt()))).toList(), List.of(
-            new Col<Certificate>("Número", c -> c.getCertificateNumber()),
-            new Col<>("Código do Estudante", c -> code(byId.get(c.getStudentId()))),
-            new Col<>("Nome", c -> name(byId.get(c.getStudentId()))),
-            new Col<>("Média final", c -> c.getFinalAverage()),
-            new Col<>("Emitido em", c -> day.apply(c.getCreatedAt())),
-            new Col<>("Impresso em", c -> day.apply(c.getPrintedAt())),
-            new Col<>("Entregue em", c -> day.apply(c.getDeliveredAt()))));
+        yield table(certificateService.list().stream()
+            .filter(c -> wanted.equals(kind(c.modelCode())) && in.test(day.apply(c.createdAt()))).toList(), List.of(
+            new Col<CertificateDtos.Response>("Número", c -> c.number()),
+            new Col<>("Código do Estudante", c -> c.studentCode()),
+            new Col<>("Nome", c -> c.studentName()),
+            new Col<>("Curso", c -> c.courseName()),
+            new Col<>("Categoria", c -> c.categoryName()),
+            new Col<>("Nível", c -> c.levelName()),
+            new Col<>("Modalidade", c -> c.modalityName()),
+            new Col<>("Média final", c -> c.finalAverage()),
+            new Col<>("Emitido em", c -> day.apply(c.createdAt())),
+            new Col<>("Impresso em", c -> day.apply(c.printedAt())),
+            new Col<>("Entregue em", c -> day.apply(c.deliveredAt()))));
       }
       case "graduation-registrations" -> table(graduations.findAll().stream()
           .filter(g -> in.test(day.apply(g.getCreatedAt()))).toList(),
@@ -351,8 +354,8 @@ public class ReportController {
     return s == null ? "—" : s.getFirstName() + " " + s.getSurname();
   }
 
-  static String kind(Certificate c) {
-    if (CertificateService.HONOR_DIPLOMA.equals(c.getModelCode())) return "Diploma de Honra";
-    return c.getModelCode().contains("DECLARATION") ? "Declaração" : "Certificado";
+  static String kind(String model) {
+    if (CertificateService.HONOR_DIPLOMA.equals(model)) return "Diploma de Honra";
+    return model.contains("DECLARATION") ? "Declaração" : "Certificado";
   }
 }

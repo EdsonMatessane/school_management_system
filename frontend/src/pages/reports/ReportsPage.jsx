@@ -66,8 +66,7 @@ export default function ReportsPage({ annual = false }) {
       </div>
       {error && <Alert severity="error">{error}</Alert>}
       {!report && !error && <p>A carregar…</p>}
-      {report && !report.rows.length && <p>Sem registos.</p>}
-      {report?.rows.length > 0 && (
+      {report && (
         <TableContainer sx={{ maxHeight: '65vh' }}>
           <Table size="small" stickyHeader sx={{ '& th, & td': { whiteSpace: 'nowrap' } }}>
             <TableHead>
@@ -87,6 +86,7 @@ export default function ReportsPage({ annual = false }) {
           </Table>
         </TableContainer>
       )}
+      {report && !report.rows.length && <p>Sem registos.</p>}
     </section>
   );
 }
