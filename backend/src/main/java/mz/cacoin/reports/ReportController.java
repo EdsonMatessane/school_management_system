@@ -42,6 +42,7 @@ public class ReportController {
   private final StaffService staffService;
   private final StaffRepository staff;
   private final ExpenseRepository expenses;
+  private final ExtraReports extras;
   private final SystemSettingsRepository settings;
 
   public record Column(String key, String label) {}
@@ -195,7 +196,7 @@ public class ReportController {
           new Col<>("Especificação", e -> plain(e.getSpecification())),
           new Col<>("Data do Serviço", e -> e.getServiceDate()),
           new Col<>("Estado", e -> label(e.getStatus()))));
-      default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Relatório desconhecido");
+      default -> extras.build(type, in, day);
     };
   }
 
@@ -262,6 +263,9 @@ public class ReportController {
         new Col<StudentFeeChargeResponse>("Código", c -> c.studentCode()),
         new Col<>("Estudante", c -> c.studentName()),
         new Col<>("Curso", c -> c.courseName()),
+        new Col<>("Categoria", c -> c.categoryName()),
+        new Col<>("Nível", c -> c.levelName()),
+        new Col<>("Modalidade", c -> c.modalityName()),
         new Col<>("Período", c -> c.periodLabel()),
         new Col<>(type.startsWith("monthly") ? "Tipo de Mensalidade" : "Tipo", c ->
             "MONTHLY".equals(c.feeType()) ? monthlyTypes.get(c.enrollmentId()) : c.description()),
@@ -338,7 +342,7 @@ public class ReportController {
     return new Report(columns, rows);
   }
 
-  private static String text(Object value) {
+  static String text(Object value) {
     if (value == null) return "—";
     if (value instanceof LocalDateTime time) return DATE.format(time) + String.format(" %02d:%02d", time.getHour(), time.getMinute());
     if (value instanceof LocalDate date) return DATE.format(date);

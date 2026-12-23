@@ -11,7 +11,7 @@ export default function ReportsPage({ annual = false }) {
   const [year, setYear] = useState(now.getFullYear());
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
-  const current = /-(pending|overdue)$/.test(type.id) || type.id === 'students-inactive';
+  const current = type.current || /-(pending|overdue)$/.test(type.id) || type.id === 'students-inactive';
   const period = current
     ? `Situação em ${now.toLocaleDateString('pt-MZ')}`
     : annual ? String(year) : `${month.label} de ${year}`;
