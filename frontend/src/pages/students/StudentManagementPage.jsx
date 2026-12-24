@@ -1,6 +1,6 @@
 import StudentCoursesPanel from '../../components/StudentCoursesPanel';
 import DetailList from '../../components/DetailList';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, Pencil, Plus, Power, Trash2, UsersRound } from 'lucide-react';
 import {
   Alert,
@@ -23,7 +23,6 @@ import DataExportMenu from '../../components/DataExportMenu';
 import { deleteStudent, getStudents, setStudentActive } from '../../services/api';
 import { filterBySearch } from '../../utils/search';
 import { toDisplayDate } from '../../utils/date';
-import Money from '../../components/Money';
 import { formatMoney as formatMoneyValue } from '../../utils/money';
 
 const columns = [
@@ -105,6 +104,49 @@ const courseDetailFields = [
   ['Valor do Manual', (student) => formatMoney(student.manualFeeAmount)],
 ];
 
+const studentColumns = columns.slice(0, columns.findIndex(({ key }) => key === 'courseName'));
+const courseColumns = exportColumns.slice(studentColumns.length);
+
+// Uma linha por curso; estudantes sem inscrição ficam com uma linha vazia.
+const coursesOf = (student) => (student.courses?.length ? student.courses : [null]);
+
+const studentValues = (student) => ({
+  studentCode: displayValue(student.studentCode),
+  name: displayValue([student.firstName, student.surname].filter(Boolean).join(' ')),
+  fatherName: displayValue(student.fatherName),
+  motherName: displayValue(student.motherName),
+  gender: displayValue(student.gender),
+  birthDate: displayValue(formatDate(student.birthDate)),
+  biNumber: displayValue(student.biNumber),
+  issueDate: displayValue(formatDate(student.issueDate)),
+  expiryDate: displayValue(formatDate(student.expiryDate)),
+  nuit: displayValue(student.nuit),
+  country: displayValue(student.country),
+  naturality: displayValue(joinLocation(student.birthDistrict, student.birthProvince)),
+  addressProvince: displayValue(student.addressProvince),
+  addressDistrict: displayValue(student.addressDistrict),
+  address: displayValue(student.address),
+  phone: displayValue(student.phone),
+  email: displayValue(student.email),
+  whatsappNumber: displayValue(student.whatsappNumber),
+  smsNumber: displayValue(student.smsNumber),
+});
+
+const courseValues = (student, course) => ({
+  courseName: displayValue(course?.courseName),
+  categoryName: displayValue(course?.categoryName),
+  levelName: displayValue(course?.levelName),
+  modalityName: displayValue(course?.modalityName),
+  duration: displayValue(formatDuration(course?.durationMonths)),
+  enrollmentDate: displayValue(formatDate(course?.enrollmentDate ?? student.enrollmentDate)),
+  monthlyFeeAmount: displayValue(formatMoney(course?.monthlyFeeAmount)),
+  monthlyFeeType: displayValue(course?.monthlyFeeType),
+  enrollmentFeeAmount: displayValue(formatMoney(course?.enrollmentFeeAmount)),
+  enrollmentFeeType: displayValue(course?.enrollmentFeeType),
+  manualFeeType: displayValue(course?.manualFeeType),
+  manualFeeAmount: displayValue(formatMoney(course?.manualFeeAmount)),
+});
+
 const getErrorMessage = (error) =>
   error.response?.data?.message || error.message || 'Não foi possível carregar os estudantes.';
 
@@ -114,23 +156,6 @@ function displayValue(value) {
 
 function formatDate(value) {
   return toDisplayDate(value);
-}
-
-function formatEnrollmentDate(value) {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  const parts = new Intl.DateTimeFormat('pt-MZ', {
-    timeZone: 'Africa/Maputo',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const part = (type) => parts.find((item) => item.type === type)?.value ?? '';
-  return `${part('day')}/${part('month')}/${part('year')} | ${part('hour')}:${part('minute')}`;
 }
 
 function joinLocation(district, province) {
@@ -189,50 +214,18 @@ export default function StudentManagementPage({
       students.filter((student) => (historyMode ? !student.active : student.active)),
       searchTerm,
       (student) => [
-      ...Object.values(student).filter((value) => value != null),
+      ...Object.values(student).filter((value) => value != null && typeof value !== 'object'),
       joinLocation(student.birthDistrict, student.birthProvince),
-      formatDuration(student.durationMonths),
-      formatMoney(student.monthlyFeeAmount),
-      formatMoney(student.enrollmentFeeAmount),
-      formatMoney(student.manualFeeAmount),
+      ...coursesOf(student).flatMap((course) => Object.values(courseValues(student, course))),
       ],
     ),
     [students, searchTerm, historyMode],
   );
 
-  const exportRows = useMemo(() => filteredStudents.map((student) => ({
-    studentCode: displayValue(student.studentCode),
-    name: displayValue([student.firstName, student.surname].filter(Boolean).join(' ')),
-    fatherName: displayValue(student.fatherName),
-    motherName: displayValue(student.motherName),
-    gender: displayValue(student.gender),
-    birthDate: displayValue(formatDate(student.birthDate)),
-    biNumber: displayValue(student.biNumber),
-    issueDate: displayValue(formatDate(student.issueDate)),
-    expiryDate: displayValue(formatDate(student.expiryDate)),
-    nuit: displayValue(student.nuit),
-    country: displayValue(student.country),
-    naturality: displayValue(joinLocation(student.birthDistrict, student.birthProvince)),
-    addressProvince: displayValue(student.addressProvince),
-    addressDistrict: displayValue(student.addressDistrict),
-    address: displayValue(student.address),
-    phone: displayValue(student.phone),
-    email: displayValue(student.email),
-    whatsappNumber: displayValue(student.whatsappNumber),
-    smsNumber: displayValue(student.smsNumber),
-    courseName: displayValue(student.courseName),
-    categoryName: displayValue(student.categoryName),
-    levelName: displayValue(student.levelName),
-    modalityName: displayValue(student.modalityName),
-    duration: displayValue(formatDuration(student.durationMonths)),
-    enrollmentDate: formatEnrollmentDate(student.enrollmentDate),
-    monthlyFeeAmount: displayValue(formatMoney(student.monthlyFeeAmount)),
-    monthlyFeeType: displayValue(student.monthlyFeeType),
-    enrollmentFeeAmount: displayValue(formatMoney(student.enrollmentFeeAmount)),
-    enrollmentFeeType: displayValue(student.enrollmentFeeType),
-    manualFeeType: displayValue(student.manualFeeType),
-    manualFeeAmount: displayValue(formatMoney(student.manualFeeAmount)),
-  })), [filteredStudents]);
+  const exportRows = useMemo(() => filteredStudents.flatMap((student) => {
+    const values = studentValues(student);
+    return coursesOf(student).map((course) => ({ ...values, ...courseValues(student, course) }));
+  }), [filteredStudents]);
 
   const confirmDelete = async () => {
     if (!studentToDelete) return;
@@ -296,6 +289,7 @@ export default function StudentManagementPage({
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       <StandardTable
+        className="cacoin-grouped-table"
         audit="Student"
         ariaLabel="Lista de estudantes"
         columns={columns}
@@ -308,96 +302,89 @@ export default function StudentManagementPage({
               : 'Ainda não existem estudantes ativos.'}
         loading={loading}
         rows={filteredStudents}
-        renderRow={(student, rowNumber) => (
-          <TableRow key={student.id} hover>
-            <TableCell>{rowNumber}</TableCell>
-            <TableCell>{student.studentCode}</TableCell>
-            <TableCell>
-              <span className="cacoin-level-name">
-                <UsersRound size={17} aria-hidden="true" />
-                {displayValue([student.firstName, student.surname].filter(Boolean).join(' '))}
-              </span>
-            </TableCell>
-            <TableCell>{displayValue(student.fatherName)}</TableCell>
-            <TableCell>{displayValue(student.motherName)}</TableCell>
-            <TableCell>{displayValue(student.gender)}</TableCell>
-            <TableCell>{displayValue(formatDate(student.birthDate))}</TableCell>
-            <TableCell>{displayValue(student.biNumber)}</TableCell>
-            <TableCell>{displayValue(formatDate(student.issueDate))}</TableCell>
-            <TableCell>{displayValue(formatDate(student.expiryDate))}</TableCell>
-            <TableCell>{displayValue(student.nuit)}</TableCell>
-            <TableCell>{displayValue(student.country)}</TableCell>
-            <TableCell>{displayValue(joinLocation(student.birthDistrict, student.birthProvince))}</TableCell>
-            <TableCell>{displayValue(student.addressProvince)}</TableCell>
-            <TableCell>{displayValue(student.addressDistrict)}</TableCell>
-            <TableCell>{displayValue(student.address)}</TableCell>
-            <TableCell>{displayValue(student.phone)}</TableCell>
-            <TableCell>{displayValue(student.email)}</TableCell>
-            <TableCell>{displayValue(student.whatsappNumber)}</TableCell>
-            <TableCell>{displayValue(student.smsNumber)}</TableCell>
-            <TableCell>{displayValue(student.courseName)}</TableCell>
-            <TableCell>{displayValue(student.categoryName)}</TableCell>
-            <TableCell>{displayValue(student.levelName)}</TableCell>
-            <TableCell>{displayValue(student.modalityName)}</TableCell>
-            <TableCell>{displayValue(formatDuration(student.durationMonths))}</TableCell>
-            <TableCell>{formatEnrollmentDate(student.enrollmentDate)}</TableCell>
-            <TableCell><Money value={student.monthlyFeeAmount} /></TableCell>
-            <TableCell>{displayValue(student.monthlyFeeType)}</TableCell>
-            <TableCell><Money value={student.enrollmentFeeAmount} /></TableCell>
-            <TableCell>{displayValue(student.enrollmentFeeType)}</TableCell>
-            <TableCell>{displayValue(student.manualFeeType)}</TableCell>
-            <TableCell><Money value={student.manualFeeAmount} /></TableCell>
-            <TableCell align="right">
-              <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
-                <Tooltip title="Ver dados do estudante">
-                  <IconButton
-                    aria-label={`Ver dados de ${student.studentCode}`}
-                    onClick={() => {
-                      setDetailsTab(0);
-                      setSelectedStudent(student);
-                    }}
-                  >
-                    <Eye size={17} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Editar estudante">
-                  <IconButton
-                    aria-label={`Editar ${student.studentCode}`}
-                    onClick={() => onEdit(student)}
-                  >
-                    <Pencil size={17} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={student.active ? 'Desativar estudante' : 'Ativar estudante'}>
-                  <span>
-                    <IconButton
-                      className={student.active
-                        ? 'cacoin-table-action-deactivate'
-                        : 'cacoin-table-action-activate'}
-                      aria-label={`${student.active ? 'Desativar' : 'Ativar'} ${student.studentCode}`}
-                      onClick={() => toggleStudentStatus(student)}
-                      disabled={updatingStatusId === student.id}
-                    >
-                      <Power size={17} />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-                {student.canDelete && (
-                  <Tooltip title="Apagar estudante">
-                    <IconButton
-                      className="cacoin-table-action-delete"
-                      aria-label={`Apagar ${student.studentCode}`}
-                      color="error"
-                      onClick={() => setStudentToDelete(student)}
-                    >
-                      <Trash2 size={17} />
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </Stack>
-            </TableCell>
-          </TableRow>
-        )}
+        renderRow={(student, rowNumber) => {
+          const courses = coursesOf(student);
+          const span = courses.length;
+          const values = studentValues(student);
+          return (
+            <Fragment key={student.id}>
+              {courses.map((course, index) => {
+                const details = courseValues(student, course);
+                return (
+                  <TableRow key={course?.enrollmentId ?? 'none'} className="cacoin-grouped-row">
+                    {index === 0 && (
+                      <>
+                        <TableCell rowSpan={span}>{rowNumber}</TableCell>
+                        {studentColumns.map(({ key }) => (
+                          <TableCell key={key} rowSpan={span}>
+                            {key === 'name' ? (
+                              <span className="cacoin-level-name">
+                                <UsersRound size={17} aria-hidden="true" />
+                                {values.name}
+                              </span>
+                            ) : values[key]}
+                          </TableCell>
+                        ))}
+                      </>
+                    )}
+                    {courseColumns.map(({ key }) => <TableCell key={key}>{details[key]}</TableCell>)}
+                    {index === 0 && (
+                    <TableCell align="right" rowSpan={span}>
+                      <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
+                        <Tooltip title="Ver dados do estudante">
+                          <IconButton
+                            aria-label={`Ver dados de ${student.studentCode}`}
+                            onClick={() => {
+                              setDetailsTab(0);
+                              setSelectedStudent(student);
+                            }}
+                          >
+                            <Eye size={17} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Editar estudante">
+                          <IconButton
+                            aria-label={`Editar ${student.studentCode}`}
+                            onClick={() => onEdit(student)}
+                          >
+                            <Pencil size={17} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={student.active ? 'Desativar estudante' : 'Ativar estudante'}>
+                          <span>
+                            <IconButton
+                              className={student.active
+                                ? 'cacoin-table-action-deactivate'
+                                : 'cacoin-table-action-activate'}
+                              aria-label={`${student.active ? 'Desativar' : 'Ativar'} ${student.studentCode}`}
+                              onClick={() => toggleStudentStatus(student)}
+                              disabled={updatingStatusId === student.id}
+                            >
+                              <Power size={17} />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
+                        {student.canDelete && (
+                          <Tooltip title="Apagar estudante">
+                            <IconButton
+                              className="cacoin-table-action-delete"
+                              aria-label={`Apagar ${student.studentCode}`}
+                              color="error"
+                              onClick={() => setStudentToDelete(student)}
+                            >
+                              <Trash2 size={17} />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                      </Stack>
+                    </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </Fragment>
+          );
+        }}
       />
 
       <Dialog

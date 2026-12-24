@@ -2423,3 +2423,12 @@ button:hover {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.cacoin-grouped-table .MuiTableBody-root .MuiTableCell-root {
+  border-right: 1px solid var(--border);
+}
+
+.cacoin-standard-table .cacoin-grouped-row > .MuiTableCell-root:not([rowspan]):first-child {
+  width: auto;
+  text-align: left;
+}

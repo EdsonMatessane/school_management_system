@@ -3,6 +3,7 @@ import { Alert, Autocomplete, Table, TableBody, TableCell, TableContainer, Table
 import DataExportMenu from '../../components/DataExportMenu';
 import { getReport } from '../../services/api';
 import { months, reportTypes } from './reportTypes';
+import { canMerge, groupStudentRows } from '../../utils/studentGrouping';
 
 export default function ReportsPage({ annual = false }) {
   const now = new Date();
@@ -26,6 +27,12 @@ export default function ReportsPage({ annual = false }) {
       .catch((failure) => active && setError(failure.response?.data?.message || failure.message));
     return () => { active = false; };
   }, [type, month, year, annual]);
+
+  // Mesmo agrupamento por estudante usado nas exportações.
+  const columns = [{ key: 'reportRowNumber', label: 'N.º' }, ...(report?.columns ?? [])];
+  const rows = (report?.rows ?? []).map((row, index) => ({ ...row, reportRowNumber: index + 1 }));
+  const grouped = groupStudentRows(columns, rows);
+  const groups = grouped?.groups ?? rows.map((row) => [row]);
 
   const select = (label, value, options, onChange, width) => (
     <Autocomplete
@@ -69,20 +76,22 @@ export default function ReportsPage({ annual = false }) {
       {!report && !error && <p>A carregar…</p>}
       {report && (
         <TableContainer sx={{ maxHeight: '65vh' }}>
-          <Table size="small" stickyHeader sx={{ '& th, & td': { whiteSpace: 'nowrap' } }}>
+          <Table size="small" stickyHeader sx={{ '& th, & td': { whiteSpace: 'nowrap' }, ...(grouped && { '& td': { whiteSpace: 'nowrap', border: 1, borderColor: 'divider' } }) }}>
             <TableHead>
               <TableRow>
-                <TableCell>N.º</TableCell>
-                {report.columns.map((column) => <TableCell key={column.key}>{column.label}</TableCell>)}
+                {columns.map((column) => <TableCell key={column.key}>{column.label}</TableCell>)}
               </TableRow>
             </TableHead>
             <TableBody>
-              {report.rows.map((row, index) => (
-                <TableRow key={index}>
-                  <TableCell>{index + 1}</TableCell>
-                  {report.columns.map((column) => <TableCell key={column.key}>{row[column.key]}</TableCell>)}
+              {groups.flatMap((group, groupIndex) => group.map((row, rowIndex) => (
+                <TableRow key={`${groupIndex}-${rowIndex}`}>
+                  {columns.map(({ key }) => {
+                    const merged = grouped && canMerge(grouped, group, key);
+                    if (merged && rowIndex > 0) return null;
+                    return <TableCell key={key} rowSpan={merged ? group.length : undefined}>{row[key]}</TableCell>;
+                  })}
                 </TableRow>
-              ))}
+              )))}
             </TableBody>
           </Table>
         </TableContainer>

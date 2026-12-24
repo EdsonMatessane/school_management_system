@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useState } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, useState } from 'react';
 import {
   Paper,
   Table,
@@ -28,6 +28,7 @@ const pageSizeOptions = [
 export default function StandardTable({
   audit: auditProp,
   ariaLabel,
+  className = '',
   columns,
   emptyMessage,
   loading = false,
@@ -53,11 +54,14 @@ export default function StandardTable({
   const withAudit = (element, row) => {
     if (!audit || !isValidElement(element)) return element;
     const target = auditTargetOf(row);
-    return cloneElement(
-      element,
+    // Um registo pode ocupar várias linhas: a auditoria fica na primeira, unida às restantes.
+    const lines = element.type === Fragment ? Children.toArray(element.props.children) : null;
+    const line = lines ? lines[0] : element;
+    const audited = cloneElement(
+      line,
       undefined,
-      ...Children.toArray(element.props.children),
-      <TableCell key="audit" align="right">
+      ...Children.toArray(line.props.children),
+      <TableCell key="audit" align="right" rowSpan={lines?.length}>
         {target && (
           <Tooltip title="Auditoria">
             <IconButton
@@ -71,10 +75,13 @@ export default function StandardTable({
         )}
       </TableCell>,
     );
+    return lines
+      ? cloneElement(element, undefined, audited, ...lines.slice(1))
+      : audited;
   };
 
   return (
-    <Paper className="cacoin-standard-table">
+    <Paper className={`cacoin-standard-table ${className}`}>
       <TableContainer className="cacoin-standard-table-scroll">
         <Table size="small" aria-label={ariaLabel}>
           <TableHead>

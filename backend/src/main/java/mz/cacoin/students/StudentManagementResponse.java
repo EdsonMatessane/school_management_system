@@ -41,4 +41,5 @@ public record StudentManagementResponse(
     BigDecimal manualFeeAmount,
     String whatsappNumber,
     String smsNumber,
-    boolean canDelete) {}
+    boolean canDelete,
+    java.util.List<StudentCourseResponse> courses) {}

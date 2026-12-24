@@ -61,7 +61,15 @@ public class StudentService {
 
   @Transactional(readOnly = true)
   public java.util.List<StudentManagementResponse> list() {
-    Map<Long, StudentEnrollment> latestEnrollmentByStudent = enrollments.findAllByOrderByCreatedAtDescIdDesc().stream()
+    java.util.List<StudentEnrollment> allEnrollments = enrollments.findAllByOrderByCreatedAtDescIdDesc();
+    Map<Long, java.util.List<StudentCourseResponse>> coursesByStudent = new java.util.HashMap<>();
+    for (int index = allEnrollments.size() - 1; index >= 0; index--) {
+      StudentEnrollment enrollment = allEnrollments.get(index);
+      coursesByStudent
+          .computeIfAbsent(enrollment.getStudent().getId(), key -> new java.util.ArrayList<>())
+          .add(toCourseResponse(enrollment));
+    }
+    Map<Long, StudentEnrollment> latestEnrollmentByStudent = allEnrollments.stream()
         .collect(Collectors.toMap(
             enrollment -> enrollment.getStudent().getId(),
             enrollment -> enrollment,
@@ -106,7 +114,8 @@ public class StudentService {
               enrollment == null ? null : enrollment.getManualFeeAmount(),
               student.getWhatsappNumber(),
               student.getSmsNumber(),
-              DeleteWindow.open(student.getCreatedAt()));
+              DeleteWindow.open(student.getCreatedAt()),
+              coursesByStudent.getOrDefault(student.getId(), java.util.List.of()));
         })
         .toList();
   }
@@ -418,22 +427,26 @@ public class StudentService {
   @Transactional(readOnly = true)
   public java.util.List<StudentCourseResponse> studentCourses(Long studentId) {
     return enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId).stream()
-        .map(enrollment -> new StudentCourseResponse(
-            enrollment.getId(),
-            enrollment.getCourse() == null ? null : enrollment.getCourse().getId(),
-            enrollment.getCourseName(),
-            enrollment.getCategoryName(),
-            enrollment.getLevelName(),
-            enrollment.getModalityName(),
-            enrollment.getEnrollmentDate(),
-            enrollment.getDurationMonths(),
-            enrollment.getMonthlyFeeType(),
-            enrollment.getMonthlyFeeAmount(),
-            enrollment.getEnrollmentFeeType(),
-            enrollment.getEnrollmentFeeAmount(),
-            enrollment.getManualFeeType(),
-            enrollment.getManualFeeAmount()))
+        .map(this::toCourseResponse)
         .toList();
+  }
+
+  private StudentCourseResponse toCourseResponse(StudentEnrollment enrollment) {
+    return new StudentCourseResponse(
+        enrollment.getId(),
+        enrollment.getCourse() == null ? null : enrollment.getCourse().getId(),
+        enrollment.getCourseName(),
+        enrollment.getCategoryName(),
+        enrollment.getLevelName(),
+        enrollment.getModalityName(),
+        enrollment.getEnrollmentDate(),
+        enrollment.getDurationMonths(),
+        enrollment.getMonthlyFeeType(),
+        enrollment.getMonthlyFeeAmount(),
+        enrollment.getEnrollmentFeeType(),
+        enrollment.getEnrollmentFeeAmount(),
+        enrollment.getManualFeeType(),
+        enrollment.getManualFeeAmount());
   }
 
   /** Inscreve um estudante já existente noutros cursos, com as taxas e mensalidades de cada um. */
