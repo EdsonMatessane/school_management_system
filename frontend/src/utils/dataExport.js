@@ -186,8 +186,59 @@ export function drawReportFooter(doc, footer, pageWidth, pageHeight) {
   }
 }
 
-export function exportTableToPdf({ columns, rows, filename, title, details = [], secondary }) {
-  if (!rows.length) throw new Error('Não há dados para exportar.');
+// Divide os estudantes por página para uma célula unida nunca ser cortada a meio.
+function paginateGroups(groups, columns, available) {
+  const lineHeight = (12 * 1.15 * 25.4) / 72;
+  const rowHeight = (row) => (
+    Math.max(...columns.map((column) => pdfCellLines(column, row).length)) * lineHeight + 3
+  );
+  const pages = [[]];
+  let used = rowHeight({}); // cabeçalho da tabela
+  const headerHeight = used;
+  const newPage = () => {
+    pages.push([]);
+    used = headerHeight;
+  };
+  groups.forEach((group, groupIndex) => {
+    const height = group.reduce((sum, row) => sum + rowHeight(row), 0);
+    if (used + height > available && pages.at(-1).length) newPage();
+    let part = { rows: [], groupIndex };
+    pages.at(-1).push(part);
+    group.forEach((row) => {
+      // Só acontece quando um único estudante não cabe numa página inteira.
+      if (used + rowHeight(row) > available && part.rows.length) {
+        newPage();
+        part = { rows: [], groupIndex };
+        pages.at(-1).push(part);
+      }
+      part.rows.push(row);
+      used += rowHeight(row);
+    });
+  });
+  return pages;
+}
+
+function mergedBody(grouped, parts, columns) {
+  return parts.flatMap(({ rows: group, groupIndex }) => group.map((row, rowIndex) => {
+    const fill = groupIndex % 2 ? { fillColor: [241, 246, 251] } : {};
+    return columns.flatMap((column) => {
+      const content = pdfCellLines(column, row).join('\n');
+      if (!canMerge(grouped, group, column.key)) {
+        const halign = grouped.mergeKeys.has(column.key) ? 'center' : 'left';
+        return [{ content, styles: { ...fill, halign } }];
+      }
+      if (rowIndex > 0) return [];
+      return [{ content, rowSpan: group.length, styles: { ...fill, halign: 'center' } }];
+    });
+  }));
+}
+
+export function exportTableToPdf(options) {
+  const { columns, filename, title, secondary } = options;
+  if (!options.rows.length) throw new Error('Não há dados para exportar.');
+  const grouped = groupStudentRows(columns, options.rows, options.details);
+  const rows = grouped?.rows ?? options.rows;
+  const details = grouped?.details ?? options.details ?? [];
   const { profile, footer, logo } = readReportConfiguration();
   const measureDoc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const widths = pdfColumnWidths(measureDoc, columns, rows);
@@ -233,9 +284,8 @@ export function exportTableToPdf({ columns, rows, filename, title, details = [],
   const tableTop = blockEnd + 5;
 
   const drawTable = (tableColumns, tableRows, tableWidths, startY) => {
-    autoTable(doc, {
+    const settings = {
       head: [tableColumns.map(({ label }) => singleLine(label))],
-      body: tableRows.map((row) => tableColumns.map((column) => pdfCellLines(column, row).join('\n'))),
       startY,
       margin: { top: tableTop, right: 10, bottom: 22, left: 10 },
       tableWidth: 'wrap',
@@ -266,6 +316,25 @@ export function exportTableToPdf({ columns, rows, filename, title, details = [],
         drawReportHeader(doc, profile, logo, pageWidth);
         drawReportFooter(doc, footer, pageWidth, pageHeight);
       },
+    };
+
+    if (grouped && tableRows === rows) {
+      paginateGroups(grouped.groups, tableColumns, pageHeight - tableTop - 22)
+        .forEach((parts, pageIndex) => {
+          if (pageIndex) doc.addPage();
+          autoTable(doc, {
+            ...settings,
+            startY: tableTop,
+            alternateRowStyles: {},
+            body: mergedBody(grouped, parts, tableColumns),
+          });
+        });
+      return;
+    }
+
+    autoTable(doc, {
+      ...settings,
+      body: tableRows.map((row) => tableColumns.map((column) => pdfCellLines(column, row).join('\n'))),
     });
   };
 
@@ -455,7 +524,11 @@ export function exportTableToXml({ columns, rows, filename, title, details = [],
   downloadFile(`\uFEFF${xml}`, `${filename}.xml`, 'application/xml;charset=utf-8');
 }
 
-export function exportTableToExcel({ columns, rows, filename, title, details = [], secondary }) {
+export function exportTableToExcel(options) {
+  const { columns, filename, title, secondary } = options;
+  const grouped = groupStudentRows(columns, options.rows, options.details);
+  const rows = grouped?.rows ?? options.rows;
+  const details = grouped?.details ?? options.details ?? [];
   const cell = (address, value, style) => (
     `<c r="${address}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`
   );
@@ -479,12 +552,40 @@ export function exportTableToExcel({ columns, rows, filename, title, details = [
   const headerRow = `<row r="${headerRowNumber}">${columns.map(({ label }, index) => (
     cell(`${columnName(index)}${headerRowNumber}`, label, 1)
   )).join('')}</row>`;
+  const studentMerges = [];
+  // Para cada linha, as colunas cujo valor já está numa célula unida acima.
+  const covered = new Map();
+  let firstRow = 3 + offset;
+  grouped?.groups.forEach((group) => {
+    columns.forEach(({ key }, columnIndex) => {
+      if (!canMerge(grouped, group, key)) return;
+      const column = columnName(columnIndex);
+      studentMerges.push(`${column}${firstRow}:${column}${firstRow + group.length - 1}`);
+      group.slice(1).forEach((row) => {
+        if (!covered.has(row)) covered.set(row, new Set());
+        covered.get(row).add(key);
+      });
+    });
+    firstRow += group.length;
+  });
   const dataRows = rows.map((row, rowIndex) => {
     const rowNumber = rowIndex + 3 + offset;
     return `<row r="${rowNumber}">${columns.map(({ key }, columnIndex) => (
-      cell(`${columnName(columnIndex)}${rowNumber}`, row[key] ?? '', 2)
+      cell(
+        `${columnName(columnIndex)}${rowNumber}`,
+        covered.get(row)?.has(key) ? '' : row[key] ?? '',
+        grouped?.mergeKeys.has(key) ? 4 : 2,
+      )
     )).join('')}</row>`;
   }).join('');
+  const mergeRefs = [
+    ...Array.from({ length: offset + 1 }, (_, index) => `A${index + 1}:${lastColumn}${index + 1}`),
+    ...studentMerges,
+  ];
+  // O filtro automático não funciona bem sobre células unidas.
+  const autoFilter = grouped
+    ? ''
+    : `<autoFilter ref="A${headerRowNumber}:${lastColumn}${rows.length + headerRowNumber}"/>`;
   const secondaryStart = rows.length + 4 + offset;
   const secondaryRows = secondary ? `<row r="${secondaryStart}">${secondary.columns.map(({ label }, index) => (
     cell(`${columnName(index)}${secondaryStart}`, label, 1)
@@ -496,8 +597,17 @@ export function exportTableToExcel({ columns, rows, filename, title, details = [
   }).join('')}` : '';
   const lastRow = secondary ? secondaryStart + secondary.rows.length : rows.length + 2 + offset;
   const dimensionColumn = columnName(Math.max(columns.length, secondary?.columns.length ?? 0) - 1);
+  // Largura de cada coluna conforme o texto mais comprido, para não ficar cortado.
+  const columnWidths = columns.map(({ key, label }, index) => {
+    const longest = rows.reduce(
+      (size, row) => Math.max(size, String(row[key] ?? '').length),
+      String(label).length,
+    );
+    const width = Math.min(60, longest + 4);
+    return `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`;
+  }).join('');
   const worksheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${dimensionColumn}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRowNumber}" topLeftCell="A${headerRowNumber + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>${titleRow}${detailRows}${headerRow}${dataRows}${secondaryRows}</sheetData><mergeCells count="${offset + 1}">${Array.from({ length: offset + 1 }, (_, index) => `<mergeCell ref="A${index + 1}:${lastColumn}${index + 1}"/>`).join('')}</mergeCells><autoFilter ref="A${headerRowNumber}:${lastColumn}${rows.length + headerRowNumber}"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${dimensionColumn}${lastRow}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRowNumber}" topLeftCell="A${headerRowNumber + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${columnWidths}</cols><sheetData>${titleRow}${detailRows}${headerRow}${dataRows}${secondaryRows}</sheetData>${autoFilter}<mergeCells count="${mergeRefs.length}">${mergeRefs.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells></worksheet>`;
   const files = [
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
@@ -510,7 +620,7 @@ export function exportTableToExcel({ columns, rows, filename, title, details = [
     ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="12"/><name val="Times New Roman"/><family val="1"/></font><font><b/><sz val="12"/><name val="Times New Roman"/><family val="1"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9EAF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="12"/><name val="Times New Roman"/><family val="1"/></font><font><b/><sz val="12"/><name val="Times New Roman"/><family val="1"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9EAF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
     ['xl/worksheets/sheet1.xml', worksheet],
   ];
   downloadFile(
@@ -520,6 +630,7 @@ export function exportTableToExcel({ columns, rows, filename, title, details = [
   );
 }
 import { schoolProfileKey } from './institution';
+import { canMerge, groupStudentRows } from './studentGrouping';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatDate } from './date';
