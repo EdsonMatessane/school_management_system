@@ -119,9 +119,10 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     finalAverage: 15,
     content: {
       courseName: course.name ?? '',
-      levelName: course.levelName ?? '',
-      period: 'Janeiro a Junho de 2026',
-      durationMonths: 6,
+      levelName: course.levelName || (model.examTable ? 'B1' : ''),
+      period: model.examTable ? 'Fevereiro de 2026 a Julho de 2027' : 'Janeiro a Junho de 2026',
+      durationMonths: model.examTable ? 18 : 6,
+      examScores: model.examTable ? { ERD: 16, EWR: 15, EGR: 17, ELI: 16, ESP: 15 } : {},
       issueDate: todayIso(),
       statements: [],
     },
@@ -323,7 +324,10 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                         option.studentId === value.studentId && option.courseId === value.courseId
                       )}
                       noOptionsText={isDiploma(model)
-                        ? 'Sem estudantes inscritos neste curso' : 'Sem estudantes por certificar'}
+                        ? 'Sem estudantes inscritos neste curso'
+                        : model?.examTable
+                          ? 'Sem estudantes de Inglês por certificar com todas as notas de exame'
+                          : 'Sem estudantes por certificar'}
                       renderInput={(params) => (
                         <TextField {...params} label="Estudante" size="small" />
                       )}

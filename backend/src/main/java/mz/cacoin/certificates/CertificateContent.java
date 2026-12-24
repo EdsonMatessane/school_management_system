@@ -1,6 +1,8 @@
 package mz.cacoin.certificates;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Informação do certificado. O curso, o período, a duração e o director vêm sempre do sistema
@@ -14,7 +16,15 @@ public record CertificateContent(
     String directorName,
     String issueDate,
     List<String> statements,
-    String levelName) {
+    String levelName,
+    Map<String, BigDecimal> examScores) {
+
+  public CertificateContent(
+      String courseName, String period, Integer durationMonths, String trainerName,
+      String directorName, String issueDate, List<String> statements, String levelName) {
+    this(courseName, period, durationMonths, trainerName, directorName, issueDate, statements,
+        levelName, Map.of());
+  }
 
   public CertificateContent(
       String courseName, String period, Integer durationMonths, String trainerName,
@@ -28,7 +38,8 @@ public record CertificateContent(
         clean(issueDate),
         statements == null ? List.of() : statements.stream()
             .map(CertificateContent::clean).filter(item -> !item.isEmpty()).toList(),
-        clean(levelName));
+        clean(levelName),
+        examScores == null ? Map.of() : examScores);
   }
 
   private static String clean(String value) {

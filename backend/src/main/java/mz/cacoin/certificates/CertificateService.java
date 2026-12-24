@@ -2,6 +2,7 @@ package mz.cacoin.certificates;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -53,6 +54,12 @@ public class CertificateService {
 
   public static final String TEACHING_METHODOLOGIES = "TEACHING_METHODOLOGIES";
 
+  /** Certificado de Curso de Inglês (QECR), com as notas dos exames no verso. */
+  public static final String ENGLISH_COURSE_CERTIFICATE = "ENGLISH_COURSE_CERTIFICATE";
+
+  /** Componentes do exame de Inglês na pauta: Reading, Writing, Grammar, Listening e Speaking. */
+  private static final List<String> ENGLISH_EXAMS = List.of("ERD", "EWR", "EGR", "ELI", "ESP");
+
   /** Declaração de conclusão (modelo de declaração: número DEC e sem dizeres adicionais). */
   public static final String MANDARIN_LEVEL_1_DECLARATION = "MANDARIN_LEVEL_1_DECLARATION";
 
@@ -90,6 +97,7 @@ public class CertificateService {
       new Model(HONOR_DIPLOMA, "Diploma de Honra"),
       new Model(INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"),
       new Model(TEACHING_METHODOLOGIES, "Certificado de Metodologias de Ensino"),
+      new Model(ENGLISH_COURSE_CERTIFICATE, "Certificado de Curso de Inglês"),
       new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Mandarim Nível-I"),
       new Model(ENGLISH_LEVEL_DECLARATION, "Declaração Nível de Curso de Inglês"),
       new Model(INFORMATICS_LEVEL_DECLARATION,
@@ -142,6 +150,7 @@ public class CertificateService {
       if (certifiedPautas.contains(pauta.id())
           || certifiedCourses.contains(studentCourseKey(pauta))) continue;
       if (!fitsCourse(model, pauta.courseName())) continue;
+      if (ENGLISH_COURSE_CERTIFICATE.equals(model) && examScoresOf(pauta).isEmpty()) continue;
       StudentEnrollment enrollment = enrollmentOf(pauta.studentId(), pauta.courseId());
       LocalDate[] period = periodOf(enrollment);
       result.add(new Candidate(
@@ -194,12 +203,16 @@ public class CertificateService {
     }
     if (!fitsCourse(model, pauta.courseName())) {
       throw bad(switch (model) {
+        case ENGLISH_COURSE_CERTIFICATE -> "Este certificado só se aplica a estudantes do curso de Inglês";
         case ENGLISH_LEVEL_DECLARATION -> "Esta declaração só se aplica a estudantes do curso de Inglês";
         case INFORMATICS_LEVEL_DECLARATION, INFORMATICS_LEVEL_DECLARATION_2,
             INFORMATICS_BASIC_ADVANCED_DECLARATION_1, INFORMATICS_BASIC_ADVANCED_DECLARATION_2 ->
             "Esta declaração só se aplica a estudantes do curso de Informática";
         default -> "Esta declaração só se aplica a estudantes do curso de Língua Mandarim";
       });
+    }
+    if (ENGLISH_COURSE_CERTIFICATE.equals(model) && examScoresOf(pauta).isEmpty()) {
+      throw bad("A pauta não tem as notas dos exames de Reading, Writing, Grammar, Listening e Speaking");
     }
     Student student = students.findById(pauta.studentId())
         .orElseThrow(() -> bad("O estudante não foi encontrado"));
@@ -433,6 +446,17 @@ public class CertificateService {
         java.math.RoundingMode.HALF_UP).intValue();
   }
 
+  /** Notas dos cinco exames de Inglês lançadas na pauta; vazio se faltar alguma. */
+  private static Map<String, BigDecimal> examScoresOf(PautaResponse pauta) {
+    Map<String, BigDecimal> scores = new LinkedHashMap<>();
+    if (pauta.fields() != null) {
+      pauta.fields().stream()
+          .filter(field -> ENGLISH_EXAMS.contains(field.code()) && field.value() != null)
+          .forEach(field -> scores.put(field.code(), field.value()));
+    }
+    return scores.size() == ENGLISH_EXAMS.size() ? scores : Map.of();
+  }
+
   /** Inscrição do estudante no curso (a mais recente com data de inscrição). */
   private StudentEnrollment enrollmentOf(Long studentId, Long courseId) {
     return enrollments.findAllByStudentIdOrderByCreatedAtDescIdDesc(studentId).stream()
@@ -485,7 +509,7 @@ public class CertificateService {
     if (period.isEmpty()) period = String.valueOf(pauta.academicYear());
     return merged(new CertificateContent(
         pauta.courseName(), period, durationOf(enrollment), "", DIRECTOR_NAME, "", List.of(),
-        pauta.levelName()),
+        pauta.levelName(), examScoresOf(pauta)),
         requested);
   }
 
@@ -503,7 +527,7 @@ public class CertificateService {
     List<String> statements = extra == null ? base.normalized().statements() : extra.statements();
     return new CertificateContent(
         base.courseName(), base.period(), base.durationMonths(), "", DIRECTOR_NAME,
-        issueDate, statements, base.levelName()).normalized();
+        issueDate, statements, base.levelName(), base.examScores()).normalized();
   }
 
   /** As declarações e o diploma não têm página 2: não levam dizeres adicionais. */
@@ -538,7 +562,10 @@ public class CertificateService {
   /** Declarações específicas de um curso só se aplicam a esse curso. */
   private static boolean fitsCourse(String model, String courseName) {
     if (MANDARIN_LEVEL_1_DECLARATION.equals(model)) return isMandarin(courseName);
-    if (ENGLISH_LEVEL_DECLARATION.equals(model)) return isEnglish(courseName);
+    if (ENGLISH_LEVEL_DECLARATION.equals(model)
+        || ENGLISH_COURSE_CERTIFICATE.equals(model)) {
+      return isEnglish(courseName);
+    }
     if (INFORMATICS_LEVEL_DECLARATION.equals(model)
         || INFORMATICS_BASIC_ADVANCED_DECLARATION_1.equals(model)) {
       return plain(courseName).contains("informatic");

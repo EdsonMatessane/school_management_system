@@ -47,6 +47,38 @@ function informaticsParagraphs2({ studentName, courseName, issueDate }, course) 
   ];
 }
 
+/** Exames do curso de Inglês (códigos das colunas da pauta), pela ordem da tabela do verso. */
+export const ENGLISH_EXAMS = [
+  ['ERD', 'Reading (Leitura)'],
+  ['EWR', 'Writing (Escrita)'],
+  ['EGR', 'Grammar (Gramática)'],
+  ['ELI', 'Listening (Compreensão Oral)'],
+  ['ESP', 'Speaking (Expressão Oral)'],
+];
+
+function englishSentence(content, average, studentName) {
+  const level = String(content.levelName ?? '').replace(/^n[íi]vel\s*[-:]?\s*/i, '');
+  const duration = longDurationText(content.durationMonths);
+  const value = gradeText(average).replace(/\s+valor(es)?$/, '');
+  return [
+    { text: 'A ' },
+    { text: CERTIFICATE_INSTITUTION, bold: true },
+    { text: ' certifica que o(a) senhor(a) ' },
+    { text: studentName, bold: true },
+    { text: ' concluiu o curso de ' },
+    { text: 'LÍNGUA INGLESA', bold: true },
+    { text: ' - Nível ' },
+    { text: level, bold: true },
+    { text: ', de acordo com o Quadro Europeu Comum de Referência para as Línguas (QECR)' },
+    ...(duration ? [{ text: ', com a duração de ' }, { text: duration, bold: true }] : []),
+    { text: ', no período de ' },
+    { text: content.period, bold: true },
+    { text: ', tendo obtido a média final de ' },
+    { text: value, bold: true },
+    { text: Number(average) === 1 ? ' valor.' : ' valores.' },
+  ];
+}
+
 export const certificateModels = [
   {
     // Qualquer curso e nível, sem pauta nem restrições; numeração DH000001.
@@ -76,6 +108,15 @@ export const certificateModels = [
       'Aprendizagem e atendimento às particularidades do aluno;',
       'Avaliação das aprendizagens e construção de instrumentos.',
     ],
+  },
+  {
+    // Mesmo desenho do certificado de Informática; texto próprio e notas dos exames no verso.
+    code: 'ENGLISH_COURSE_CERTIFICATE',
+    name: 'Certificado de Curso de Inglês',
+    title: 'CERTIFICADO',
+    subtitle: 'DE CONCLUSÃO',
+    sentenceOf: englishSentence,
+    examTable: true,
   },
   {
     // Declaração (A4 vertical, página única, numeração própria CACOIN-{ano}-DEC0001).
@@ -335,6 +376,18 @@ export const durationText = (months) => {
   const value = Number(months);
   if (!value || value < 1) return '';
   return `${value} ${value === 1 ? 'mês' : 'meses'}`;
+};
+
+/** «6 meses», «1 ano», «1 ano e 6 meses». */
+export const longDurationText = (months) => {
+  const total = Number(months);
+  if (!total || total < 1) return '';
+  const years = Math.floor(total / 12);
+  const rest = total % 12;
+  return [
+    years ? `${years} ${years === 1 ? 'ano' : 'anos'}` : '',
+    rest ? durationText(rest) : '',
+  ].filter(Boolean).join(' e ');
 };
 
 /** Nome que assina todos os certificados (não editável). */

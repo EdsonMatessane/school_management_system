@@ -6,6 +6,7 @@ import { buildDiplomaPdf } from './diplomaPdf';
 import {
   CERTIFICATE_DIRECTOR,
   CERTIFICATE_INSTITUTION,
+  ENGLISH_EXAMS,
   certificateModelOf,
   certificateSentence,
   declarationParagraphs,
@@ -252,7 +253,9 @@ function front(doc, certificate, model, student, institution) {
 
   // Dizeres fixos: vêm do sistema e não são editáveis.
   color(doc, '#444444');
-  const sentence = certificateSentence(certificate.content, certificate.finalAverage, student.name);
+  const sentence = (model.sentenceOf ?? certificateSentence)(
+    certificate.content, certificate.finalAverage, student.name,
+  );
   let size = 14;
   let lineHeight = 21;
   const probe = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
@@ -290,6 +293,63 @@ const wrap = (doc, text, size, maxWidth, style = 'normal') => {
   return doc.splitTextToSize(text, u(maxWidth));
 };
 
+/** Introdução e tabela das notas dos exames; devolve a altura onde o conteúdo pode continuar. */
+function examTable(doc, certificate, student) {
+  color(doc, '#444444');
+  const intro = [
+    { text: 'Seguem as qualificações do(a) estudante ' },
+    { text: student.name, bold: true },
+    { text: student.code ? ` (código ${student.code})` : '' },
+    { text: ', obtidas nos exames do curso de Língua Inglesa, avaliadas nas competências de '
+      + 'leitura, escrita, gramática, compreensão oral e expressão oral, numa escala de 0 a 20 valores:' },
+  ];
+  const lines = richParagraph(doc, intro, 150, 140, 380, 12, 16, 'left');
+
+  const left = 150;
+  const width = 380;
+  const split = 420; // início da coluna das notas
+  const rowH = 24;
+  const scores = certificate.content.examScores ?? {};
+  const rows = ENGLISH_EXAMS.map(([code, label]) => {
+    const raw = scores[code];
+    const value = raw === undefined || raw === null || raw === ''
+      ? '—' : Number(raw).toLocaleString('pt-PT', { maximumFractionDigits: 2 });
+    return [label, value];
+  });
+  const top = 140 + lines * 16;
+
+  const cell = (text, x, y, style, align = 'left') => {
+    doc.setFont(FONT, style);
+    doc.setFontSize(12 * PT);
+    doc.text(text, u(x), u(y), { align });
+  };
+  doc.setFillColor(...rgb(TEAL));
+  doc.rect(u(left), u(top), u(width), u(rowH), 'F');
+  color(doc, '#FFFFFF');
+  cell('Exame', left + 12, top + 16, 'bold');
+  cell('Nota (valores)', (split + left + width) / 2, top + 16, 'bold', 'center');
+
+  rows.forEach(([label, value], index) => {
+    const y = top + rowH * (index + 1);
+    if (index % 2) {
+      doc.setFillColor(242, 243, 245);
+      doc.rect(u(left), u(y), u(width), u(rowH), 'F');
+    }
+    color(doc, '#333333');
+    cell(label, left + 12, y + 16, 'normal');
+    cell(value, (split + left + width) / 2, y + 16, 'bold', 'center');
+  });
+
+  const bottom = top + rowH * (rows.length + 1);
+  doc.setDrawColor(190, 194, 199);
+  doc.setLineWidth(0.2);
+  for (let index = 1; index <= rows.length + 1; index += 1) {
+    doc.line(u(left), u(top + rowH * index), u(left + width), u(top + rowH * index));
+  }
+  [left, split, left + width].forEach((x) => doc.line(u(x), u(top), u(x), u(bottom)));
+  return bottom + 28;
+}
+
 function backPage(doc, certificate, model, student, first, queue) {
   const hasTopics = Boolean(model.topics?.length);
   corner(doc, 0.55, false);
@@ -299,7 +359,8 @@ function backPage(doc, certificate, model, student, first, queue) {
   let y = hasTopics ? 70 : 142;
   if (!hasTopics) {
     color(doc, TEAL);
-    spaced(doc, first ? 'INFORMAÇÕES ADICIONAIS' : 'OBSERVAÇÕES', 340, 92, 24, 3);
+    const heading = model.examTable ? 'QUALIFICAÇÕES' : 'INFORMAÇÕES ADICIONAIS';
+    spaced(doc, first ? heading : 'OBSERVAÇÕES', 340, 92, 24, 3);
     color(doc, '#555555');
     centered(doc, `Certificado N.º ${certificate.number}`, 340, 112, 11);
   }
@@ -312,7 +373,9 @@ function backPage(doc, certificate, model, student, first, queue) {
     }, 0);
     y = Math.max(70, (480 - blockHeight) / 2 + 6);
   }
-  if (first && !hasTopics) {
+  if (first && model.examTable) {
+    y = examTable(doc, certificate, student);
+  } else if (first && !hasTopics) {
     const rows = [
       ['Estudante', student.name],
       ['Código de estudante', student.code],
