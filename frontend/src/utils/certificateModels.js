@@ -1,5 +1,11 @@
 import { systemDate } from './systemDate';
 
+/** Línguas em que um documento pode ser gerado. */
+export const DOCUMENT_LANGUAGES = [
+  { code: 'pt', label: 'Português' },
+  { code: 'en', label: 'Inglês' },
+];
+
 // Base comum das declarações de Informática (texto longo, pode ocupar duas páginas).
 const informaticsBase = {
   kind: 'declaration',

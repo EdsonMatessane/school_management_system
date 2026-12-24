@@ -14,6 +14,68 @@ import {
   isDiploma,
   longDate,
 } from './certificateModels';
+import {
+  courseEn, englishModelOf, levelEn, longDateEn, mottoEn, periodEn,
+} from './certificateModelsEn';
+
+/** Textos fixos do desenho, por língua. */
+const LABELS = {
+  pt: {
+    footer: (number, date) => `N.º ${number} · Emitido em ${date}`,
+    number: (value) => `N.º ${value}`,
+    issued: (date) => `Emitido em ${date}`,
+    secretary: 'Secretaria',
+    director: 'Director Geral',
+    additional: 'INFORMAÇÕES ADICIONAIS',
+    qualifications: 'QUALIFICAÇÕES',
+    remarks: 'OBSERVAÇÕES',
+    statements: 'DIZERES',
+    certificateNumber: (number) => `Certificado N.º ${number}`,
+    exam: 'Exame',
+    mark: 'Nota (valores)',
+    examIntro: (name, code) => [
+      { text: 'Seguem as qualificações do(a) estudante ' },
+      { text: name, bold: true },
+      { text: code ? ` (código ${code})` : '' },
+      { text: ', obtidas nos exames do curso de Língua Inglesa, avaliadas nas competências de '
+        + 'leitura, escrita, gramática, compreensão oral e expressão oral, numa escala de 0 a 20 valores:' },
+    ],
+    rows: ['Estudante', 'Código de estudante', 'Curso', 'Período', 'Média final', 'Emitido em'],
+    average: (value) => `${value} valores`,
+    locale: 'pt-PT',
+  },
+  en: {
+    footer: (number, date) => `No. ${number} · Issued on ${date}`,
+    number: (value) => `No. ${value}`,
+    issued: (date) => `Issued on ${date}`,
+    secretary: 'Secretary',
+    director: 'General Director',
+    additional: 'ADDITIONAL INFORMATION',
+    qualifications: 'QUALIFICATIONS',
+    remarks: 'REMARKS',
+    statements: 'NOTES',
+    certificateNumber: (number) => `Certificate No. ${number}`,
+    exam: 'Exam',
+    mark: 'Mark (out of 20)',
+    examIntro: (name, code) => [
+      { text: 'The following are the results of student ' },
+      { text: name, bold: true },
+      { text: code ? ` (code ${code})` : '' },
+      { text: ' in the English Language course examinations, assessing reading, writing, grammar, '
+        + 'listening and speaking skills, on a scale of 0 to 20:' },
+    ],
+    rows: ['Student', 'Student code', 'Course', 'Period', 'Final average', 'Issued on'],
+    average: (value) => `${value} out of 20`,
+    locale: 'en-GB',
+  },
+};
+
+const languageOf = (certificate) => (certificate.content?.language === 'en' ? 'en' : 'pt');
+const labelsOf = (certificate) => LABELS[languageOf(certificate)];
+const localizedModelOf = (certificate) => {
+  const model = certificateModelOf(certificate.modelCode);
+  return languageOf(certificate) === 'en' ? englishModelOf(model) : model;
+};
 
 // O modelo foi desenhado em 680 x 480; o PDF é A4 horizontal (297 x 210 mm). As declarações usam
 // a mesma escala em A4 vertical (480 x 680 unidades).
@@ -184,7 +246,7 @@ function footer(doc, certificate) {
   color(doc, '#555555');
   centered(
     doc,
-    `N.º ${certificate.number} · Emitido em ${toDisplayDate(certificate.content.issueDate)}`,
+    labelsOf(certificate).footer(certificate.number, toDisplayDate(certificate.content.issueDate)),
     340, 460, 11,
   );
 }
@@ -269,8 +331,8 @@ function front(doc, certificate, model, student, institution) {
 
   // Assinaturas: Secretaria (esquerda) e Director Geral (direita), rótulo por cima da linha.
   color(doc, '#333333');
-  spaced(doc, 'Secretaria', 190, 352, 11, 2);
-  spaced(doc, 'Director Geral', 490, 352, 11, 2);
+  spaced(doc, labelsOf(certificate).secretary, 190, 352, 11, 2);
+  spaced(doc, labelsOf(certificate).director, 490, 352, 11, 2);
   doc.setDrawColor(51, 51, 51);
   doc.setLineWidth(0.2);
   doc.line(u(120), u(384), u(260), u(384));
@@ -296,13 +358,8 @@ const wrap = (doc, text, size, maxWidth, style = 'normal') => {
 /** Introdução e tabela das notas dos exames; devolve a altura onde o conteúdo pode continuar. */
 function examTable(doc, certificate, student) {
   color(doc, '#444444');
-  const intro = [
-    { text: 'Seguem as qualificações do(a) estudante ' },
-    { text: student.name, bold: true },
-    { text: student.code ? ` (código ${student.code})` : '' },
-    { text: ', obtidas nos exames do curso de Língua Inglesa, avaliadas nas competências de '
-      + 'leitura, escrita, gramática, compreensão oral e expressão oral, numa escala de 0 a 20 valores:' },
-  ];
+  const labels = labelsOf(certificate);
+  const intro = labels.examIntro(student.name, student.code);
   const lines = richParagraph(doc, intro, 150, 140, 380, 12, 16, 'left');
 
   const left = 150;
@@ -313,8 +370,9 @@ function examTable(doc, certificate, student) {
   const rows = ENGLISH_EXAMS.map(([code, label]) => {
     const raw = scores[code];
     const value = raw === undefined || raw === null || raw === ''
-      ? '—' : Number(raw).toLocaleString('pt-PT', { maximumFractionDigits: 2 });
-    return [label, value];
+      ? '—' : Number(raw).toLocaleString(labels.locale, { maximumFractionDigits: 2 });
+    // «Reading (Leitura)» → «Reading» na versão inglesa.
+    return [languageOf(certificate) === 'en' ? label.replace(/\s*\(.*\)$/, '') : label, value];
   });
   const top = 140 + lines * 16;
 
@@ -326,8 +384,8 @@ function examTable(doc, certificate, student) {
   doc.setFillColor(...rgb(TEAL));
   doc.rect(u(left), u(top), u(width), u(rowH), 'F');
   color(doc, '#FFFFFF');
-  cell('Exame', left + 12, top + 16, 'bold');
-  cell('Nota (valores)', (split + left + width) / 2, top + 16, 'bold', 'center');
+  cell(labels.exam, left + 12, top + 16, 'bold');
+  cell(labels.mark, (split + left + width) / 2, top + 16, 'bold', 'center');
 
   rows.forEach(([label, value], index) => {
     const y = top + rowH * (index + 1);
@@ -359,10 +417,11 @@ function backPage(doc, certificate, model, student, first, queue) {
   let y = hasTopics ? 70 : 142;
   if (!hasTopics) {
     color(doc, TEAL);
-    const heading = model.examTable ? 'QUALIFICAÇÕES' : 'INFORMAÇÕES ADICIONAIS';
-    spaced(doc, first ? heading : 'OBSERVAÇÕES', 340, 92, 24, 3);
+    const labels = labelsOf(certificate);
+    const heading = model.examTable ? labels.qualifications : labels.additional;
+    spaced(doc, first ? heading : labels.remarks, 340, 92, 24, 3);
     color(doc, '#555555');
-    centered(doc, `Certificado N.º ${certificate.number}`, 340, 112, 11);
+    centered(doc, labels.certificateNumber(certificate.number), 340, 112, 11);
   }
   if (hasTopics && first) {
     const blockHeight = queue.reduce((sum, item) => {
@@ -376,14 +435,19 @@ function backPage(doc, certificate, model, student, first, queue) {
   if (first && model.examTable) {
     y = examTable(doc, certificate, student);
   } else if (first && !hasTopics) {
-    const rows = [
-      ['Estudante', student.name],
-      ['Código de estudante', student.code],
-      ['Curso', certificate.content.courseName],
-      ['Período', certificate.content.period],
-      ['Média final', `${certificate.finalAverage} valores`],
-      ['Emitido em', toDisplayDate(certificate.content.issueDate)],
-    ].filter(([, value]) => value);
+    const labels = labelsOf(certificate);
+    const english = languageOf(certificate) === 'en';
+    const { courseName, period, issueDate } = certificate.content;
+    const values = [
+      student.name,
+      student.code,
+      english ? courseEn(courseName) : courseName,
+      english ? periodEn(period) : period,
+      labels.average(certificate.finalAverage),
+      toDisplayDate(issueDate),
+    ];
+    const rows = labels.rows.map((label, index) => [label, values[index]])
+      .filter(([, value]) => value);
     const rowGap = 21;
     rows.forEach(([label, value]) => {
       color(doc, '#555555');
@@ -434,13 +498,13 @@ function backPage(doc, certificate, model, student, first, queue) {
   return rest;
 }
 
-const backQueue = (model, statements) => [
+const backQueue = (model, statements, labels) => [
   ...(model.topics?.length
     ? [{ kind: 'heading', text: model.topicsTitle },
       ...model.topics.map((text) => ({ kind: 'topic', text }))]
     : []),
   ...(statements.length
-    ? [{ kind: 'heading', text: 'DIZERES' },
+    ? [{ kind: 'heading', text: labels.statements },
       ...statements.map((text) => ({ kind: 'statement', text }))]
     : []),
 ];
@@ -484,7 +548,7 @@ function declarationPage(doc, certificate, model, student, institution) {
   color(doc, TEAL);
   centered(doc, model.subtitle, cx, 194, 20, 'bold');
   color(doc, '#555555');
-  centered(doc, `N.º ${certificate.number}`, cx, 218, 12);
+  centered(doc, labelsOf(certificate).number(certificate.number), cx, 218, 12);
 
   // Texto: blocos (parágrafo, título, item, data); o texto longo continua na página seguinte.
   const compact = Boolean(model.compact);
@@ -529,8 +593,8 @@ function declarationPage(doc, certificate, model, student, institution) {
     base = newPage() + 20;
   }
   color(doc, '#333333');
-  spaced(doc, 'Secretaria', 125, base, 11, 2);
-  spaced(doc, 'Director Geral', 355, base, 11, 2);
+  spaced(doc, labelsOf(certificate).secretary, 125, base, 11, 2);
+  spaced(doc, labelsOf(certificate).director, 355, base, 11, 2);
   doc.setDrawColor(51, 51, 51);
   doc.setLineWidth(0.2);
   doc.line(u(60), u(base + 26), u(190), u(base + 26));
@@ -547,7 +611,7 @@ function declarationPage(doc, certificate, model, student, institution) {
   );
   if (!compact) {
     color(doc, '#555555');
-    centered(doc, `Emitido em ${toDisplayDate(certificate.content.issueDate)}`, cx, base + 130, 11);
+    centered(doc, labelsOf(certificate).issued(toDisplayDate(certificate.content.issueDate)), cx, base + 130, 11);
   }
 }
 
@@ -556,13 +620,22 @@ function declarationPage(doc, certificate, model, student, institution) {
  * página 2 com as informações adicionais, os conteúdos fixos do modelo (se tiver) e os dizeres
  * acrescentados pelo administrador.
  */
-export function buildCertificatePdf(certificate, institution = {}) {
-  const model = certificateModelOf(certificate.modelCode);
+export function buildCertificatePdf(certificate, source = {}) {
+  // Na versão inglesa, o lema predefinido (também quando não há lema definido no diploma) é traduzido.
+  const fallback = isDiploma(certificateModelOf(certificate.modelCode))
+    ? 'Quem Investe no Conhecimento, Investe no Futuro' : source.slogan;
+  const institution = languageOf(certificate) === 'en'
+    ? { ...source, slogan: mottoEn(source.slogan || fallback) } : source;
+  const model = localizedModelOf(certificate);
   const student = { name: certificate.studentName, code: certificate.studentCode };
   if (isDiploma(model)) {
     return buildDiplomaPdf(certificate, institution, {
       qr: (doc, text, x, y, side) => drawQr(doc, text, x / K, y / K, side / K),
-      issuedOn: longDate(certificate.content.issueDate),
+      issuedOn: languageOf(certificate) === 'en'
+        ? longDateEn(certificate.content.issueDate) : longDate(certificate.content.issueDate),
+      english: languageOf(certificate) === 'en',
+      course: courseEn(certificate.content.courseName),
+      level: levelEn(certificate.content.levelName),
       director: CERTIFICATE_DIRECTOR,
       verifyUrl: `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
     });
@@ -576,7 +649,7 @@ export function buildCertificatePdf(certificate, institution = {}) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `${model.name} ${certificate.number}` });
   front(doc, certificate, model, student, institution);
-  let remaining = backQueue(model, certificate.content.statements ?? []);
+  let remaining = backQueue(model, certificate.content.statements ?? [], labelsOf(certificate));
   let first = true;
   do {
     doc.addPage();
@@ -598,7 +671,7 @@ const fileSafe = (value) => String(value ?? '')
  * {estudante}-{modelo}.
  */
 export const certificateFileName = (certificate) => {
-  const model = certificateModelOf(certificate.modelCode);
+  const model = localizedModelOf(certificate);
   if (isDiploma(model)) {
     // {número do diploma}-{número do estudante}-{nome}, p. ex. DH000001-202601-Edson Matessane.pdf
     const studentNumber = String(certificate.studentCode ?? '').replace(/^CACOIN/i, '');

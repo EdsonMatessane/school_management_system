@@ -17,7 +17,17 @@ public record CertificateContent(
     String issueDate,
     List<String> statements,
     String levelName,
-    Map<String, BigDecimal> examScores) {
+    Map<String, BigDecimal> examScores,
+    String language) {
+
+  /** Sem língua indicada (certificados antigos incluídos), o documento é em português. */
+  public CertificateContent(
+      String courseName, String period, Integer durationMonths, String trainerName,
+      String directorName, String issueDate, List<String> statements, String levelName,
+      Map<String, BigDecimal> examScores) {
+    this(courseName, period, durationMonths, trainerName, directorName, issueDate, statements,
+        levelName, examScores, "pt");
+  }
 
   public CertificateContent(
       String courseName, String period, Integer durationMonths, String trainerName,
@@ -39,7 +49,8 @@ public record CertificateContent(
         statements == null ? List.of() : statements.stream()
             .map(CertificateContent::clean).filter(item -> !item.isEmpty()).toList(),
         clean(levelName),
-        examScores == null ? Map.of() : examScores);
+        examScores == null ? Map.of() : examScores,
+        "en".equalsIgnoreCase(clean(language)) ? "en" : "pt");
   }
 
   private static String clean(String value) {

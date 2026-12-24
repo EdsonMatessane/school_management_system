@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
+  MenuItem,
   Stack,
   Tab,
   Tabs,
@@ -16,6 +17,7 @@ import {
 import { Plus, Trash2 } from 'lucide-react';
 import {
   CERTIFICATE_DIRECTOR,
+  DOCUMENT_LANGUAGES,
   certificateModelOf,
   certificateModels,
   durationText,
@@ -48,6 +50,8 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
   const editing = Boolean(certificate);
   const [tab, setTab] = useState(0);
   const [previewing, setPreviewing] = useState(false);
+  const [choosingLanguage, setChoosingLanguage] = useState(false);
+  const [language, setLanguage] = useState('');
   const [courses, setCourses] = useState([]);
   const [course, setCourse] = useState(null);
   const [model, setModel] = useState(null);
@@ -65,6 +69,9 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     setTab(0);
     setCourse(null);
     setCandidates([]);
+    setPreviewing(false);
+    setChoosingLanguage(false);
+    setLanguage(certificate ? certificate.content.language || 'pt' : '');
     if (certificate) {
       setModel(certificateModelOf(certificate.modelCode));
       setContent({ ...certificate.content, statements: [...(certificate.content.statements ?? [])] });
@@ -94,6 +101,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
   const changeCourse = useCallback((next) => {
     setCourse(next);
     setModel(null);
+    setLanguage('');
     setCandidate(null);
     setContent(emptyContent());
   }, []);
@@ -106,7 +114,15 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     setModel(next);
     setCandidate(null);
     setContent(emptyContent());
-    if (next) setPreviewing(true);
+    setLanguage('');
+    // Primeiro escolhe-se a língua; só depois aparece a pré-visualização.
+    if (next) setChoosingLanguage(true);
+  };
+
+  const chooseLanguage = (code) => {
+    setLanguage(code);
+    setChoosingLanguage(false);
+    setPreviewing(true);
   };
 
   // Exemplo com o curso escolhido, só para pré-visualizar o desenho do modelo.
@@ -125,8 +141,9 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
       examScores: model.examTable ? { ERD: 16, EWR: 15, EGR: 17, ELI: 16, ESP: 15 } : {},
       issueDate: todayIso(),
       statements: [],
+      language,
     },
-  } : null), [model, course]);
+  } : null), [model, course, language]);
 
   const pick = (next) => {
     setCandidate(next);
@@ -170,15 +187,19 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     setError('');
     try {
       const saved = editing
-        ? await updateCertificate(certificate.id, content)
+        ? await updateCertificate(certificate.id, { ...content, language })
         : await createCertificate(isDiploma(model)
           ? {
             modelCode: model.code,
             studentId: candidate.studentId,
             courseId: candidate.courseId,
-            content,
+            content: { ...content, language },
           }
-          : { pautaId: candidate.pautaId, modelCode: model.code, content });
+          : {
+            pautaId: candidate.pautaId,
+            modelCode: model.code,
+            content: { ...content, language },
+          });
       onSaved(saved, editing);
     } catch (saveError) {
       setError(errorMessage(saveError));
@@ -245,7 +266,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
   );
 
   const lastTab = tab === 2;
-  const nextDisabled = (tab === 0 && !course) || (tab === 1 && !model);
+  const nextDisabled = (tab === 0 && !course) || (tab === 1 && (!model || !language));
 
   return (
     <Dialog open={open} onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
@@ -265,7 +286,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
             <Tabs value={tab} onChange={(_, next) => setTab(next)} variant="fullWidth">
               <Tab label="Curso" />
               <Tab label="Modelo" disabled={!course} />
-              <Tab label="Estudante" disabled={!course || !model} />
+              <Tab label="Estudante" disabled={!course || !model || !language} />
             </Tabs>
           )}
           <Stack spacing={1.5} sx={{ pt: 2 }}>
@@ -284,6 +305,17 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                   value={`${certificate.studentCode} — ${certificate.studentName}`}
                   disabled
                 />
+                <TextField
+                  select
+                  label="Língua do documento"
+                  size="small"
+                  value={language}
+                  onChange={(event) => setLanguage(event.target.value)}
+                >
+                  {DOCUMENT_LANGUAGES.map((item) => (
+                    <MenuItem key={item.code} value={item.code}>{item.label}</MenuItem>
+                  ))}
+                </TextField>
                 {fields}
               </>
             ) : (
@@ -305,7 +337,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                     <Button
                       size="small"
                       sx={{ alignSelf: 'flex-start' }}
-                      onClick={() => setPreviewing(true)}
+                      onClick={() => setChoosingLanguage(true)}
                     >
                       Pré-visualizar
                     </Button>
@@ -353,6 +385,26 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
           )}
         </DialogActions>
       </form>
+      <Dialog open={choosingLanguage} onClose={() => setChoosingLanguage(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Em que língua pretende o documento?</DialogTitle>
+        <DialogContent>
+          <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
+            {DOCUMENT_LANGUAGES.map((item) => (
+              <Button
+                key={item.code}
+                fullWidth
+                variant={language === item.code ? 'contained' : 'outlined'}
+                onClick={() => chooseLanguage(item.code)}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setChoosingLanguage(false)}>Cancelar</Button>
+        </DialogActions>
+      </Dialog>
       <CertificatePreviewDialog
         certificate={previewing ? sample : null}
         title={model?.name}

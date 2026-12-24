@@ -70,13 +70,52 @@ function paragraph(doc, segments, y, maxWidth, size, lineHeight) {
   return y + lines.length * lineHeight;
 }
 
+function portugueseBody(doc, content) {
+  const { courseName, levelName } = content;
+  const course = levelName ? `${courseName} – Nível ${levelName.replace(/^n[ií]vel[\s:-]*/i, '')}`
+    : courseName;
+  // «no curso de Informática»; se o nome já começa por «Curso», não se repete.
+  const training = /^curso\b/i.test(courseName ?? '') ? course : `curso de ${course}`;
+  let y = paragraph(doc, [
+    { text: 'A' },
+    { text: 'CACOIN TRAINING CENTER', bold: true },
+    { text: ', no exercício da sua missão de promoção da excelência académica e valorização do mérito, confere o presente Diploma de Honra ao formando acima identificado, em reconhecimento pelo seu notável desempenho académico, dedicação, disciplina e elevado sentido de responsabilidade demonstrados ao longo da sua formação no' },
+    { text: training, bold: true },
+    { text: '.' },
+  ], 106, 210, 14, 6.6);
+  y = paragraph(doc, [{
+    text: 'Esta distinção constitui um reconhecimento público do seu empenho, compromisso com a aprendizagem e percurso de excelência, servindo de testemunho do mérito alcançado.',
+  }], y + 3, 210, 14, 6.6);
+  write(doc, 'Por mérito, dedicação e excelência, é-lhe atribuída a presente distinção.',
+    CENTER, y + 5, 14, TEAL, 'bolditalic');
+}
+
+function englishBody(doc, courseName, level) {
+  const course = level ? `${courseName} – Level ${level}` : courseName;
+  let y = paragraph(doc, [
+    { text: 'CACOIN TRAINING CENTER', bold: true },
+    { text: ', in pursuit of its mission to promote academic excellence and recognise merit, confers this Diploma of Honour upon the trainee named above, in recognition of the outstanding academic performance, dedication, discipline and high sense of responsibility demonstrated throughout the training in the course of' },
+    { text: course, bold: true },
+    { text: '.' },
+  ], 106, 210, 14, 6.6);
+  y = paragraph(doc, [{
+    text: 'This distinction is a public recognition of commitment, dedication to learning and a path of excellence, and stands as testimony to the merit achieved.',
+  }], y + 3, 210, 14, 6.6);
+  write(doc, 'For merit, dedication and excellence, this distinction is hereby awarded.',
+    CENTER, y + 5, 14, TEAL, 'bolditalic');
+}
+
 /**
  * Desenha o Diploma de Honra (página única). `qr` desenha o código QR, `issuedOn` é a data por
  * extenso e `director` o nome de quem assina.
  */
-export function buildDiplomaPdf(certificate, institution, { qr, issuedOn, director, verifyUrl }) {
+export function buildDiplomaPdf(certificate, institution, {
+  qr, issuedOn, director, verifyUrl, english = false, course: courseInEnglish, level,
+}) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-  doc.setProperties({ title: `Diploma de Honra ${certificate.number}` });
+  doc.setProperties({
+    title: `${english ? 'Diploma of Honour' : 'Diploma de Honra'} ${certificate.number}`,
+  });
   doc.addImage(background, 'JPEG', 0, 0, 297, 210, 'diploma-bg', 'FAST');
 
   const { logo, slogan, name } = institution;
@@ -97,8 +136,8 @@ export function buildDiplomaPdf(certificate, institution, { qr, issuedOn, direct
 
   const motto = slogan || DEFAULT_MOTTO;
   write(doc, motto, CENTER, 49, fit(doc, motto, 13, 150, 'italic'), TEAL, 'italic');
-  write(doc, 'DIPLOMA DE HONRA', CENTER, 66, 38, TEAL, 'bold');
-  write(doc, 'Conferido a', CENTER, 77, 13, '#4A5A66');
+  write(doc, english ? 'DIPLOMA OF HONOUR' : 'DIPLOMA DE HONRA', CENTER, 66, 38, TEAL, 'bold');
+  write(doc, english ? 'Awarded to' : 'Conferido a', CENTER, 77, 13, '#4A5A66');
 
   const student = String(certificate.studentName ?? '').toLocaleUpperCase('pt-MZ');
   write(doc, student, CENTER, 90, fit(doc, student, 24, 200), DARK_RED, 'bold');
@@ -106,32 +145,17 @@ export function buildDiplomaPdf(certificate, institution, { qr, issuedOn, direct
   doc.setLineWidth(0.5);
   doc.line(CENTER - 61, 94, CENTER + 61, 94);
 
-  const { courseName, levelName } = certificate.content;
-  const course = levelName ? `${courseName} – Nível ${levelName.replace(/^n[ií]vel[\s:-]*/i, '')}`
-    : courseName;
-  // «no curso de Informática»; se o nome já começa por «Curso», não se repete.
-  const training = /^curso\b/i.test(courseName ?? '') ? course : `curso de ${course}`;
-  let y = paragraph(doc, [
-    { text: 'A' },
-    { text: 'CACOIN TRAINING CENTER', bold: true },
-    { text: ', no exercício da sua missão de promoção da excelência académica e valorização do mérito, confere o presente Diploma de Honra ao formando acima identificado, em reconhecimento pelo seu notável desempenho académico, dedicação, disciplina e elevado sentido de responsabilidade demonstrados ao longo da sua formação no' },
-    { text: training, bold: true },
-    { text: '.' },
-  ], 106, 210, 14, 6.6);
-  y = paragraph(doc, [{
-    text: 'Esta distinção constitui um reconhecimento público do seu empenho, compromisso com a aprendizagem e percurso de excelência, servindo de testemunho do mérito alcançado.',
-  }], y + 3, 210, 14, 6.6);
-  write(doc, 'Por mérito, dedicação e excelência, é-lhe atribuída a presente distinção.',
-    CENTER, y + 5, 14, TEAL, 'bolditalic');
+  if (english) englishBody(doc, courseInEnglish, certificate.content.levelName ? level : '');
+  else portugueseBody(doc, certificate.content);
 
   write(doc, issuedOn, CENTER, 186, 13);
-  write(doc, 'Director Geral', 238, 171, 13, TEAL, 'bold');
+  write(doc, english ? 'General Director' : 'Director Geral', 238, 171, 13, TEAL, 'bold');
   doc.setDrawColor(TEXT);
   doc.setLineWidth(0.3);
   doc.line(206, 185, 270, 185);
   write(doc, `(${director})`, 238, 191, 13);
 
   qr(doc, verifyUrl, 20, 160, 28);
-  write(doc, `N.º ${certificate.number}`, 34, 194, 11, TEAL, 'bold');
+  write(doc, `${english ? 'No.' : 'N.º'} ${certificate.number}`, 34, 194, 11, TEAL, 'bold');
   return doc;
 }

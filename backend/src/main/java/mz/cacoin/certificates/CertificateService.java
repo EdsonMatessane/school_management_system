@@ -527,7 +527,9 @@ public class CertificateService {
     List<String> statements = extra == null ? base.normalized().statements() : extra.statements();
     return new CertificateContent(
         base.courseName(), base.period(), base.durationMonths(), "", DIRECTOR_NAME,
-        issueDate, statements, base.levelName(), base.examScores()).normalized();
+        issueDate, statements, base.levelName(), base.examScores(),
+        requested == null || requested.language() == null
+            ? base.language() : requested.language()).normalized();
   }
 
   /** As declarações e o diploma não têm página 2: não levam dizeres adicionais. */
@@ -535,7 +537,8 @@ public class CertificateService {
     if (!OWN_NUMBERING.contains(model)) return content;
     return new CertificateContent(
         content.courseName(), content.period(), content.durationMonths(), content.trainerName(),
-        content.directorName(), content.issueDate(), List.of(), content.levelName());
+        content.directorName(), content.issueDate(), List.of(), content.levelName(),
+        content.examScores(), content.language());
   }
 
   /** Pautas que já têm certificado ou declaração, de qualquer modelo. */
