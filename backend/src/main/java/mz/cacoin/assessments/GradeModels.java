@@ -198,7 +198,7 @@ public final class GradeModels {
     columns.add(computed("EXAM", "Average (Exam)"));
     columns.add(computed("FINAL", "Final Average"));
     columns.add(status("RESULT", "Final Result"));
-    return new Model(ADVANCED, "Advanced", List.copyOf(columns),
+    return new Model(ADVANCED, "Pauta de Inglês - Níveis IV e V", List.copyOf(columns),
         values -> englishCourse(values, List.of("T1RW", "T1GL", "T1SP", "T2RW", "T2GL", "T2SP")));
   }
 
@@ -213,7 +213,7 @@ public final class GradeModels {
     columns.add(computed("EXAM", "Average (Exam)"));
     columns.add(computed("FINAL", "Final Average"));
     columns.add(status("RESULT", "Final Result"));
-    return new Model(PRE_INTERMEDIATE, "Pre-Intermediate", List.copyOf(columns),
+    return new Model(PRE_INTERMEDIATE, "Pauta de Inglês - Níveis I, II e III", List.copyOf(columns),
         values -> englishCourse(values, List.of(
             "T1RW", "T1GL", "T1SP", "T2RW", "T2GL", "T2SP", "T3RW", "T3GL", "T3SP")));
   }
@@ -240,7 +240,7 @@ public final class GradeModels {
     List<Column> columns = new ArrayList<>(exam());
     columns.add(computed("AVG", "Average"));
     columns.add(status("RESULT", "Result"));
-    return new Model(EXTERN_ENGLISH, "Extern English Frequency", List.copyOf(columns), values -> {
+    return new Model(EXTERN_ENGLISH, "Pauta de Inglês - Exame Externo", List.copyOf(columns), values -> {
       BigDecimal average = englishExam(values);
       Map<String, BigDecimal> computed = new LinkedHashMap<>();
       computed.put("AVG", scale(average));
@@ -260,7 +260,7 @@ public final class GradeModels {
         input("ES", null, "Estágio"),
         computed("FINAL", "Média Final"),
         status("RESULT", "Resultado"));
-    return new Model(METHODOLOGY, "Metodologias de Ensino", columns, values -> {
+    return new Model(METHODOLOGY, "Pauta de Metodologias de Ensino / Educação de Infância", columns, values -> {
       BigDecimal frequency = sum(values, List.of("T1", "T2", "W1", "W2"))
           .divide(BigDecimal.valueOf(4), 10, RoundingMode.HALF_UP);
       BigDecimal fin = frequency.multiply(W75).add(values.get("EX").multiply(W25))
@@ -311,7 +311,7 @@ public final class GradeModels {
         input("EX", null, "Exame"),
         computed("FINAL", "Média Final"),
         status("RESULT", "Resultado"));
-    return new Model(GRH_HST, "GRH e HST", columns, values -> {
+    return new Model(GRH_HST, "Pauta de Cursos Técnico-Profissionais", columns, values -> {
       BigDecimal frequency = sum(values, List.of("T1", "T2", "T3", "TR"))
           .divide(BigDecimal.valueOf(4), 10, RoundingMode.HALF_UP);
       BigDecimal fin = frequency.multiply(W75).add(values.get("EX").multiply(W25));
