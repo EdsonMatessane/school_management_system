@@ -580,7 +580,7 @@ export default function App({ teacher = false, hr = false }) {
               setEditingStudent(null);
               setStudentNotice(studentCode
                 ? `Estudante ${studentCode} atualizado com sucesso.`
-                : 'Inscrição atualizada. Voltou a Estudantes Pendentes.');
+                : 'Inscrição atualizada. Voltou a Pendentes.');
               setActiveSection(returnSection);
             }}
           />

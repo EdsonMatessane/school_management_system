@@ -135,7 +135,7 @@ const statusOf = (student) => {
 const views = {
   manage: { title: 'Gerir', states: ['Ativo', 'Pendente'], file: 'estudantes', export: 'Lista de Estudantes' },
   history: { title: 'Histórico', states: ['Inativo', 'Rejeitado'], file: 'historico-estudantes', export: 'Histórico de Estudantes' },
-  pending: { title: 'Estudantes Pendentes', states: ['Pendente'], file: 'estudantes-pendentes', export: 'Estudantes Pendentes' },
+  pending: { title: 'Pendentes', states: ['Pendente'], file: 'estudantes-pendentes', export: 'Estudantes Pendentes' },
   rejected: { title: 'Rejeitados', states: ['Rejeitado'], file: 'estudantes-rejeitados', export: 'Estudantes Rejeitados' },
 };
 

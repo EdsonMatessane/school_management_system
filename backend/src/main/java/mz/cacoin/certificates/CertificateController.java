@@ -26,6 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class CertificateController {
   private final CertificateService certificates;
 
+  @GetMapping("/next-level")
+  public java.util.Map<String, String> nextLevel(
+      @org.springframework.web.bind.annotation.RequestParam String courseName,
+      @org.springframework.web.bind.annotation.RequestParam(defaultValue = "") String levelName) {
+    return java.util.Map.of("nextLevelName", certificates.nextLevel(courseName, levelName));
+  }
+
   @GetMapping("/models")
   public List<Model> models() {
     return certificates.models();

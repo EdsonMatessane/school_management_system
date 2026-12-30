@@ -214,6 +214,9 @@ export const setDisciplineActive = (id, active) =>
   api.patch(`/disciplines/${id}/activation`, { active }).then((response) => response.data);
 export const deleteDiscipline = (id) => api.delete(`/disciplines/${id}`);
 
+export const getNextCourseLevel = (courseName, levelName) =>
+  api.get('/certificates/next-level', { params: { courseName, levelName } })
+    .then((response) => response.data.nextLevelName);
 export const getStudentApplications = () =>
   api.get('/students/applications').then((response) => response.data);
 export const createStudentApplication = (application) =>

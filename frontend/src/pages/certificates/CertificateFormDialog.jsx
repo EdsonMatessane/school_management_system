@@ -19,7 +19,6 @@ import {
   CERTIFICATE_DIRECTOR,
   DOCUMENT_LANGUAGES,
   certificateModelOf,
-  certificateModels,
   durationText,
   initialCertificateContent,
   isDeclaration,
@@ -29,8 +28,10 @@ import {
 } from '../../utils/certificateModels';
 import CourseSelector from '../../components/CourseSelector';
 import CertificatePreviewDialog from './CertificatePreviewDialog';
+import ModelPickerDialog from './ModelPickerDialog';
 import {
   createCertificate,
+  getNextCourseLevel,
   getCertificateCandidates,
   getCourses,
   updateCertificate,
@@ -52,6 +53,8 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
   const [previewing, setPreviewing] = useState(false);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [language, setLanguage] = useState('');
+  const [pickingModel, setPickingModel] = useState(false);
+  const [nextLevelName, setNextLevelName] = useState('');
   const [courses, setCourses] = useState([]);
   const [course, setCourse] = useState(null);
   const [model, setModel] = useState(null);
@@ -71,6 +74,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     setCandidates([]);
     setPreviewing(false);
     setChoosingLanguage(false);
+    setPickingModel(false);
     setLanguage(certificate ? certificate.content.language || 'pt' : '');
     if (certificate) {
       setModel(certificateModelOf(certificate.modelCode));
@@ -110,7 +114,19 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     ...current, [field]: event.target.value,
   }));
 
+  // Para a pré-visualização mostrar o nível a que o estudante segue.
+  useEffect(() => {
+    setNextLevelName('');
+    if (!course?.levelName) return undefined;
+    let active = true;
+    getNextCourseLevel(course.name, course.levelName)
+      .then((next) => { if (active) setNextLevelName(next); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [course]);
+
   const changeModel = (next) => {
+    setPickingModel(false);
     setModel(next);
     setCandidate(null);
     setContent(emptyContent());
@@ -136,6 +152,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
     content: {
       courseName: course.name ?? '',
       levelName: course.levelName || (model.examTable ? 'B1' : ''),
+      nextLevelName,
       period: model.examTable ? 'Fevereiro de 2026 a Julho de 2027' : 'Janeiro a Junho de 2026',
       durationMonths: model.examTable ? 18 : 6,
       examScores: model.examTable ? { ERD: 16, EWR: 15, EGR: 17, ELI: 16, ESP: 15 } : {},
@@ -143,7 +160,7 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
       statements: [],
       language,
     },
-  } : null), [model, course, language]);
+  } : null), [model, course, language, nextLevelName]);
 
   const pick = (next) => {
     setCandidate(next);
@@ -325,14 +342,27 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
                 </Stack>
                 {tab === 1 && (
                   <>
-                  <Autocomplete
-                    options={certificateModels}
-                    value={model}
-                    onChange={(_, next) => changeModel(next)}
-                    getOptionLabel={(item) => item.name}
-                    isOptionEqualToValue={(option, value) => option.code === value.code}
-                    renderInput={(params) => <TextField {...params} label="Modelo" size="small" />}
+                  <TextField
+                    label="Modelo"
+                    size="small"
+                    value={model?.name ?? ''}
+                    onClick={() => setPickingModel(true)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setPickingModel(true);
+                      }
+                    }}
+                    slotProps={{ htmlInput: { readOnly: true, style: { cursor: 'pointer' } } }}
                   />
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    sx={{ alignSelf: 'flex-start' }}
+                    onClick={() => setPickingModel(true)}
+                  >
+                    Seleccionar modelo
+                  </Button>
                   {model && (
                     <Button
                       size="small"
@@ -385,6 +415,12 @@ export default function CertificateFormDialog({ open, certificate, onClose, onSa
           )}
         </DialogActions>
       </form>
+      <ModelPickerDialog
+        open={pickingModel}
+        selected={model}
+        onSelect={changeModel}
+        onClose={() => setPickingModel(false)}
+      />
       <Dialog open={choosingLanguage} onClose={() => setChoosingLanguage(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Em que língua pretende o documento?</DialogTitle>
         <DialogContent>

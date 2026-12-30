@@ -150,10 +150,10 @@ const moduleLinks = [
 
 const studentLinks = [
   { id: 'student-enroll', label: 'Inscrever', icon: UserPlus },
-  { id: 'student-manage', label: 'Gerir', icon: UsersRound },
-  { id: 'student-pending', label: 'Estudantes Pendentes', icon: Clock3 },
+  { id: 'student-pending', label: 'Pendentes', icon: Clock3 },
   { id: 'student-rejected', label: 'Rejeitados', icon: Ban },
-  { id: 'student-cards', label: 'Gestão de Cartões', icon: CreditCard },
+  { id: 'student-manage', label: 'Gerir', icon: UsersRound },
+  { id: 'student-cards', label: 'Cartões', icon: CreditCard },
   { id: 'student-history', label: 'Histórico', icon: History },
 ];
 
@@ -854,14 +854,14 @@ const searchGroups = [
 const certificateGroups = [
   {
     id: 'certificates-main',
-    label: 'Gestão de Certificados',
+    label: 'Gestão',
     icon: Award,
     links: [
       { id: 'certificates-manage', label: 'Certificados', icon: Award },
-      { id: 'certificates-to-print', label: 'Certificados por imprimir', icon: Printer },
-      { id: 'certificates-printed', label: 'Certificados Impressos', icon: CircleCheck },
-      { id: 'certificates-to-deliver', label: 'Certificados por entregar', icon: Truck },
-      { id: 'certificates-delivered', label: 'Certificados Entregues', icon: PackageCheck },
+      { id: 'certificates-to-print', label: 'Por Imprimir', icon: Printer },
+      { id: 'certificates-printed', label: 'Impressos', icon: CircleCheck },
+      { id: 'certificates-to-deliver', label: 'Por Entregar', icon: Truck },
+      { id: 'certificates-delivered', label: 'Entregues', icon: PackageCheck },
     ],
   },
 ];
@@ -872,10 +872,10 @@ const sharedCertificateGroups = [
     icon: Share2,
     links: [
       { id: 'certificates-shared', label: 'Certificados recebidos', icon: Share2 },
-      { id: 'shared-to-print', label: 'Certificados por imprimir', icon: Printer },
-      { id: 'shared-printed', label: 'Certificados Impressos', icon: CircleCheck },
-      { id: 'shared-to-deliver', label: 'Certificados por entregar', icon: Truck },
-      { id: 'shared-delivered', label: 'Certificados Entregues', icon: PackageCheck },
+      { id: 'shared-to-print', label: 'Por Imprimir', icon: Printer },
+      { id: 'shared-printed', label: 'Impressos', icon: CircleCheck },
+      { id: 'shared-to-deliver', label: 'Por Entregar', icon: Truck },
+      { id: 'shared-delivered', label: 'Entregues', icon: PackageCheck },
     ],
   },
 ];

@@ -13,7 +13,11 @@ export default function FloatingPanel({
   children,
   width = 640,
   initialOffset = { x: 70, y: 50 },
+  resizable = false,
+  height = 480,
 }) {
+  const [size, setSize] = useState({ width, height });
+  const resize = useRef(null);
   const [offset, setOffset] = useState(initialOffset);
   const [minimized, setMinimized] = useState(false);
   const drag = useRef(null);
@@ -22,6 +26,7 @@ export default function FloatingPanel({
     if (open) {
       setOffset(initialOffset);
       setMinimized(false);
+      setSize({ width, height });
     }
   }, [open]);
 
@@ -46,6 +51,31 @@ export default function FloatingPanel({
     event.currentTarget.releasePointerCapture?.(event.pointerId);
   };
 
+  const startResize = (event) => {
+    const paper = event.currentTarget.parentElement.getBoundingClientRect();
+    resize.current = {
+      x: event.clientX, y: event.clientY, width: paper.width, height: paper.height, offset,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  // O painel está centrado: metade do que cresce é compensado para o canto superior ficar fixo.
+  const moveResize = (event) => {
+    const start = resize.current;
+    if (!start) return;
+    const nextWidth = Math.max(360, Math.min(window.innerWidth * 0.95,
+      start.width + event.clientX - start.x));
+    const nextHeight = Math.max(260, Math.min(window.innerHeight * 0.92,
+      start.height + event.clientY - start.y));
+    setSize({ width: nextWidth, height: nextHeight });
+    setOffset({
+      x: start.offset.x + (nextWidth - start.width) / 2,
+      y: start.offset.y + (nextHeight - start.height) / 2,
+    });
+  };
+
+  const endResize = () => { resize.current = null; };
+
   return (
     <Dialog
       open={open}
@@ -62,7 +92,8 @@ export default function FloatingPanel({
           sx: {
             pointerEvents: 'auto',
             m: 0,
-            width: minimized ? 340 : width,
+            width: minimized ? 340 : resizable ? size.width : width,
+            ...(resizable && !minimized ? { height: size.height, maxHeight: '92vh' } : {}),
             maxWidth: '95vw',
             transform: `translate(${offset.x}px, ${offset.y}px)`,
             boxShadow: '0 12px 40px rgba(5, 46, 94, 0.35)',
@@ -110,6 +141,26 @@ export default function FloatingPanel({
         </span>
       </div>
       {!minimized && <DialogContent sx={{ pt: 0 }}>{children}</DialogContent>}
+      {resizable && !minimized && (
+        <div
+          aria-label="Ajustar tamanho"
+          title="Arraste para ajustar a largura e a altura"
+          onPointerDown={startResize}
+          onPointerMove={moveResize}
+          onPointerUp={endResize}
+          onPointerCancel={endResize}
+          style={{
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            width: 18,
+            height: 18,
+            cursor: 'nwse-resize',
+            touchAction: 'none',
+            background: 'linear-gradient(135deg, transparent 50%, #8a949c 50%)',
+          }}
+        />
+      )}
     </Dialog>
   );
 }

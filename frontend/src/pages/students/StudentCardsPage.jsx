@@ -194,7 +194,7 @@ export default function StudentCardsPage() {
       <header className="cacoin-page-heading">
         <div>
           <p className="cacoin-eyebrow">Estudantes</p>
-          <h1>Gestão de Cartões</h1>
+          <h1>Cartões</h1>
         </div>
       </header>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

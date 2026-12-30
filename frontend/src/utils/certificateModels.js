@@ -10,7 +10,7 @@ export const DOCUMENT_LANGUAGES = [
 const informaticsBase = {
   kind: 'declaration',
   compact: true,
-  title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+  title: 'DECLARAÇÃO DE NÍVEL',
   subtitle: 'Informática',
 };
 
@@ -94,14 +94,14 @@ export const certificateModels = [
   },
   {
     code: 'INFORMATICS_BASIC_ADVANCED',
-    name: 'Certificado de Informática de Nível Básico ao Avançado',
+    name: 'Certificado - Curso de Informática',
     title: 'CERTIFICADO',
     subtitle: 'DE CONCLUSÃO',
   },
   {
     // Igual ao modelo anterior; o verso traz, além disso, os conteúdos abordados (fixos).
     code: 'TEACHING_METHODOLOGIES',
-    name: 'Certificado de Metodologias de Ensino',
+    name: 'Certificado - Curso de Metodologias de Ensino',
     title: 'CERTIFICADO',
     subtitle: 'DE CONCLUSÃO',
     topicsTitle: 'CONTEÚDOS PROGRAMÁTICOS',
@@ -118,7 +118,7 @@ export const certificateModels = [
   {
     // Mesmo desenho do certificado de Informática; texto próprio e notas dos exames no verso.
     code: 'ENGLISH_COURSE_CERTIFICATE',
-    name: 'Certificado de Curso de Inglês',
+    name: 'Certificado - Curso de Inglês',
     title: 'CERTIFICADO',
     subtitle: 'DE CONCLUSÃO',
     sentenceOf: englishSentence,
@@ -128,32 +128,16 @@ export const certificateModels = [
     // Declaração (A4 vertical, página única, numeração própria CACOIN-{ano}-DEC0001).
     code: 'MANDARIN_LEVEL_1_DECLARATION',
     kind: 'declaration',
-    name: 'Declaração de Mandarim Nível-I',
-    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
-    subtitle: 'Língua Mandarim — Nível 1',
-    // Parágrafos fixos (não editáveis); o 1.º é montado com o estudante e o curso.
-    paragraphs: [
-      [
-        { text: 'Este curso contemplou o domínio de competências fundamentais em língua mandarim, '
-          + 'nomeadamente: pinyin e tons, introdução ao sistema de escrita, vocabulário '
-          + 'essencial de nível HSK1, estruturas gramaticais básicas, e práticas comunicativas '
-          + 'de sobrevivência em contexto oral e escrito.' },
-      ],
-      [
-        { text: 'A presente declaração é válida em conformidade com os padrões internacionais de '
-          + 'ensino de língua mandarim (HSK — Hanyu Shuiping Kaoshi) e permite ao portador '
-          + 'prosseguir para o ' },
-        { text: 'Nível 2', bold: true },
-        { text: '.' },
-      ],
-    ],
+    name: 'Declaração de Nível - Curso de Mandarim',
+    title: 'DECLARAÇÃO DE NÍVEL',
+    subtitle: 'Mandarim',
   },
   {
     // Declaração de nível do curso de Inglês (mesmo desenho da declaração de Mandarim).
     code: 'ENGLISH_LEVEL_DECLARATION',
     kind: 'declaration',
-    name: 'Declaração Nível de Curso de Inglês',
-    title: 'DECLARAÇÃO DE CONCLUSÃO DE CURSO',
+    name: 'Declaração de Nível - Curso de Inglês',
+    title: 'DECLARAÇÃO DE NÍVEL',
     subtitle: 'Língua Inglesa',
     // Texto próprio: usa o estudante, o nível e a nota final da pauta.
     paragraphsOf: ({ studentName, levelName, average }) => [
@@ -177,26 +161,26 @@ export const certificateModels = [
     // Declaração de nível do curso de Informática: texto longo, pode ocupar duas páginas.
     code: 'INFORMATICS_LEVEL_DECLARATION',
     ...informaticsBase,
-    name: 'Declaração de Nível de Curso de Informática - modelo 1',
+    name: 'Declaração de Nível - Curso de Informática - modelo 1',
     paragraphsOf: informaticsParagraphs1,
   },
   {
     // Declaração de Informática (Excel): sem nível, só a lista de habilidades.
     code: 'INFORMATICS_LEVEL_DECLARATION_2',
     ...informaticsBase,
-    name: 'Declaração de Nível de Curso de Informática - modelo 2',
+    name: 'Declaração de Nível - Curso de Informática - modelo 2',
     paragraphsOf: informaticsParagraphs2,
   },
   {
     ...informaticsBase,
     code: 'INFORMATICS_BASIC_ADVANCED_DECLARATION_1',
-    name: 'Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 1',
+    name: 'Declaração de Nível - Curso de Informática - Nível Básico ao Avançado - modelo 1',
     paragraphsOf: (context) => informaticsParagraphs1(context, BASIC_ADVANCED),
   },
   {
     ...informaticsBase,
     code: 'INFORMATICS_BASIC_ADVANCED_DECLARATION_2',
-    name: 'Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 2',
+    name: 'Declaração de Nível - Curso de Informática - Nível Básico ao Avançado - modelo 2',
     paragraphsOf: (context) => informaticsParagraphs2(context, BASIC_ADVANCED),
   },
 ];
@@ -288,23 +272,42 @@ export const declarationParagraphs = (model, studentName, certificate) => (
     ? model.paragraphsOf({
       studentName,
       levelName: certificate?.content?.levelName ?? '',
+      nextLevelName: certificate?.content?.nextLevelName ?? '',
       courseName: certificate?.content?.courseName ?? '',
       issueDate: certificate?.content?.issueDate,
       average: certificate?.finalAverage,
     })
-    : mandarinParagraphs(model, studentName)
+    : mandarinParagraphs(
+      certificate?.content?.levelName, certificate?.content?.nextLevelName, studentName)
 );
 
-const mandarinParagraphs = (model, studentName) => [
-  [
-    { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da Cacoin Training Center, declaro para os devidos fins que ` },
-    { text: studentName, bold: true },
-    { text: ', concluiu com êxito todas as unidades curriculares e actividades práticas do Curso de ' },
-    { text: model.subtitle, bold: true },
-    { text: ', de acordo com os objectivos de aprendizagem estabelecidos no âmbito do Método ROO.' },
-  ],
-  ...model.paragraphs,
-];
+/** «Nível 2» → «2»; vazio quando o curso não tem nível. */
+export const levelNumber = (name) => {
+  const value = String(name ?? '').replace(/^n[íi]vel\s*[-:]?\s*/i, '').trim();
+  return /^sem\b/i.test(value) ? '' : value;
+};
+
+const mandarinParagraphs = (levelName, nextLevelName, studentName) => {
+  const level = levelNumber(levelName);
+  const next = levelNumber(nextLevelName);
+  return [
+    [
+      { text: `Eu, ${DECLARATION_DIRECTOR_FULL}, Director da Cacoin Training Center, declaro para os devidos fins que ` },
+      { text: studentName, bold: true },
+      { text: ', concluiu com êxito todas as unidades curriculares e actividades práticas do Curso de Mandarim' },
+      ...(level ? [{ text: ' — ' }, { text: `Nível ${level}`, bold: true }] : []),
+      { text: ', de acordo com os objectivos de aprendizagem estabelecidos no âmbito do Método ROO.' },
+    ],
+    [{ text: 'Este curso contemplou o domínio de competências fundamentais em língua mandarim, nomeadamente: pinyin e tons, introdução ao sistema de escrita, vocabulário essencial de nível HSK1, estruturas gramaticais básicas, e práticas comunicativas de sobrevivência em contexto oral e escrito.' }],
+    [
+      { text: 'A presente declaração é válida em conformidade com os padrões internacionais de ensino de língua mandarim (HSK — Hanyu Shuiping Kaoshi)' },
+      ...(next
+        ? [{ text: ' e permite ao portador prosseguir para o ' }, { text: `Nível ${next}`, bold: true }]
+        : []),
+      { text: '.' },
+    ],
+  ];
+};
 
 export const certificateModelOf = (code) => (
   certificateModels.find((model) => model.code === code) ?? certificateModels[1]

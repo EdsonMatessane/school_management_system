@@ -212,18 +212,18 @@ const informatics2 = ({ studentName, issueDate }, course) => [
 ];
 
 const BASIC_ADVANCED = 'Computer Studies, from Basic to Advanced level';
-const DECLARATION = 'DECLARATION OF COURSE COMPLETION';
+const DECLARATION = 'STATEMENT OF LEVEL ACHIEVEMENT';
 
 const MODELS = {
   HONOR_DIPLOMA: { name: 'Diploma of Honour' },
   INFORMATICS_BASIC_ADVANCED: {
-    name: 'Certificate in Computer Studies - Basic to Advanced Level',
+    name: 'Certificate - Computer Studies Course',
     title: 'CERTIFICATE',
     subtitle: 'OF COMPLETION',
     sentenceOf: certificateSentenceEn,
   },
   TEACHING_METHODOLOGIES: {
-    name: 'Certificate in Teaching Methodologies',
+    name: 'Certificate - Teaching Methodologies Course',
     title: 'CERTIFICATE',
     subtitle: 'OF COMPLETION',
     sentenceOf: certificateSentenceEn,
@@ -239,37 +239,43 @@ const MODELS = {
     ],
   },
   ENGLISH_COURSE_CERTIFICATE: {
-    name: 'English Course Certificate',
+    name: 'Certificate - English Course',
     title: 'CERTIFICATE',
     subtitle: 'OF COMPLETION',
     sentenceOf: englishCourseSentence,
   },
   MANDARIN_LEVEL_1_DECLARATION: {
-    name: 'Mandarin Level I Declaration',
+    name: 'Statement of Level - Mandarin Course',
     title: DECLARATION,
-    subtitle: 'Mandarin Chinese — Level 1',
-    paragraphsOf: ({ studentName }) => [
-      [
-        { text: `I, ${DIRECTOR_FULL}, Director of ${INSTITUTION}, hereby declare for all due purposes that ` },
-        { text: studentName, bold: true },
-        { text: ' has successfully completed all the course units and practical activities of the ' },
-        { text: 'Mandarin Chinese — Level 1', bold: true },
-        { text: ' course, in accordance with the learning objectives established under the ROO Method.' },
-      ],
-      [{ text: 'This course covered the core competences of Mandarin Chinese, namely: pinyin and '
-        + 'tones, introduction to the writing system, essential HSK1 vocabulary, basic grammatical '
-        + 'structures, and survival communication practice in spoken and written contexts.' }],
-      [
-        { text: 'This declaration is valid in accordance with the international standards for the '
-          + 'teaching of Mandarin Chinese (HSK — Hanyu Shuiping Kaoshi) and entitles the bearer to '
-          + 'proceed to ' },
-        { text: 'Level 2', bold: true },
-        { text: '.' },
-      ],
-    ],
+    subtitle: 'Mandarin',
+    paragraphsOf: ({ studentName, levelName, nextLevelName }) => {
+      const level = levelName ? levelEn(levelName) : '';
+      const next = nextLevelName ? levelEn(nextLevelName) : '';
+      return [
+        [
+          { text: `I, ${DIRECTOR_FULL}, Director of ${INSTITUTION}, hereby declare for all due purposes that ` },
+          { text: studentName, bold: true },
+          { text: ' has successfully completed all the course units and practical activities of the Mandarin course' },
+          ...(level && !/^sem\b/i.test(level)
+            ? [{ text: ' — ' }, { text: `Level ${level}`, bold: true }] : []),
+          { text: ', in accordance with the learning objectives established under the ROO Method.' },
+        ],
+        [{ text: 'This course covered the core competences of Mandarin Chinese, namely: pinyin and '
+          + 'tones, introduction to the writing system, essential HSK1 vocabulary, basic grammatical '
+          + 'structures, and survival communication practice in spoken and written contexts.' }],
+        [
+          { text: 'This declaration is valid in accordance with the international standards for the '
+            + 'teaching of Mandarin Chinese (HSK — Hanyu Shuiping Kaoshi)' },
+          ...(next
+            ? [{ text: ' and entitles the bearer to proceed to ' }, { text: `Level ${next}`, bold: true }]
+            : []),
+          { text: '.' },
+        ],
+      ];
+    },
   },
   ENGLISH_LEVEL_DECLARATION: {
-    name: 'English Course Level Declaration',
+    name: 'Statement of Level - English Course',
     title: DECLARATION,
     subtitle: 'English Language',
     paragraphsOf: ({ studentName, levelName, average }) => [
@@ -289,26 +295,26 @@ const MODELS = {
     ],
   },
   INFORMATICS_LEVEL_DECLARATION: {
-    name: 'Computer Course Level Declaration - template 1',
+    name: 'Statement of Level - Computer Course - template 1',
     title: DECLARATION,
     subtitle: 'Computer Studies',
     paragraphsOf: (context) => informatics1(context,
       `${courseEn(context.courseName)}, level ${levelEn(context.levelName)}`),
   },
   INFORMATICS_LEVEL_DECLARATION_2: {
-    name: 'Computer Course Level Declaration - template 2',
+    name: 'Statement of Level - Computer Course - template 2',
     title: DECLARATION,
     subtitle: 'Computer Studies',
     paragraphsOf: (context) => informatics2(context, courseEn(context.courseName)),
   },
   INFORMATICS_BASIC_ADVANCED_DECLARATION_1: {
-    name: 'Computer Course Level Declaration - Basic to Advanced - template 1',
+    name: 'Statement of Level - Computer Course - Basic to Advanced - template 1',
     title: DECLARATION,
     subtitle: 'Computer Studies',
     paragraphsOf: (context) => informatics1(context, BASIC_ADVANCED),
   },
   INFORMATICS_BASIC_ADVANCED_DECLARATION_2: {
-    name: 'Computer Course Level Declaration - Basic to Advanced - template 2',
+    name: 'Statement of Level - Computer Course - Basic to Advanced - template 2',
     title: DECLARATION,
     subtitle: 'Computer Studies',
     paragraphsOf: (context) => informatics2(context, BASIC_ADVANCED),

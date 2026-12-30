@@ -1,5 +1,8 @@
 package mz.cacoin.certificates;
 
+import mz.cacoin.common.TextNormalizer;
+import mz.cacoin.courses.Course;
+import mz.cacoin.courses.CourseRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -95,19 +98,19 @@ public class CertificateService {
 
   private static final List<Model> MODELS = List.of(
       new Model(HONOR_DIPLOMA, "Diploma de Honra"),
-      new Model(INFORMATICS_BASIC_ADVANCED, "Certificado de Informática de Nível Básico ao Avançado"),
-      new Model(TEACHING_METHODOLOGIES, "Certificado de Metodologias de Ensino"),
-      new Model(ENGLISH_COURSE_CERTIFICATE, "Certificado de Curso de Inglês"),
-      new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Mandarim Nível-I"),
-      new Model(ENGLISH_LEVEL_DECLARATION, "Declaração Nível de Curso de Inglês"),
+      new Model(INFORMATICS_BASIC_ADVANCED, "Certificado - Curso de Informática"),
+      new Model(TEACHING_METHODOLOGIES, "Certificado - Curso de Metodologias de Ensino"),
+      new Model(ENGLISH_COURSE_CERTIFICATE, "Certificado - Curso de Inglês"),
+      new Model(MANDARIN_LEVEL_1_DECLARATION, "Declaração de Nível - Curso de Mandarim"),
+      new Model(ENGLISH_LEVEL_DECLARATION, "Declaração de Nível - Curso de Inglês"),
       new Model(INFORMATICS_LEVEL_DECLARATION,
-          "Declaração de Nível de Curso de Informática - modelo 1"),
+          "Declaração de Nível - Curso de Informática - modelo 1"),
       new Model(INFORMATICS_LEVEL_DECLARATION_2,
-          "Declaração de Nível de Curso de Informática - modelo 2"),
+          "Declaração de Nível - Curso de Informática - modelo 2"),
       new Model(INFORMATICS_BASIC_ADVANCED_DECLARATION_1,
-          "Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 1"),
+          "Declaração de Nível - Curso de Informática - Nível Básico ao Avançado - modelo 1"),
       new Model(INFORMATICS_BASIC_ADVANCED_DECLARATION_2,
-          "Declaração de Nível de Curso de Informática - Nível Básico ao Avançado - modelo 2"));
+          "Declaração de Nível - Curso de Informática - Nível Básico ao Avançado - modelo 2"));
 
   private static final ZoneId MAPUTO = ZoneId.of("Africa/Maputo");
 
@@ -119,6 +122,7 @@ public class CertificateService {
     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
   };
 
+  private final CourseRepository courses;
   private final CertificateRepository certificates;
   private final PautaService pautas;
   private final StudentRepository students;
@@ -630,7 +634,23 @@ public class CertificateService {
         HttpStatus.NOT_FOUND, "O certificado não foi encontrado"));
   }
 
+  /** Nível seguinte, entre os níveis registados para o curso com este nome. */
+  @Transactional(readOnly = true)
+  public String nextLevel(String courseName, String levelName) {
+    return nextLevel(courses.findAll(), courseName, levelName);
+  }
+
+  private static String nextLevel(List<Course> all, String courseName, String levelName) {
+    String course = CourseLevels.plain(courseName);
+    return CourseLevels.next(levelName, all.stream()
+        .filter(item -> CourseLevels.plain(item.getName()).equals(course) && item.getLevel() != null)
+        .map(item -> TextNormalizer.toDisplay(item.getLevel().getName()))
+        .distinct()
+        .toList());
+  }
+
   private List<Response> responses(List<Certificate> items) {
+    List<Course> allCourses = courses.findAll();
     Map<Long, Student> studentMap = students.findAllById(
         items.stream().map(Certificate::getStudentId).collect(Collectors.toSet())).stream()
         .collect(Collectors.toMap(Student::getId, student -> student));
@@ -649,6 +669,8 @@ public class CertificateService {
           : item.getReceivedAt() != null ? RECEIVED
           : item.getSharedToId() != null ? SHARED : ISSUED;
       CertificateContent stored = read(item.getContent());
+      CertificateContent shown = stored.withNextLevel(
+          nextLevel(allCourses, stored.courseName(), stored.levelName()));
       return new Response(
           item.getId(), item.getCertificateNumber(), item.getModelCode(),
           MODELS.stream().filter(model -> model.code().equals(item.getModelCode()))
@@ -656,7 +678,7 @@ public class CertificateService {
           item.getStudentId(),
           student == null ? "" : StudentCodes.of(student),
           student == null ? "" : studentName(student),
-          item.getFinalAverage(), read(item.getContent()), status, item.getCreatedAt(),
+          item.getFinalAverage(), shown, status, item.getCreatedAt(),
           item.getSharedToId(),
           hr == null ? null : StaffCodes.of(hr),
           hr == null ? null : StaffCodes.fullName(hr),

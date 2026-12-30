@@ -9,22 +9,22 @@ export const certificateStages = {
     match: (item) => item.status === 'SHARED',
   },
   toPrint: {
-    label: 'Certificados por imprimir',
+    label: 'Por Imprimir',
     empty: 'Não existem certificados por imprimir.',
     match: (item) => item.status === 'RECEIVED',
   },
   toDeliver: {
-    label: 'Certificados por entregar',
+    label: 'Por Entregar',
     empty: 'Não existem certificados por entregar.',
     match: (item) => item.status === 'PRINTED',
   },
   printed: {
-    label: 'Certificados Impressos',
+    label: 'Impressos',
     empty: 'Ainda não existem certificados impressos.',
     match: (item) => Boolean(item.printedAt),
   },
   delivered: {
-    label: 'Certificados Entregues',
+    label: 'Entregues',
     empty: 'Ainda não existem certificados entregues.',
     match: (item) => item.status === 'DELIVERED',
   },
