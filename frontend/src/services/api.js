@@ -214,8 +214,17 @@ export const setDisciplineActive = (id, active) =>
   api.patch(`/disciplines/${id}/activation`, { active }).then((response) => response.data);
 export const deleteDiscipline = (id) => api.delete(`/disciplines/${id}`);
 
-export const createStudentEnrollment = (enrollment) =>
-  api.post('/students/enrollments', enrollment).then((response) => response.data);
+export const getStudentApplications = () =>
+  api.get('/students/applications').then((response) => response.data);
+export const createStudentApplication = (application) =>
+  api.post('/students/applications', application).then((response) => response.data);
+export const updateStudentApplication = (id, application) =>
+  api.put(`/students/applications/${id}`, application).then((response) => response.data);
+export const approveStudentApplication = (id) =>
+  api.post(`/students/applications/${id}/approval`).then((response) => response.data);
+export const rejectStudentApplication = (id, reason) =>
+  api.post(`/students/applications/${id}/rejection`, { reason }).then((response) => response.data);
+export const deleteStudentApplication = (id) => api.delete(`/students/applications/${id}`);
 export const getPaymentMethods = () =>
   api.get('/payments/methods').then((response) => response.data);
 export const createPaymentMethod = (method) =>

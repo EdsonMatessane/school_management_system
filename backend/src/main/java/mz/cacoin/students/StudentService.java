@@ -278,6 +278,60 @@ public class StudentService {
         student.getId());
   }
 
+  /** Valida uma inscrição por aprovar e devolve-a no formato das tabelas, sem criar o estudante. */
+  StudentManagementResponse preview(
+      StudentEnrollmentRequest request, java.util.List<Long> extraCourseIds, Instant createdAt) {
+    Course course = findActiveCourse(request.courseId());
+    validateRequiredFields(request, course);
+    Student student = new Student();
+    applyStudentData(student, request, null);
+
+    java.util.List<StudentCourseResponse> chosen = new java.util.ArrayList<>();
+    if (course != null) chosen.add(previewCourse(course));
+    extraCourseIds.forEach(id -> chosen.add(previewCourse(findActiveCourse(id))));
+    StudentCourseResponse main = course == null ? null : chosen.get(0);
+    return new StudentManagementResponse(
+        null, null, createdAt, false,
+        student.getFirstName(), student.getSurname(),
+        student.getFatherName(), student.getMotherName(),
+        student.getGender(), student.getBirthDate(), student.getBiNumber(),
+        student.getIssueDate(), student.getExpiryDate(), student.getNuit(), student.getCountry(),
+        student.getBirthProvince(), student.getBirthDistrict(),
+        student.getAddressProvince(), student.getAddressDistrict(), student.getAddress(),
+        student.getPhone(), student.getEmail(),
+        main == null ? null : main.courseId(),
+        main == null ? null : main.courseName(),
+        main == null ? null : main.categoryName(),
+        main == null ? null : main.levelName(),
+        main == null ? null : main.modalityName(),
+        main == null ? null : main.durationMonths(),
+        main == null ? null : main.monthlyFeeAmount(),
+        main == null ? null : main.monthlyFeeType(),
+        main == null ? null : main.enrollmentFeeAmount(),
+        main == null ? null : main.enrollmentFeeType(),
+        main == null ? null : main.manualFeeType(),
+        main == null ? null : main.manualFeeAmount(),
+        student.getWhatsappNumber(), student.getSmsNumber(), true, chosen);
+  }
+
+  private StudentCourseResponse previewCourse(Course course) {
+    return new StudentCourseResponse(
+        null,
+        course.getId(),
+        TextNormalizer.toDisplay(course.getName()),
+        TextNormalizer.toDisplay(course.getCategory().getName()),
+        TextNormalizer.toDisplay(course.getLevel().getName()),
+        TextNormalizer.toDisplay(course.getModality().getName()),
+        null,
+        course.getDurationMonths(),
+        TextNormalizer.toDisplay(course.getMonthlyFee().getType()),
+        course.getMonthlyFee().getAmount(),
+        TextNormalizer.toDisplay(course.getEnrollmentFee().getType()),
+        course.getEnrollmentFee().getAmount(),
+        TextNormalizer.toDisplay(course.getManualFee().getType()),
+        course.getManualFee().getAmount());
+  }
+
   private void applyStudentData(Student student, StudentEnrollmentRequest request, Long excludedId) {
     if (request == null) {
       throw badRequest("Dados de estudante inválidos");

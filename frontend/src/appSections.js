@@ -21,6 +21,8 @@ export const staffManagementPages = {
 export const studentSectionLabels = {
   'student-enroll': 'Inscrever',
   'student-manage': 'Gerir',
+  'student-pending': 'Estudantes Pendentes',
+  'student-rejected': 'Rejeitados',
   'student-cards': 'Gestão de Cartões',
   'student-history': 'Histórico',
   'student-enrollment-pending': 'Inscrição: Pendente',

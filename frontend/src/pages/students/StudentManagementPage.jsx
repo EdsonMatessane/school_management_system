@@ -1,10 +1,13 @@
 import StudentCoursesPanel from '../../components/StudentCoursesPanel';
 import DetailList from '../../components/DetailList';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, Pencil, Plus, Power, Trash2, UsersRound } from 'lucide-react';
+import {
+  Check, Eye, MessageSquareText, Pencil, Plus, Power, Trash2, UsersRound, X,
+} from 'lucide-react';
 import {
   Alert,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -13,6 +16,7 @@ import {
   Stack,
   Tab,
   Tabs,
+  TextField,
   TableCell,
   TableRow,
   Tooltip,
@@ -20,7 +24,17 @@ import {
 import SearchField from '../../components/SearchField';
 import StandardTable from '../../components/StandardTable';
 import DataExportMenu from '../../components/DataExportMenu';
-import { deleteStudent, getStudents, setStudentActive } from '../../services/api';
+import {
+  approveStudentApplication,
+  deleteStudent,
+  deleteStudentApplication,
+  getStudentApplications,
+  getStudents,
+  rejectStudentApplication,
+  setStudentActive,
+} from '../../services/api';
+import WelcomeLetterDialog from '../../components/WelcomeLetterDialog';
+import { initialPasswordOf } from '../../utils/welcomeLetter';
 import { filterBySearch } from '../../utils/search';
 import { toDisplayDate } from '../../utils/date';
 import { formatMoney as formatMoneyValue } from '../../utils/money';
@@ -57,6 +71,7 @@ const columns = [
   { key: 'enrollmentFeeType', label: 'Tipo de Taxa de Inscrição' },
   { key: 'manualFeeType', label: 'Tipo de Valor do Manual' },
   { key: 'manualFeeAmount', label: 'Valor do Manual' },
+  { key: 'status', label: 'Estado' },
   { key: 'actions', label: 'Ações', align: 'right' },
 ];
 
@@ -105,7 +120,36 @@ const courseDetailFields = [
 ];
 
 const studentColumns = columns.slice(0, columns.findIndex(({ key }) => key === 'courseName'));
-const courseColumns = exportColumns.slice(studentColumns.length);
+const courseColumns = exportColumns.slice(studentColumns.length).filter(({ key }) => key !== 'status');
+
+const statusColors = {
+  Ativo: 'success', Inativo: 'default', Pendente: 'warning', Rejeitado: 'error',
+};
+
+const statusOf = (student) => {
+  if (student.applicationId) return student.status === 'REJECTED' ? 'Rejeitado' : 'Pendente';
+  return student.active ? 'Ativo' : 'Inativo';
+};
+
+// Gerir: ativos e por aprovar. Histórico: inativos e rejeitados.
+const views = {
+  manage: { title: 'Gerir', states: ['Ativo', 'Pendente'], file: 'estudantes', export: 'Lista de Estudantes' },
+  history: { title: 'Histórico', states: ['Inativo', 'Rejeitado'], file: 'historico-estudantes', export: 'Histórico de Estudantes' },
+  pending: { title: 'Estudantes Pendentes', states: ['Pendente'], file: 'estudantes-pendentes', export: 'Estudantes Pendentes' },
+  rejected: { title: 'Rejeitados', states: ['Rejeitado'], file: 'estudantes-rejeitados', export: 'Estudantes Rejeitados' },
+};
+
+/** Uma inscrição por aprovar apresentada como uma linha de estudante (ainda sem código). */
+const fromApplication = ({ student, ...application }) => ({
+  ...student,
+  ...application,
+  id: `inscricao-${application.applicationId}`,
+  studentCode: null,
+  active: false,
+});
+
+const fullName = (student) => [student?.firstName, student?.surname].filter(Boolean).join(' ');
+const labelOf = (student) => student?.studentCode || fullName(student) || 'esta inscrição';
 
 // Uma linha por curso; estudantes sem inscrição ficam com uma linha vazia.
 const coursesOf = (student) => (student.courses?.length ? student.courses : [null]);
@@ -130,6 +174,7 @@ const studentValues = (student) => ({
   email: displayValue(student.email),
   whatsappNumber: displayValue(student.whatsappNumber),
   smsNumber: displayValue(student.smsNumber),
+  status: statusOf(student),
 });
 
 const courseValues = (student, course) => ({
@@ -176,12 +221,20 @@ function formatDuration(months) {
 const formatMoney = (value) => formatMoneyValue(value, { empty: '' });
 
 export default function StudentManagementPage({
-  historyMode = false,
+  view = 'manage',
   onEdit,
   onEnroll,
   onStatusChanged,
   successMessage,
 }) {
+  const { title, file, export: exportTitle } = views[view];
+  const [studentToApprove, setStudentToApprove] = useState(null);
+  const [studentToReject, setStudentToReject] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [reasonOf, setReasonOf] = useState(null);
+  const [deciding, setDeciding] = useState(false);
+  const [welcomeStudent, setWelcomeStudent] = useState(null);
+  const [notice, setNotice] = useState('');
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -197,7 +250,8 @@ export default function StudentManagementPage({
     setLoading(true);
     setError('');
     try {
-      setStudents(await getStudents());
+      const [approved, applications] = await Promise.all([getStudents(), getStudentApplications()]);
+      setStudents([...applications.map(fromApplication), ...approved]);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
@@ -211,15 +265,16 @@ export default function StudentManagementPage({
 
   const filteredStudents = useMemo(
     () => filterBySearch(
-      students.filter((student) => (historyMode ? !student.active : student.active)),
+      students.filter((student) => views[view].states.includes(statusOf(student))),
       searchTerm,
       (student) => [
       ...Object.values(student).filter((value) => value != null && typeof value !== 'object'),
+      statusOf(student),
       joinLocation(student.birthDistrict, student.birthProvince),
       ...coursesOf(student).flatMap((course) => Object.values(courseValues(student, course))),
       ],
     ),
-    [students, searchTerm, historyMode],
+    [students, searchTerm, view],
   );
 
   const exportRows = useMemo(() => filteredStudents.flatMap((student) => {
@@ -232,13 +287,53 @@ export default function StudentManagementPage({
     setDeleting(true);
     setActionError('');
     try {
-      await deleteStudent(studentToDelete.id);
+      if (studentToDelete.applicationId) {
+        await deleteStudentApplication(studentToDelete.applicationId);
+      } else {
+        await deleteStudent(studentToDelete.id);
+      }
       setStudentToDelete(null);
       await loadStudents();
     } catch (deleteError) {
       setActionError(getErrorMessage(deleteError));
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const approve = async () => {
+    const student = studentToApprove;
+    setDeciding(true);
+    setActionError('');
+    try {
+      const result = await approveStudentApplication(student.applicationId);
+      setNotice(`${result.studentName} foi aprovado. Código: ${result.studentCode}.`);
+      setWelcomeStudent({
+        code: result.studentCode,
+        name: result.studentName,
+        password: initialPasswordOf(student.phone, student.whatsappNumber, student.smsNumber),
+      });
+      await loadStudents();
+    } catch (approveError) {
+      setActionError(getErrorMessage(approveError));
+    } finally {
+      setDeciding(false);
+      setStudentToApprove(null);
+    }
+  };
+
+  const reject = async () => {
+    setDeciding(true);
+    setActionError('');
+    try {
+      await rejectStudentApplication(studentToReject.applicationId, rejectionReason.trim());
+      setNotice(`A inscrição de ${fullName(studentToReject)} foi rejeitada.`);
+      await loadStudents();
+    } catch (rejectError) {
+      setActionError(getErrorMessage(rejectError));
+    } finally {
+      setDeciding(false);
+      setStudentToReject(null);
     }
   };
 
@@ -260,19 +355,19 @@ export default function StudentManagementPage({
       <header className="cacoin-page-heading">
         <div>
           <p className="cacoin-eyebrow">Estudantes</p>
-          <h1>{historyMode ? 'Histórico' : 'Gerir'}</h1>
+          <h1>{title}</h1>
         </div>
         <div className="cacoin-page-heading-actions">
           <SearchField value={searchTerm} onChange={setSearchTerm} />
           <DataExportMenu
             columns={exportColumns}
             rows={exportRows}
-            filename={historyMode ? 'historico-estudantes' : 'estudantes'}
-            title={historyMode ? 'Histórico de Estudantes' : 'Lista de Estudantes'}
+            filename={file}
+            title={exportTitle}
             disabled={loading}
             onError={(exportError) => setActionError(exportError.message)}
           />
-          {!historyMode && (
+          {view === 'manage' && (
             <Button variant="contained" startIcon={<Plus size={17} />} onClick={onEnroll}>
               Inscrever estudante
             </Button>
@@ -280,9 +375,9 @@ export default function StudentManagementPage({
         </div>
       </header>
 
-      {successMessage && (
+      {(notice || successMessage) && (
         <Alert severity="success" sx={{ mb: 2 }}>
-          {successMessage}
+          {notice || successMessage}
         </Alert>
       )}
       {actionError && <Alert severity="error" sx={{ mb: 2 }}>{actionError}</Alert>}
@@ -297,9 +392,12 @@ export default function StudentManagementPage({
           ? 'Não foi possível carregar os estudantes.'
           : searchTerm.trim()
             ? 'Nenhum estudante corresponde à pesquisa.'
-            : historyMode
-              ? 'Ainda não existem estudantes no histórico.'
-              : 'Ainda não existem estudantes ativos.'}
+            : {
+              manage: 'Ainda não existem estudantes ativos.',
+              history: 'Ainda não existem estudantes no histórico.',
+              pending: 'Não existem estudantes pendentes.',
+              rejected: 'Não existem estudantes rejeitados.',
+            }[view]}
         loading={loading}
         rows={filteredStudents}
         renderRow={(student, rowNumber) => {
@@ -311,7 +409,7 @@ export default function StudentManagementPage({
               {courses.map((course, index) => {
                 const details = courseValues(student, course);
                 return (
-                  <TableRow key={course?.enrollmentId ?? 'none'} className="cacoin-grouped-row">
+                  <TableRow key={course?.enrollmentId ?? course?.courseId ?? 'none'} className="cacoin-grouped-row">
                     {index === 0 && (
                       <>
                         <TableCell rowSpan={span}>{rowNumber}</TableCell>
@@ -329,11 +427,16 @@ export default function StudentManagementPage({
                     )}
                     {courseColumns.map(({ key }) => <TableCell key={key}>{details[key]}</TableCell>)}
                     {index === 0 && (
+                      <TableCell rowSpan={span}>
+                        <Chip size="small" label={values.status} color={statusColors[values.status]} />
+                      </TableCell>
+                    )}
+                    {index === 0 && (
                     <TableCell align="right" rowSpan={span}>
                       <Stack direction="row" justifyContent="flex-end" spacing={0.5}>
                         <Tooltip title="Ver dados do estudante">
                           <IconButton
-                            aria-label={`Ver dados de ${student.studentCode}`}
+                            aria-label={`Ver dados de ${labelOf(student)}`}
                             onClick={() => {
                               setDetailsTab(0);
                               setSelectedStudent(student);
@@ -344,12 +447,54 @@ export default function StudentManagementPage({
                         </Tooltip>
                         <Tooltip title="Editar estudante">
                           <IconButton
-                            aria-label={`Editar ${student.studentCode}`}
+                            aria-label={`Editar ${labelOf(student)}`}
                             onClick={() => onEdit(student)}
                           >
                             <Pencil size={17} />
                           </IconButton>
                         </Tooltip>
+                        {student.status === 'REJECTED' && (
+                          <Tooltip title="Ver motivo da rejeição">
+                            <IconButton
+                              aria-label={`Ver motivo da rejeição de ${labelOf(student)}`}
+                              onClick={() => setReasonOf(student)}
+                            >
+                              <MessageSquareText size={17} />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                        {student.applicationId && (view === 'pending' || view === 'rejected') && (
+                          <Tooltip title={student.canDecide
+                            ? 'Aprovar'
+                            : 'A aprovação tem de ser feita por outro utilizador'}
+                          >
+                            <span>
+                              <IconButton
+                                color="success"
+                                aria-label={`Aprovar ${labelOf(student)}`}
+                                disabled={!student.canDecide}
+                                onClick={() => setStudentToApprove(student)}
+                              >
+                                <Check size={17} />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        )}
+                        {view === 'pending' && student.canDecide && (
+                          <Tooltip title="Rejeitar">
+                            <IconButton
+                              color="error"
+                              aria-label={`Rejeitar ${labelOf(student)}`}
+                              onClick={() => {
+                                setRejectionReason('');
+                                setStudentToReject(student);
+                              }}
+                            >
+                              <X size={17} />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                        {!student.applicationId && (
                         <Tooltip title={student.active ? 'Desativar estudante' : 'Ativar estudante'}>
                           <span>
                             <IconButton
@@ -364,11 +509,12 @@ export default function StudentManagementPage({
                             </IconButton>
                           </span>
                         </Tooltip>
+                        )}
                         {student.canDelete && (
                           <Tooltip title="Apagar estudante">
                             <IconButton
                               className="cacoin-table-action-delete"
-                              aria-label={`Apagar ${student.studentCode}`}
+                              aria-label={`Apagar ${labelOf(student)}`}
                               color="error"
                               onClick={() => setStudentToDelete(student)}
                             >
@@ -394,7 +540,7 @@ export default function StudentManagementPage({
         maxWidth="md"
       >
         <DialogTitle>
-          Dados do estudante — {selectedStudent?.studentCode}
+          Dados do estudante — {labelOf(selectedStudent)}
         </DialogTitle>
         <DialogContent>
           <Tabs
@@ -412,7 +558,7 @@ export default function StudentManagementPage({
             rows={[personalDetailFields, addressDetailFields, courseDetailFields, notificationDetailFields][detailsTab]
               .map(([label, getValue]) => [label, displayValue(getValue(selectedStudent ?? {}))])}
           />
-          {detailsTab === 2 && selectedStudent && (
+          {detailsTab === 2 && selectedStudent && !selectedStudent.applicationId && (
             <StudentCoursesPanel studentId={selectedStudent.id} />
           )}
         </DialogContent>
@@ -429,8 +575,8 @@ export default function StudentManagementPage({
       >
         <DialogTitle>Apagar estudante</DialogTitle>
         <DialogContent>
-          Tem a certeza de que pretende apagar {studentToDelete?.studentCode}? As inscrições
-          associadas também serão apagadas.
+          Tem a certeza de que pretende apagar {labelOf(studentToDelete)}?
+          {!studentToDelete?.applicationId && ' As inscrições associadas também serão apagadas.'}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setStudentToDelete(null)} disabled={deleting}>
@@ -441,6 +587,61 @@ export default function StudentManagementPage({
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Dialog open={Boolean(studentToApprove)} onClose={() => !deciding && setStudentToApprove(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Aprovar estudante</DialogTitle>
+        <DialogContent>
+          Aprovar a inscrição de {fullName(studentToApprove)}? O código será gerado e o estudante
+          ficará ativo.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setStudentToApprove(null)} disabled={deciding}>Cancelar</Button>
+          <Button color="success" variant="contained" onClick={approve} disabled={deciding}>
+            {deciding ? 'A aprovar…' : 'Aprovar'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(studentToReject)} onClose={() => !deciding && setStudentToReject(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Rejeitar — {fullName(studentToReject)}</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            fullWidth
+            required
+            multiline
+            minRows={3}
+            margin="dense"
+            label="Motivo da rejeição"
+            value={rejectionReason}
+            onChange={(event) => setRejectionReason(event.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setStudentToReject(null)} disabled={deciding}>Cancelar</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={reject}
+            disabled={deciding || !rejectionReason.trim()}
+          >
+            {deciding ? 'A rejeitar…' : 'Rejeitar'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(reasonOf)} onClose={() => setReasonOf(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Motivo da rejeição — {fullName(reasonOf)}</DialogTitle>
+        <DialogContent>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{reasonOf?.rejectionReason}</p>
+          {reasonOf?.rejectedBy && <p>Rejeitado por {reasonOf.rejectedBy}</p>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setReasonOf(null)}>Fechar</Button>
+        </DialogActions>
+      </Dialog>
+
+      <WelcomeLetterDialog student={welcomeStudent} onClose={() => setWelcomeStudent(null)} />
     </section>
   );
 }

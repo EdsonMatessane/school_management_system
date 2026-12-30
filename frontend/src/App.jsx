@@ -155,6 +155,21 @@ const TeacherNotificationsPage = lazy(() => import('./pages/teacher/TeacherNotif
 const TeacherProfilePage = lazy(() => import('./pages/teacher/TeacherProfilePage'));
 const TeacherStudentsPage = lazy(() => import('./pages/teacher/TeacherStudentsPage'));
 
+const studentViews = {
+  'student-manage': 'manage',
+  'student-history': 'history',
+  'student-pending': 'pending',
+  'student-rejected': 'rejected',
+};
+
+// Secção de onde veio o estudante que está a ser editado.
+const studentSectionOf = (student) => {
+  if (student?.applicationId) {
+    return student.status === 'REJECTED' ? 'student-rejected' : 'student-pending';
+  }
+  return student?.active === false ? 'student-history' : 'student-manage';
+};
+
 export default function App({ teacher = false, hr = false }) {
   const [activeSection, setActiveSection] = useState(teacher || hr ? 'teacher-info' : 'dashboard');
   // RH: as páginas de «Meu Perfil» são pessoais; todas as outras são o sistema geral.
@@ -548,29 +563,24 @@ export default function App({ teacher = false, hr = false }) {
           <StudentEnrollmentPage
             student={editingStudent}
             onCancel={() => {
-              const returnSection =
-                editingStudent?.active === false
-                  ? 'student-history'
-                  : 'student-manage';
+              const returnSection = studentSectionOf(editingStudent);
               setEditingStudent(null);
               setActiveSection(returnSection);
             }}
-            onEnrolled={(studentCode) => {
+            onEnrolled={() => {
               setEditingStudent(null);
-              setStudentNotice(
-                `Estudante inscrito com sucesso. Código: ${studentCode}.`,
-              );
-              setActiveSection('student-enrollment-pending');
+              setStudentNotice('Inscrição guardada. Aguarda a aprovação de outro utilizador.');
+              setActiveSection('student-pending');
             }}
             onUpdated={(studentCode) => {
-              const returnSection =
-                editingStudent?.active === false
-                  ? 'student-history'
-                  : 'student-manage';
+              // Uma inscrição editada volta sempre a Pendentes.
+              const returnSection = editingStudent?.applicationId
+                ? 'student-pending'
+                : studentSectionOf(editingStudent);
               setEditingStudent(null);
-              setStudentNotice(
-                `Estudante ${studentCode} atualizado com sucesso.`,
-              );
+              setStudentNotice(studentCode
+                ? `Estudante ${studentCode} atualizado com sucesso.`
+                : 'Inscrição atualizada. Voltou a Estudantes Pendentes.');
               setActiveSection(returnSection);
             }}
           />
@@ -579,11 +589,11 @@ export default function App({ teacher = false, hr = false }) {
         <Suspense fallback={<p>A carregar cartões…</p>}>
           <StudentCardsPage />
         </Suspense>
-      ) : activeSection === 'student-manage' ||
-        activeSection === 'student-history' ? (
+      ) : studentViews[activeSection] ? (
         <Suspense fallback={<p>A carregar estudantes…</p>}>
           <StudentManagementPage
-            historyMode={activeSection === 'student-history'}
+            key={activeSection}
+            view={studentViews[activeSection]}
             successMessage={studentNotice}
             onStatusChanged={(student, active) => {
               setStudentNotice(

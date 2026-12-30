@@ -71,12 +71,6 @@ public class StudentController {
     return students.addCourses(id, request);
   }
 
-  @PostMapping("/enrollments")
-  @ResponseStatus(HttpStatus.CREATED)
-  public StudentEnrollmentResponse enroll(@RequestBody StudentEnrollmentRequest request) {
-    return students.enroll(request);
-  }
-
   @PutMapping("/{id}")
   public StudentEnrollmentResponse update(
       @PathVariable Long id, @RequestBody StudentEnrollmentRequest request) {

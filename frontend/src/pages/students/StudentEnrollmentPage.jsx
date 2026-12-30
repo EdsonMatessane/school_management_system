@@ -11,18 +11,16 @@ import {
 } from '@mui/material';
 import { ChevronLeft, ChevronRight, UserPlus, X } from 'lucide-react';
 import {
-  createStudentEnrollment,
+  createStudentApplication,
+  updateStudentApplication,
   getCourses,
   getMozambiqueLocations,
   getSystemSettings,
-  addStudentCourses,
   updateStudent,
 } from '../../services/api';
 import { maskDate, parseDisplayDate, toDisplayDate } from '../../utils/date';
 import { formatMoney as formatMoneyValue } from '../../utils/money';
 import { dateFields, getFieldError, maskBiNumber, maskDigits } from '../../utils/personForm';
-import WelcomeLetterDialog from '../../components/WelcomeLetterDialog';
-import { initialPasswordOf } from '../../utils/welcomeLetter';
 import NotificationNumberFields from '../../components/NotificationNumberFields';
 import { AddressFields, PersonalInformationFields } from '../../components/PersonFormFields';
 
@@ -127,7 +125,6 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [welcomeStudent, setWelcomeStudent] = useState(null);
   const [error, setError] = useState('');
   const [requiredStudentFields, setRequiredStudentFields] = useState([]);
 
@@ -141,6 +138,8 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
           course.active || course.id === student?.courseId
         )));
         setProvinces(loadedProvinces);
+        // Cursos adicionais de uma inscrição ainda por aprovar.
+        setExtraCourses(loadedCourses.filter((item) => student?.extraCourseIds?.includes(item.id)));
         if (student) {
           const birthDistrict = findDistrict(
             loadedProvinces,
@@ -265,7 +264,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
   const selectedCourse = form.course;
   const valueForField = (field) => {
     const values = {
-      studentCode: student?.studentCode ?? 'Gerado após guardar',
+      studentCode: student?.studentCode ?? 'Gerado após aprovação',
       birthDistrict: form.birthDistrict?.code,
       addressProvince: form.addressProvince?.code,
       addressDistrict: form.addressDistrict?.code,
@@ -359,25 +358,16 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
         smsNumber: form.smsNumber,
         courseId: form.course?.id ?? null,
       };
-      const result = student
-        ? await updateStudent(student.id, request)
-        : await createStudentEnrollment(request);
-      if (student) {
+      const application = { student: request, extraCourseIds: extraCourses.map((item) => item.id) };
+      if (student?.applicationId) {
+        await updateStudentApplication(student.applicationId, application);
+        onUpdated(null);
+      } else if (student) {
+        const result = await updateStudent(student.id, request);
         onUpdated(result.studentCode);
       } else {
-        if (extraCourses.length > 0 && result.studentId) {
-          try {
-            await addStudentCourses(result.studentId, extraCourses.map((item) => item.id));
-          } catch {
-            // o estudante já foi inscrito; os cursos adicionais podem ser inscritos em Gerir
-          }
-        }
-        // Abre a Welcome Letter; só ao fechá-la se sai do formulário.
-        setWelcomeStudent({
-          code: result.studentCode,
-          name: [form.firstName, form.surname].map((part) => part.trim()).filter(Boolean).join(' '),
-          password: initialPasswordOf(form.phone, form.whatsappNumber, form.smsNumber),
-        });
+        await createStudentApplication(application);
+        onEnrolled();
       }
     } catch (saveError) {
       setError(getErrorMessage(saveError));
@@ -484,7 +474,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
             {tab === 0 && (
               <PersonalInformationFields
                 codeLabel="Código do Estudante"
-                code={student?.studentCode ?? 'Gerado após guardar'}
+                code={student?.studentCode ?? 'Gerado após aprovação'}
                 requiredCode={requiredStudentFields.includes('studentCode')}
                 renderTextField={renderTextField}
                 renderAutocomplete={renderAutocomplete}
@@ -510,7 +500,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
                   (course) => course.name,
                   {
                     noOptionsText: 'Não existem cursos compatíveis com as opções selecionadas.',
-                    disableClearable: Boolean(student?.courseId),
+                    disableClearable: Boolean(student?.courseId && !student.applicationId),
                   },
                 )}
                 {renderAutocomplete(
@@ -586,7 +576,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
             )}
             {tab === 2 && (
               <StudentCoursesPanel
-                studentId={student?.id}
+                studentId={student?.applicationId ? undefined : student?.id}
                 staged={extraCourses}
                 onStagedChange={setExtraCourses}
                 primaryCourseId={form.course?.id}
@@ -641,14 +631,6 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
           </div>
         </form>
       )}
-      <WelcomeLetterDialog
-        student={welcomeStudent}
-        onClose={() => {
-          const { code } = welcomeStudent;
-          setWelcomeStudent(null);
-          onEnrolled(code);
-        }}
-      />
     </section>
   );
 }

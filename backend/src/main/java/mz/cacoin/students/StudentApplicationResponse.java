@@ -1,0 +1,14 @@
+package mz.cacoin.students;
+
+import java.util.List;
+
+public record StudentApplicationResponse(
+    Long applicationId,
+    String status,
+    String rejectionReason,
+    String rejectedBy,
+    String createdBy,
+    /** Falso para quem inscreveu: não pode aprovar nem rejeitar a própria inscrição. */
+    boolean canDecide,
+    List<Long> extraCourseIds,
+    StudentManagementResponse student) {}

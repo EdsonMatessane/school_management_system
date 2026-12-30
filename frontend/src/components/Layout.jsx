@@ -151,6 +151,8 @@ const moduleLinks = [
 const studentLinks = [
   { id: 'student-enroll', label: 'Inscrever', icon: UserPlus },
   { id: 'student-manage', label: 'Gerir', icon: UsersRound },
+  { id: 'student-pending', label: 'Estudantes Pendentes', icon: Clock3 },
+  { id: 'student-rejected', label: 'Rejeitados', icon: Ban },
   { id: 'student-cards', label: 'Gestão de Cartões', icon: CreditCard },
   { id: 'student-history', label: 'Histórico', icon: History },
 ];
