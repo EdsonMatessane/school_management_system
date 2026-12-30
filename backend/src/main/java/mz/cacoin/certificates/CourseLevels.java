@@ -44,7 +44,7 @@ final class CourseLevels {
     if (roman >= 0) return roman + 1;
     if (name.contains("pre")) return 3;
     if (name.contains("upper") || name.contains("superior")) return 5;
-    if (name.startsWith("inter")) return 4;
+    if (name.startsWith("inter") || name.startsWith("medi")) return 4;
     if (name.startsWith("avanc") || name.startsWith("advanc")) return 6;
     if (name.startsWith("elementar") || name.startsWith("elementary")) return 2;
     if (name.startsWith("basic") || name.startsWith("inicia") || name.startsWith("beginner")) return 1;
