@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import background from '../assets/diploma-honra-bg.jpg?inline';
+import { CERTIFICATE_INSTITUTION } from './certificateModels';
 
 // Diploma de Honra: A4 horizontal (297 x 210 mm), Times New Roman, sobre o desenho definitivo.
 const CENTER = 148.5;
@@ -118,8 +119,7 @@ export function buildDiplomaPdf(certificate, institution, {
   });
   doc.addImage(background, 'JPEG', 0, 0, 297, 210, 'diploma-bg', 'FAST');
 
-  const { logo, slogan, name } = institution;
-  let logoDrawn = false;
+  const { logo, slogan } = institution;
   if (logo) {
     try {
       const props = doc.getImageProperties(logo);
@@ -127,17 +127,16 @@ export function buildDiplomaPdf(certificate, institution, {
       const height = Math.min(32, 52 / ratio);
       doc.addImage(logo, imageType(logo), CENTER - (height * ratio) / 2, 9, height * ratio, height,
         undefined, 'FAST');
-      logoDrawn = true;
     } catch {
-      // logótipo ilegível: escreve-se o nome da instituição
+      // logótipo ilegível: o diploma sai sem ele
     }
   }
-  if (!logoDrawn) write(doc, name || 'Cacoin Training Center', CENTER, 28, 22, TEAL, 'bold');
 
   const motto = slogan || DEFAULT_MOTTO;
-  write(doc, motto, CENTER, 49, fit(doc, motto, 13, 150, 'italic'), TEAL, 'italic');
-  write(doc, english ? 'DIPLOMA OF HONOUR' : 'DIPLOMA DE HONRA', CENTER, 66, 38, TEAL, 'bold');
-  write(doc, english ? 'Awarded to' : 'Conferido a', CENTER, 77, 13, '#4A5A66');
+  write(doc, CERTIFICATE_INSTITUTION, CENTER, 48, 18, TEAL, 'bold');
+  write(doc, motto, CENTER, 54.5, fit(doc, motto, 13, 150, 'italic'), TEAL, 'italic');
+  write(doc, english ? 'DIPLOMA OF HONOUR' : 'DIPLOMA DE HONRA', CENTER, 69, 38, TEAL, 'bold');
+  write(doc, english ? 'Awarded to' : 'Conferido a', CENTER, 79, 13, '#4A5A66');
 
   const student = String(certificate.studentName ?? '').toLocaleUpperCase('pt-MZ');
   write(doc, student, CENTER, 90, fit(doc, student, 24, 200), DARK_RED, 'bold');
