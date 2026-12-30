@@ -2,6 +2,8 @@
  * Versão inglesa de todos os modelos (Declarações, Certificados e Diploma de Honra).
  * Qualquer alteração de texto num modelo português deve ser repetida aqui.
  */
+import { hskOf } from './certificateModels';
+
 const INSTITUTION = 'Cacoin Training Center';
 const DIRECTOR_FULL = 'Etelvino Juvêncio Dgedge';
 
@@ -261,7 +263,7 @@ const MODELS = {
           { text: ', in accordance with the learning objectives established under the ROO Method.' },
         ],
         [{ text: 'This course covered the core competences of Mandarin Chinese, namely: pinyin and '
-          + 'tones, introduction to the writing system, essential HSK1 vocabulary, basic grammatical '
+          + 'tones, introduction to the writing system, essential ' + hskOf(levelName) + ' vocabulary, basic grammatical '
           + 'structures, and survival communication practice in spoken and written contexts.' }],
         [
           { text: 'This declaration is valid in accordance with the international standards for the '

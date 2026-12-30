@@ -287,6 +287,14 @@ export const levelNumber = (name) => {
   return /^sem\b/i.test(value) ? '' : value;
 };
 
+/** HSK correspondente ao nível: «II» ou «2» → «HSK2»; sem número reconhecido fica só «HSK». */
+export const hskOf = (levelName) => {
+  const value = levelNumber(levelName).toUpperCase();
+  const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'].indexOf(value) + 1;
+  const number = roman || (/^[1-9]$/.test(value) ? Number(value) : 0);
+  return `HSK${number || ''}`;
+};
+
 const mandarinParagraphs = (levelName, nextLevelName, studentName) => {
   const level = levelNumber(levelName);
   const next = levelNumber(nextLevelName);
@@ -298,7 +306,7 @@ const mandarinParagraphs = (levelName, nextLevelName, studentName) => {
       ...(level ? [{ text: ' — ' }, { text: `Nível ${level}`, bold: true }] : []),
       { text: ', de acordo com os objectivos de aprendizagem estabelecidos no âmbito do Método ROO.' },
     ],
-    [{ text: 'Este curso contemplou o domínio de competências fundamentais em língua mandarim, nomeadamente: pinyin e tons, introdução ao sistema de escrita, vocabulário essencial de nível HSK1, estruturas gramaticais básicas, e práticas comunicativas de sobrevivência em contexto oral e escrito.' }],
+    [{ text: `Este curso contemplou o domínio de competências fundamentais em língua mandarim, nomeadamente: pinyin e tons, introdução ao sistema de escrita, vocabulário essencial de nível ${hskOf(levelName)}, estruturas gramaticais básicas, e práticas comunicativas de sobrevivência em contexto oral e escrito.` }],
     [
       { text: 'A presente declaração é válida em conformidade com os padrões internacionais de ensino de língua mandarim (HSK — Hanyu Shuiping Kaoshi)' },
       ...(next
