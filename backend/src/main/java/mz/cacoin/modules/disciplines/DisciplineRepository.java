@@ -1,5 +1,7 @@
 package mz.cacoin.modules.disciplines;
 
+import org.springframework.data.repository.query.Param;
+import mz.cacoin.common.AccentSql;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -20,9 +22,16 @@ public interface DisciplineRepository extends JpaRepository<Discipline, Long> {
 
   boolean existsByCourseId(Long courseId);
 
-  boolean existsByCourseIdAndNameIgnoreCase(Long courseId, String name);
+  @Query("select count(e) > 0 from Discipline e where e.course.id = :courseId"
+      + " and function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")")
+  boolean existsByCourseIdAndNameIgnoreCase(
+      @Param("courseId") Long courseId, @Param("name") String name);
 
-  boolean existsByCourseIdAndNameIgnoreCaseAndIdNot(Long courseId, String name, Long id);
+  @Query("select count(e) > 0 from Discipline e where e.course.id = :courseId"
+      + " and function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")"
+      + " and e.id <> :id")
+  boolean existsByCourseIdAndNameIgnoreCaseAndIdNot(
+      @Param("courseId") Long courseId, @Param("name") String name, @Param("id") Long id);
 
   List<Discipline> findAllByCourseIdOrderByDisciplineNumberAsc(Long courseId);
 }

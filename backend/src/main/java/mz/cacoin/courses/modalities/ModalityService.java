@@ -1,5 +1,6 @@
 package mz.cacoin.courses.modalities;
 
+import mz.cacoin.common.AccentSync;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import mz.cacoin.common.TextNormalizer;
@@ -12,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class ModalityService {
+  private final AccentSync accentSync;
   private final ModalityRepository modalities;
   private final CourseRepository courses;
 
@@ -41,7 +43,9 @@ public class ModalityService {
           HttpStatus.CONFLICT, "Já existe uma modalidade com esse nome");
     }
     apply(modality, request, name);
-    return toResponse(modalities.save(modality));
+    var response = toResponse(modalities.save(modality));
+    accentSync.sync();
+    return response;
   }
 
   @Transactional

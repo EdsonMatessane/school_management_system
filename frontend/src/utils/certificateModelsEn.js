@@ -223,6 +223,11 @@ const MODELS = {
     title: 'CERTIFICATE',
     subtitle: 'OF COMPLETION',
     sentenceOf: certificateSentenceEn,
+    programmeOf: () => ({
+      title: 'COURSE CONTENTS',
+      sections: informaticsSections.map(([title, items]) => ({ title, items })),
+      skills: { title: 'Excel Skills', items: excelSkills },
+    }),
   },
   TEACHING_METHODOLOGIES: {
     name: 'Certificate - Teaching Methodologies Course',

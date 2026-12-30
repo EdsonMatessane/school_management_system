@@ -86,7 +86,7 @@ export default function GraduationParticipantsPage() {
           <DataExportMenu
             columns={columns}
             rows={exportRows}
-            filename="graduacao-participantes"
+            filename="graduação-participantes"
             title="Participantes da graduação"
             disabled={loading}
             onError={(exportError) => setError(errorMessage(exportError))}

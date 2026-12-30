@@ -162,7 +162,7 @@ export default function EnrollmentFeesManagement() {
           <DataExportMenu
             columns={exportColumns}
             rows={exportRows}
-            filename="taxas-de-inscricao"
+            filename="taxas-de-inscrição"
             title="Lista de Taxas de Inscrição"
             disabled={loading}
             onError={(exportError) => setError(exportError.message)}

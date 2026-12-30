@@ -58,7 +58,7 @@ export default function ReportsPage({ annual = false }) {
           <DataExportMenu
             columns={report?.columns ?? []}
             rows={report?.rows ?? []}
-            filename={`relatorio-${type.id}-${year}${annual ? '' : `-${month.id}`}`}
+            filename={`relatório-${type.id}-${year}${annual ? '' : `-${month.id}`}`}
             title={title}
             summary={report?.total ? `Saldo Total: ${report.total}` : undefined}
             details={[{ label: 'Período', value: period }, { label: 'Total de registos', value: report?.rows.length ?? 0 }]}

@@ -502,7 +502,7 @@ export default function StudentTestManagementPage({
               maxGrade: formatGrade(gradesTest.maxGrade),
             }] : []}
             secondary={{ columns: gradeColumns, rows: gradeExportRows }}
-            filename={`notas-${(gradesTest?.name ?? 'teste').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+            filename={`notas-${(gradesTest?.name ?? 'teste').toLowerCase().replace(/[^\p{L}0-9]+/gu, '-')}`}
             title={`Notas — ${gradesTest?.name ?? ''}`}
             disabled={gradesLoading}
             onError={(exportError) => setGradesError(exportError.message)}

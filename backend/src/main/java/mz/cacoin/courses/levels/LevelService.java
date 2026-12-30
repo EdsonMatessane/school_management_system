@@ -1,5 +1,6 @@
 package mz.cacoin.courses.levels;
 
+import mz.cacoin.common.AccentSync;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import mz.cacoin.common.TextNormalizer;
@@ -13,8 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class LevelService {
   /** Nível reservado usado pelos cursos que não têm nível (opção "Sem nível" do curso). */
-  public static final String NO_LEVEL_NAME = "SEM NIVEL";
+  public static final String NO_LEVEL_NAME = "SEM NÍVEL";
 
+  private final AccentSync accentSync;
   private final LevelRepository levels;
   private final CourseRepository courses;
 
@@ -43,7 +45,9 @@ public class LevelService {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um nível com esse nome");
     }
     apply(level, request, name);
-    return toResponse(levels.save(level));
+    var response = toResponse(levels.save(level));
+    accentSync.sync();
+    return response;
   }
 
   @Transactional
@@ -72,7 +76,7 @@ public class LevelService {
     if (NO_LEVEL_NAME.equalsIgnoreCase(level.getName())) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
-          "O nível \"Sem nivel\" é reservado pelo sistema para os cursos sem nível e não pode ser alterado");
+          "O nível \"Sem nível\" é reservado pelo sistema para os cursos sem nível e não pode ser alterado");
     }
   }
 

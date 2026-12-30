@@ -146,7 +146,7 @@ export default function UserAccountsPage({ kind, status }) {
           <DataExportMenu
             columns={columns}
             rows={exportRows}
-            filename={`usuarios-${isStudent ? 'alunos' : 'funcionarios'}-${status}`}
+            filename={`usuários-${isStudent ? 'alunos' : 'funcionários'}-${status}`}
             title={`${isStudent ? 'Alunos' : 'Funcionários'} — ${title}`}
             disabled={loading}
             onError={(exportError) => setError(errorMessage(exportError))}

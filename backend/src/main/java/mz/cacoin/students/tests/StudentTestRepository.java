@@ -1,5 +1,7 @@
 package mz.cacoin.students.tests;
 
+import org.springframework.data.repository.query.Param;
+import mz.cacoin.common.AccentSql;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,12 +26,25 @@ public interface StudentTestRepository extends JpaRepository<StudentTest, Long> 
 
   boolean existsByDisciplineId(Long disciplineId);
 
-  boolean existsByModuleIdAndNameIgnoreCase(Long moduleId, String name);
+  @Query("select count(e) > 0 from StudentTest e where e.module.id = :moduleId"
+      + " and function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")")
+  boolean existsByModuleIdAndNameIgnoreCase(
+      @Param("moduleId") Long moduleId, @Param("name") String name);
 
-  boolean existsByModuleIdAndNameIgnoreCaseAndIdNot(Long moduleId, String name, Long id);
+  @Query("select count(e) > 0 from StudentTest e where e.module.id = :moduleId"
+      + " and function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")"
+      + " and e.id <> :id")
+  boolean existsByModuleIdAndNameIgnoreCaseAndIdNot(
+      @Param("moduleId") Long moduleId, @Param("name") String name, @Param("id") Long id);
 
-  boolean existsByDisciplineIdAndNameIgnoreCase(Long disciplineId, String name);
+  @Query("select count(e) > 0 from StudentTest e where e.discipline.id = :disciplineId"
+      + " and function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")")
+  boolean existsByDisciplineIdAndNameIgnoreCase(
+      @Param("disciplineId") Long disciplineId, @Param("name") String name);
 
+  @Query("select count(e) > 0 from StudentTest e where e.discipline.id = :disciplineId"
+      + " and function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")"
+      + " and e.id <> :id")
   boolean existsByDisciplineIdAndNameIgnoreCaseAndIdNot(
-      Long disciplineId, String name, Long id);
+      @Param("disciplineId") Long disciplineId, @Param("name") String name, @Param("id") Long id);
 }

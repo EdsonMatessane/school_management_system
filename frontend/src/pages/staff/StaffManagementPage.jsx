@@ -237,7 +237,7 @@ export default function StaffManagementPage({
           <DataExportMenu
             columns={exportColumns}
             rows={exportRows}
-            filename={`funcionarios-${staffType}-${historyMode ? 'historico' : 'ativos'}`}
+            filename={`funcionários-${staffType}-${historyMode ? 'histórico' : 'ativos'}`}
             title={`${staffLabels[staffType]} — ${title}`}
             onError={(exportError) => setActionError(getErrorMessage(exportError))}
           />

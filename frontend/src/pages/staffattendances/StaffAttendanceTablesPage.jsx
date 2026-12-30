@@ -448,7 +448,7 @@ export default function StaffAttendanceTablesPage({ type, mode, readOnly = false
           <DataExportMenu
             columns={exportColumns}
             rows={exportRows}
-            filename={`presencas-funcionarios-${type}-${mode}`}
+            filename={`presenças-funcionários-${type}-${mode}`}
             title={`${config.title} — ${staffAttendanceLabels[type]}`}
             disabled={loading}
             onError={(exportError) => setError(errorMessage(exportError))}

@@ -238,7 +238,7 @@ export default function LeaveRequestPage({ mode, teacher = false }) {
             <DataExportMenu
               columns={columns}
               rows={exportRows}
-              filename="saidas-registadas"
+              filename="saídas-registadas"
               title="Saídas registadas"
               disabled={loading}
               onError={(exportError) => setError(errorMessage(exportError))}

@@ -10,9 +10,9 @@ public final class TextNormalizer {
     if (value == null) {
       return null;
     }
-    String withoutAccents = Normalizer.normalize(value, Normalizer.Form.NFD)
-        .replaceAll("\\p{M}+", "");
-    return withoutAccents.toUpperCase(Locale.ROOT);
+    // Os acentos são mantidos; a comparação sem acentos é feita no PostgreSQL (ver AccentSql).
+    return Normalizer.normalize(value, Normalizer.Form.NFC)
+        .toUpperCase(Locale.forLanguageTag("pt-MZ"));
   }
 
   public static String toDisplay(String value) {

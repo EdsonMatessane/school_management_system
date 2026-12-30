@@ -498,6 +498,63 @@ function backPage(doc, certificate, model, student, first, queue) {
   return rest;
 }
 
+/**
+ * Verso com os conteúdos do curso em duas colunas, sempre numa única página: a letra diminui
+ * até tudo (incluindo os dizeres do administrador) caber.
+ */
+function programmeBackPage(doc, certificate, model, statements) {
+  const labels = labelsOf(certificate);
+  const { title, sections, skills } = model.programmeOf();
+  const columns = [
+    { x: 52, sections },
+    { x: 355, sections: [skills] },
+  ];
+  const width = 273;
+  const top = 92;
+  const bottom = 442;
+
+  // Desenha (ou só mede, com draw = false) e devolve a altura onde o conteúdo termina.
+  const layout = (size, draw) => {
+    const step = size * 1.2;
+    const bullets = (items, x, y, maxWidth) => items.reduce((current, text) => {
+      const lines = wrap(doc, text, size, maxWidth - 10);
+      if (draw) {
+        color(doc, '#444444');
+        doc.text('•', u(x), u(current));
+        lines.forEach((line, index) => doc.text(line, u(x + 10), u(current + index * step)));
+      }
+      return current + lines.length * step + 1;
+    }, y);
+    const heading = (text, x, y) => {
+      if (draw) {
+        color(doc, TEAL);
+        doc.setFont(FONT, 'bold');
+        doc.setFontSize((size + 1) * PT);
+        doc.text(text, u(x), u(y));
+      }
+      return y + step + 2;
+    };
+    const columnEnd = Math.max(...columns.map((column) => column.sections.reduce(
+      (y, section) => bullets(section.items, column.x, heading(section.title, column.x, y), width) + 5,
+      top,
+    )));
+    if (!statements.length) return columnEnd;
+    return bullets(statements, 52, heading(labels.statements, 52, columnEnd + 4), 576);
+  };
+
+  let size = 12;
+  while (size > 6 && layout(size, false) > bottom) size -= 0.25;
+
+  corner(doc, 0.45, false);
+  corner(doc, 0.45, true);
+  color(doc, TEAL);
+  spaced(doc, title, 340, 48, 17, 2.5);
+  color(doc, '#555555');
+  centered(doc, labels.certificateNumber(certificate.number), 340, 66, 11);
+  layout(size, true);
+  footer(doc, certificate);
+}
+
 const backQueue = (model, statements, labels) => [
   ...(model.topics?.length
     ? [{ kind: 'heading', text: model.topicsTitle },
@@ -649,6 +706,11 @@ export function buildCertificatePdf(certificate, source = {}) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({ title: `${model.name} ${certificate.number}` });
   front(doc, certificate, model, student, institution);
+  if (model.programmeOf) {
+    doc.addPage();
+    programmeBackPage(doc, certificate, model, certificate.content.statements ?? []);
+    return doc;
+  }
   let remaining = backQueue(model, certificate.content.statements ?? [], labelsOf(certificate));
   let first = true;
   do {

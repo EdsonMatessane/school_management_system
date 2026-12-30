@@ -19,6 +19,7 @@ import mz.cacoin.courses.categories.Category;
 import mz.cacoin.courses.categories.CategoryRepository;
 import mz.cacoin.courses.levels.Level;
 import mz.cacoin.courses.levels.LevelRepository;
+import mz.cacoin.courses.levels.LevelService;
 import mz.cacoin.courses.enrollmentfees.EnrollmentFee;
 import mz.cacoin.courses.enrollmentfees.EnrollmentFeeRepository;
 import mz.cacoin.courses.manualfees.ManualFee;
@@ -45,6 +46,7 @@ public class StoredTextMigration implements ApplicationRunner {
   private final EnrollmentFeeRepository enrollmentFees;
   private final ManualFeeRepository manualFees;
   private final TransactionTemplate transactionTemplate;
+  private final AccentSync accentSync;
 
   @Value("${cacoin.storage.folder-root:./data/cacoin-folders}")
   private Path storageRoot;
@@ -63,6 +65,7 @@ public class StoredTextMigration implements ApplicationRunner {
     normalizeEnrollmentFees();
     normalizeManualFees();
     normalizeFolders();
+    accentSync.sync();
   }
 
   private void normalizeCourses() {
@@ -84,12 +87,18 @@ public class StoredTextMigration implements ApplicationRunner {
     Set<String> names = new HashSet<>();
     for (Level level : storedLevels) {
       String normalizedName = TextNormalizer.normalize(level.getName());
+      String description = level.getDescription();
+      // O nível reservado do sistema foi criado sem acento em versões anteriores.
+      if ("SEM NIVEL".equals(normalizedName)) {
+        normalizedName = LevelService.NO_LEVEL_NAME;
+        if ("CURSOS SEM NIVEL".equalsIgnoreCase(description)) description = "CURSOS SEM NÍVEL";
+      }
       if (!names.add(normalizedName)) {
         throw new IllegalStateException(
             "A normalização encontrou níveis com nomes duplicados: " + normalizedName);
       }
       level.setName(normalizedName);
-      level.setDescription(TextNormalizer.normalize(level.getDescription()));
+      level.setDescription(TextNormalizer.normalize(description));
     }
     levels.saveAll(storedLevels);
   }

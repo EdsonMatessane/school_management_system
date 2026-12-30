@@ -70,7 +70,7 @@ const openItemsOf = (enrollment) => itemsOf(enrollment)
 const buildReceipt = (enrollment) => {
   const entries = itemsOf(enrollment);
   return {
-    filename: `recibo-inscricao-${enrollment.studentCode}`,
+    filename: `recibo-inscrição-${enrollment.studentCode}`,
     title: 'Recibo de Inscrição',
     number: '',
     issueDate: toDisplayDate(today()),
@@ -287,7 +287,7 @@ export default function StudentEnrollmentPayments({ status, successMessage }) {
           <DataExportMenu
             columns={exportColumns}
             rows={exportRows}
-            filename={`estudantes-inscricao-${status.toLowerCase()}`}
+            filename={`estudantes-inscrição-${status.toLowerCase()}`}
             title={title}
             disabled={loading}
             onError={(exportError) => setError(errorMessage(exportError))}

@@ -1,5 +1,6 @@
 package mz.cacoin.courses.categories;
 
+import mz.cacoin.common.AccentSync;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import mz.cacoin.courses.CourseRepository;
@@ -12,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class CategoryService {
+  private final AccentSync accentSync;
   private final CategoryRepository categories;
   private final CourseRepository courses;
 
@@ -35,7 +37,9 @@ public class CategoryService {
     String name = validateName(request);
     ensureUniqueName(name, id);
     apply(category, request, name);
-    return toResponse(categories.save(category));
+    var response = toResponse(categories.save(category));
+    accentSync.sync();
+    return response;
   }
 
   @Transactional

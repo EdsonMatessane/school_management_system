@@ -97,6 +97,12 @@ export const certificateModels = [
     name: 'Certificado - Curso de Informática',
     title: 'CERTIFICADO',
     subtitle: 'DE CONCLUSÃO',
+    // Verso em duas colunas com os conteúdos das duas declarações de Informática.
+    programmeOf: () => ({
+      title: 'CONTEÚDOS PROGRAMÁTICOS',
+      sections: informaticsSections,
+      skills: { title: 'Habilidades em Excel', items: excelSkills },
+    }),
   },
   {
     // Igual ao modelo anterior; o verso traz, além disso, os conteúdos abordados (fixos).

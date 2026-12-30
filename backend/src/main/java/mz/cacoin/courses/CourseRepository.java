@@ -1,5 +1,6 @@
 package mz.cacoin.courses;
 
+import mz.cacoin.common.AccentSql;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
@@ -15,13 +16,25 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
   @Query("select c from Course c where c.id = :id")
   Optional<Course> findByIdForUpdate(@Param("id") Long id);
 
-  boolean existsByNameIgnoreCase(String name);
+  @Query("select count(e) > 0 from Course e where function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")")
+  boolean existsByNameIgnoreCase(
+      @Param("name") String name);
 
-  boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+  @Query("select count(e) > 0 from Course e where function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")"
+      + " and e.id <> :id")
+  boolean existsByNameIgnoreCaseAndIdNot(
+      @Param("name") String name, @Param("id") Long id);
 
-  boolean existsByNameIgnoreCaseAndModalityId(String name, Long modalityId);
+  @Query("select count(e) > 0 from Course e where function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")"
+      + " and e.modality.id = :modalityId")
+  boolean existsByNameIgnoreCaseAndModalityId(
+      @Param("name") String name, @Param("modalityId") Long modalityId);
 
-  boolean existsByNameIgnoreCaseAndModalityIdAndIdNot(String name, Long modalityId, Long id);
+  @Query("select count(e) > 0 from Course e where function('translate', upper(e.name), " + AccentSql.PAIR + ") = function('translate', upper(:name), " + AccentSql.PAIR + ")"
+      + " and e.modality.id = :modalityId"
+      + " and e.id <> :id")
+  boolean existsByNameIgnoreCaseAndModalityIdAndIdNot(
+      @Param("name") String name, @Param("modalityId") Long modalityId, @Param("id") Long id);
 
   boolean existsByCategoryId(Long categoryId);
 

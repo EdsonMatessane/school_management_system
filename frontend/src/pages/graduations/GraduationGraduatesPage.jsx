@@ -143,7 +143,7 @@ export default function GraduationGraduatesPage() {
           <DataExportMenu
             columns={columns}
             rows={exportRows}
-            filename="graduacao-formados"
+            filename="graduação-formados"
             title="Estudantes formados"
             disabled={loading}
             onError={(exportError) => setError(errorMessage(exportError))}

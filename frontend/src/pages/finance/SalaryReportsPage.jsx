@@ -160,7 +160,7 @@ export default function SalaryReportsPage() {
             columns={tableColumns}
             rows={exportRows}
             details={details}
-            filename={`relatorio-salarios-${year}${scope === 'each' ? `-${employee?.staffCode ?? ''}` : ''}`}
+            filename={`relatório-salários-${year}${scope === 'each' ? `-${employee?.staffCode ?? ''}` : ''}`}
             title={title}
             disabled={loading || !ready}
             onError={(exportError) => setError(errorMessage(exportError))}

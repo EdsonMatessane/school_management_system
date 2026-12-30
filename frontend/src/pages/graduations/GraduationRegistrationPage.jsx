@@ -76,7 +76,7 @@ const buildReceipt = (item) => {
   ].filter((line) => line.amount > 0);
   const paidAmount = item.paid ? Number(item.amount) : 0;
   return {
-    filename: `recibo-graduacao-${item.studentCode}-${item.id}`,
+    filename: `recibo-graduação-${item.studentCode}-${item.id}`,
     title: 'Recibo de graduação',
     number: '',
     issueDate: toDisplayDate(today()),
@@ -297,7 +297,7 @@ export default function GraduationRegistrationPage({ mode }) {
             <DataExportMenu
               columns={exportColumns}
               rows={exportRows}
-              filename="graduacao-inscritos"
+              filename="graduação-inscritos"
               title="Inscritos na graduação"
               disabled={loading}
               onError={(exportError) => setError(errorMessage(exportError))}

@@ -1,5 +1,6 @@
 package mz.cacoin.courses;
 
+import mz.cacoin.common.AccentSync;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import mz.cacoin.common.TextNormalizer;
@@ -40,6 +41,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class CourseService {
+  private final AccentSync accentSync;
   private final CourseRepository courses;
   private final CategoryRepository categories;
   private final LevelRepository levels;
@@ -84,7 +86,9 @@ public class CourseService {
     String name = validateName(request);
     ensureUniqueName(name, request.modalityId(), id);
     apply(course, request, name);
-    return toResponse(courses.save(course));
+    var response = toResponse(courses.save(course));
+    accentSync.sync();
+    return response;
   }
 
   @Transactional
@@ -187,7 +191,7 @@ public class CourseService {
         .orElseGet(() -> {
           Level created = new Level();
           created.setName(LevelService.NO_LEVEL_NAME);
-          created.setDescription("CURSOS SEM NIVEL");
+          created.setDescription("CURSOS SEM NÍVEL");
           return created;
         });
     level.setActive(true);

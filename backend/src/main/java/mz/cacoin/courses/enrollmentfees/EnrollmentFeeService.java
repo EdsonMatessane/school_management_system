@@ -1,5 +1,6 @@
 package mz.cacoin.courses.enrollmentfees;
 
+import mz.cacoin.common.AccentSync;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class EnrollmentFeeService {
   private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999999999999.99");
 
+  private final AccentSync accentSync;
   private final EnrollmentFeeRepository enrollmentFees;
   private final CourseRepository courses;
 
@@ -38,7 +40,9 @@ public class EnrollmentFeeService {
     String type = validateType(request);
     ensureUniqueType(type, id);
     apply(fee, request, type);
-    return toResponse(enrollmentFees.save(fee));
+    var response = toResponse(enrollmentFees.save(fee));
+    accentSync.sync();
+    return response;
   }
 
   @Transactional
