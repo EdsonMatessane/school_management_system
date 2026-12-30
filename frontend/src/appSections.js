@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { getPortalKind } from './utils/teacherMode';
 
 export const availableThemes = ['blue', 'green', 'purple', 'dark'];
 
@@ -10,12 +11,14 @@ export const staffEnrollmentPages = {
   hr: lazy(() => import('./pages/staff/hr/HrEnrollmentPage')),
   teachers: lazy(() => import('./pages/staff/teachers/TeacherEnrollmentPage')),
   other: lazy(() => import('./pages/staff/other/OtherEnrollmentPage')),
+  secretary: lazy(() => import('./pages/staff/secretary/SecretaryEnrollmentPage')),
 };
 
 export const staffManagementPages = {
   hr: lazy(() => import('./pages/staff/hr/HrManagementPage')),
   teachers: lazy(() => import('./pages/staff/teachers/TeacherManagementPage')),
   other: lazy(() => import('./pages/staff/other/OtherManagementPage')),
+  secretary: lazy(() => import('./pages/staff/secretary/SecretaryManagementPage')),
 };
 
 export const studentSectionLabels = {
@@ -41,7 +44,8 @@ export const studentFeeViews = {
 export const staffTypes = {
   hr: 'Recursos Humanos',
   teachers: 'Professores',
-  other: 'Outros Funcionários',
+  secretary: 'Secretaria',
+  other: 'Staff',
 };
 
 export const staffSection = (section) => {
@@ -112,11 +116,12 @@ export const financeRegistrationSection = (section) => {
 
 export const staffAttendanceSection = (section) => {
   const match = section.match(
-    /^staff-(hr|teachers|other)-attendances-(dashboard|register|list|absences|justified|excesses)$/,
+    /^staff-(hr|teachers|other|secretary)-attendances-(dashboard|register|list|absences|justified|excesses)$/,
   );
   if (match) return { type: match[1], page: match[2] };
   const own = section.match(/^profile-attendances-(dashboard|list|absences|justified|excesses)$/);
-  return own ? { type: 'hr', page: own[1] } : null;
+  // «Meu Perfil» serve o RH e a Secretaria: o tipo é o do próprio utilizador.
+  return own ? { type: getPortalKind(), page: own[1] } : null;
 };
 
 export const expenseRecordSections = {

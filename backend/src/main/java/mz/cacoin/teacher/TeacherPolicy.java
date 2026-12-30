@@ -26,6 +26,7 @@ public class TeacherPolicy {
   public static final String TEACHERS = "teachers";
   public static final String OTHER = "other";
   public static final String HR = "hr";
+  public static final String SECRETARY = "secretary";
 
   /** Como filtrar as listas devolvidas por uma rota. */
   public enum Mode {
@@ -75,7 +76,7 @@ public class TeacherPolicy {
 
   /**
    * {@code personal}: o pedido veio das páginas de «Meu Perfil»; só nesse caso o funcionário de
-   * RH fica limitado aos seus próprios dados (no resto o RH usa o sistema geral).
+   * RH ou da Secretaria fica limitado aos seus próprios dados (no resto usam o sistema).
    */
   public Optional<TeacherContext.Scope> scopeOf(UserAccount account, boolean personal) {
     if (account == null || !UserAccount.STAFF.equals(account.getKind())
@@ -86,7 +87,8 @@ public class TeacherPolicy {
         .filter(StaffMember::isActive)
         .filter(member -> TEACHERS.equals(member.getStaffType())
             || OTHER.equals(member.getStaffType())
-            || (personal && HR.equals(member.getStaffType())))
+            || (personal && (HR.equals(member.getStaffType())
+                || SECRETARY.equals(member.getStaffType()))))
         .map(member -> {
           Set<Long> courseIds = new HashSet<>();
           for (StaffCourseAssignment assignment
@@ -134,6 +136,40 @@ public class TeacherPolicy {
     }
     boolean write = !List.of("GET", "HEAD", "OPTIONS").contains(request.getMethod().toUpperCase());
     return write && HR_READ_ONLY.stream().anyMatch(pattern -> matcher.match(pattern, path));
+  }
+
+  /**
+   * Secretaria: fora de «Meu Perfil» só pode inscrever estudantes e consultar as inscrições
+   * pendentes e rejeitadas. Lista de permissões: tudo o que não está aqui é recusado, incluindo
+   * aprovar, rejeitar e apagar inscrições.
+   */
+  private static final List<String> SECRETARY_READ = List.of(
+      "/api/teacher/me", "/api/settings", "/api/settings/statuses", "/api/settings/holidays",
+      "/api/courses", "/api/courses/categories", "/api/courses/levels",
+      "/api/courses/modalities", "/api/locations/**", "/api/online-classes/settings/**",
+      "/api/tasks/notifications", "/api/audit/records/Student/*", "/api/students/applications");
+
+  /** Verdadeiro se o pedido é de um funcionário da Secretaria fora do que lhe é permitido. */
+  public boolean secretaryBlocks(UserAccount account, HttpServletRequest request) {
+    if (account == null || !UserAccount.STAFF.equals(account.getKind())
+        || account.getStaffId() == null) {
+      return false;
+    }
+    boolean secretary = staff.findById(account.getStaffId())
+        .map(member -> SECRETARY.equals(member.getStaffType()))
+        .orElse(false);
+    if (!secretary) {
+      return false;
+    }
+    String method = request.getMethod().toUpperCase();
+    String path = request.getRequestURI();
+    boolean allowed = switch (method) {
+      case "GET", "HEAD" -> SECRETARY_READ.stream().anyMatch(item -> matcher.match(item, path));
+      case "POST" -> "/api/students/applications".equals(path);
+      case "PUT" -> matcher.match("/api/students/applications/{id}", path);
+      default -> false;
+    };
+    return !allowed;
   }
 
   /** Verdadeiro se o professor pode chamar este pedido. */

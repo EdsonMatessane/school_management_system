@@ -89,6 +89,13 @@ import {
   hrProfileSection,
   isHrProfileSection,
 } from './teacherNav';
+import {
+  secretaryAreaOf,
+  secretaryFirstSection,
+  secretaryGroupsOf,
+  secretaryLinkOf,
+  secretarySections,
+} from './secretaryNav';
 
 const sections = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -506,7 +513,8 @@ const staffLeaveGroup = {
 const staffLinks = [
   { id: 'hr', label: 'RH' },
   { id: 'teachers', label: 'Professores' },
-  { id: 'other', label: 'Outros' },
+  { id: 'secretary', label: 'Secretaria' },
+  { id: 'other', label: 'Staff' },
 ].map(({ id, label }) => ({
   id: `staff-group-${id}`,
   label,
@@ -1033,8 +1041,9 @@ export default function Layout({
   logo,
   teacher = false,
   hr = false,
+  secretary = false,
 }) {
-  const hrPersonal = hr && isHrProfileSection(activeSection);
+  const hrPersonal = (hr || secretary) && isHrProfileSection(activeSection);
   const [configuredPlatforms, setConfiguredPlatforms] = useState([]);
   const [platformLoadError, setPlatformLoadError] = useState('');
   const [teacherUnread, setTeacherUnread] = useState(0);
@@ -1293,8 +1302,10 @@ export default function Layout({
                       : 'courses'),
       );
   // RH: «Meu Perfil» é a única área nova; o resto é o sistema geral.
-  const hrProfile = hr && isHrProfileSection(activeSection);
-  const activeArea = teacher ? teacherAreaOf(activeSection) : hrProfile ? hrProfileSection : generalArea;
+  const hrProfile = (hr || secretary) && isHrProfileSection(activeSection);
+  const activeArea = teacher
+    ? teacherAreaOf(activeSection)
+    : hrProfile ? hrProfileSection : secretary ? secretaryAreaOf(activeSection) : generalArea;
   const generalLink = isSettingsArea
     ? [
         ...settingsLinks,
@@ -1346,7 +1357,8 @@ export default function Layout({
           : courseLinks[0]));
   const activeLink = teacher
     ? teacherLinkOf(activeSection)
-    : hrProfile ? hrProfileLink(activeSection) : generalLink;
+    : hrProfile ? hrProfileLink(activeSection)
+      : secretary ? secretaryLinkOf(activeSection) : generalLink;
   const ActiveAreaIcon = activeArea.icon;
   const generalMenuGroups = isSettingsArea
     ? [
@@ -1466,7 +1478,8 @@ export default function Layout({
               ];
   const menuGroups = teacher
     ? teacherGroups(activeArea.id)
-    : hrProfile ? hrProfileGroups : generalMenuGroups;
+    : hrProfile ? hrProfileGroups
+      : secretary ? secretaryGroupsOf(activeSection) : generalMenuGroups;
   const breadcrumbParents = (() => {
     for (const group of menuGroups) {
       const path = findLinkPath(group.links, activeSection);
@@ -1668,7 +1681,7 @@ export default function Layout({
       </header>
       <aside className="cacoin-sidebar" aria-label="Áreas principais">
         <nav className="cacoin-navigation" aria-label="Áreas">
-          {(teacher ? portalSections() : hr ? hrSections : sections).map(({ id, label, icon: Icon }) => (
+          {(teacher ? portalSections() : hr ? hrSections : secretary ? secretarySections : sections).map(({ id, label, icon: Icon }) => (
             <Tooltip key={id} title={label} placement="right">
               <IconButton
                 aria-label={label}
@@ -1683,6 +1696,8 @@ export default function Layout({
                   onSectionChange(
                     teacher
                       ? teacherFirstSection(id)
+                      : secretary
+                        ? secretaryFirstSection(id)
                       : id === 'profile'
                         ? 'teacher-info'
                         : id === 'students'

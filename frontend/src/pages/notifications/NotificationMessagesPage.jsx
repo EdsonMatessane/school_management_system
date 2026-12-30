@@ -73,15 +73,16 @@ export default function NotificationMessagesPage({ channelKey }) {
     setLoading(true);
     setError('');
     try {
-      const [loadedMessages, hr, teachers, other, students] = await Promise.all([
+      const [loadedMessages, hr, teachers, secretary, other, students] = await Promise.all([
         getNotificationMessages(channel),
         getStaff('hr'),
         getStaff('teachers'),
+        getStaff('secretary'),
         getStaff('other'),
         getStudents(),
       ]);
       setMessages(loadedMessages);
-      setStaffOptions([...hr, ...teachers, ...other].filter((item) => item.active).map((item) => ({
+      setStaffOptions([...hr, ...teachers, ...secretary, ...other].filter((item) => item.active).map((item) => ({
         id: item.id,
         code: item.staffCode,
         name: [item.firstName, item.surname].filter(Boolean).join(' '),

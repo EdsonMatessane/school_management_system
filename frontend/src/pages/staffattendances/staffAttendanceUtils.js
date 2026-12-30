@@ -2,7 +2,8 @@ import { systemDate } from '../../utils/systemDate';
 export const staffAttendanceLabels = {
   hr: 'Recursos Humanos',
   teachers: 'Professores',
-  other: 'Outros Funcionários',
+  secretary: 'Secretaria',
+  other: 'Staff',
 };
 
 export const staffAttendanceErrorMessage = (error) => (

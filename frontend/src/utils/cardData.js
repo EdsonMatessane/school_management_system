@@ -27,6 +27,7 @@ const staffKinds = {
   teachers: { kind: 'teacher', label: 'Professor' },
   hr: { kind: 'hr', label: 'Recursos Humanos' },
   other: { kind: 'other', label: 'Funcionário' },
+  secretary: { kind: 'other', label: 'Secretaria' },
 };
 
 const academicYear = (documents) => {

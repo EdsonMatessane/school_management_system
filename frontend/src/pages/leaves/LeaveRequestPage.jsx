@@ -31,7 +31,7 @@ import DateField from '../../components/DateField';
 
 import { getPortalKind } from '../../utils/teacherMode';
 
-const staffTypes = ['hr', 'teachers', 'other'];
+const staffTypes = ['hr', 'teachers', 'secretary', 'other'];
 const columns = [
   { key: 'staffCode', label: 'Código do Funcionário' },
   { key: 'staffName', label: 'Nome' },
@@ -266,7 +266,7 @@ export default function LeaveRequestPage({ mode, teacher = false }) {
                 getOptionLabel={(option) => option.code ?? ''}
                 isOptionEqualToValue={(option, selected) => option.id === selected.id
                   && option.staffType === selected.staffType}
-                groupBy={(option) => ({ hr: 'RH', teachers: 'Professores', other: 'Outros' })[option.staffType]}
+                groupBy={(option) => ({ hr: 'RH', teachers: 'Professores', secretary: 'Secretaria', other: 'Staff' })[option.staffType]}
                 disabled={loading || saving}
                 renderInput={(params) => (
                   <TextField {...params} required label="Código do Funcionário" size="small" />

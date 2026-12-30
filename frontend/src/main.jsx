@@ -64,6 +64,7 @@ const openApp = async () => {
   const kind = await personalPortalKind();
   const teacher = kind === 'teachers' || kind === 'other';
   const hr = kind === 'hr';
+  const secretary = kind === 'secretary';
   setTeacherMode(teacher);
   setPortalKind(kind);
   try {
@@ -74,7 +75,7 @@ const openApp = async () => {
   }
   // O servidor é a fonte do cabeçalho/rodapé dos relatórios: este navegador adopta-os antes de abrir.
   await pullInstitutionProfile();
-  render(<><App teacher={teacher} hr={hr} /><WelcomeDialog /><LicenseGate /></>);
+  render(<><App teacher={teacher} hr={hr} secretary={secretary} /><WelcomeDialog /><LicenseGate /></>);
 };
 
 const openStandalone = async (element) => {

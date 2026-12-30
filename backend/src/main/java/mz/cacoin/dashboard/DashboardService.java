@@ -112,7 +112,8 @@ public class DashboardService {
   private static final Map<String, String> ACTIONS =
       Map.of("CREATE", "Criações", "UPDATE", "Edições", "DELETE", "Remoções", "LOGIN", "Inícios de sessão");
   private static final Map<String, String> STAFF_TYPES =
-      Map.of("hr", "Recursos Humanos", "teachers", "Professores", "other", "Outros");
+      Map.of("hr", "Recursos Humanos", "teachers", "Professores", "other", "Staff",
+          "secretary", "Secretaria");
   private static final Map<String, String> ACCOUNT_KINDS =
       Map.of("ADMIN", "Administradores", "STUDENT", "Estudantes", "STAFF", "Funcionários");
 

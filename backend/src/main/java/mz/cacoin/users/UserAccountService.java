@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class UserAccountService {
   private static final String PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  private static final List<String> STAFF_TYPES = List.of("hr", "teachers", "other");
+  private static final List<String> STAFF_TYPES = List.of("hr", "teachers", "other", "secretary");
 
   private final UserAccountRepository accounts;
   private final UserSettingsService settings;

@@ -20,7 +20,7 @@ import { preparePhoto } from '../../utils/photo';
 import { loadCardInstitution } from '../../utils/reportHeader';
 import { filterBySearch } from '../../utils/search';
 
-const types = { hr: 'RH', teachers: 'Professor', other: 'Outro' };
+const types = { hr: 'RH', teachers: 'Professor', secretary: 'Secretaria', other: 'Staff' };
 const columns = [
   { key: 'select', label: 'Escolher' },
   { key: 'photo', label: 'Fotografia' },

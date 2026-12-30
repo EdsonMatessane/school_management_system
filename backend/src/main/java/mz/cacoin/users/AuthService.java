@@ -110,6 +110,9 @@ public class AuthService {
     if (UserAccount.STAFF.equals(account.getKind())) {
       String type = account.getStaffId() == null ? null
           : staff.findById(account.getStaffId()).map(StaffMember::getStaffType).orElse(null);
+      if ("secretary".equals(type)) {
+        return "secretary";
+      }
       return "teachers".equals(type) ? "teacher" : "hr".equals(type) ? "hr" : "other";
     }
     return "admin";

@@ -15,6 +15,7 @@ public final class StaffCodes {
       case "hr" -> "HR";
       case "teachers" -> "PROF";
       case "other" -> "STAFF";
+      case "secretary" -> "SEC";
       default -> "FUNC";
     };
     int number = staffNumber == null ? 0 : staffNumber.intValue();

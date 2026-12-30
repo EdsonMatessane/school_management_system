@@ -42,7 +42,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class StaffService {
-  private static final Set<String> STAFF_TYPES = Set.of("hr", "teachers", "other");
+  private static final Set<String> STAFF_TYPES = Set.of("hr", "teachers", "other", "secretary");
   private static final long MAX_DOCUMENT_SIZE = 20L * 1024 * 1024;
   private static final int MAX_DOCUMENT_NUMBER_LENGTH = 20;
   private static final Set<String> ALLOWED_EXTENSIONS =
@@ -492,6 +492,7 @@ public class StaffService {
       case "hr" -> "HR";
       case "teachers" -> "PROF";
       case "other" -> "STAFF";
+      case "secretary" -> "SEC";
       default -> throw new IllegalStateException("Tipo de funcionário não suportado");
     };
     return prefix + String.format(Locale.ROOT, "%04d", member.getStaffNumber());

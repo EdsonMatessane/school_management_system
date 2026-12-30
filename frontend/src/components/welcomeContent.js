@@ -43,11 +43,22 @@ export const welcomeContent = {
     intro: 'Tem o Meu Perfil pessoal e o acesso à gestão da escola. Sugerimos que comece assim:',
     steps: [
       ['Confirme o seu perfil', 'Em Meu Perfil › Informação veja os seus dados e o seu cartão de funcionário, e altere a palavra-passe.'],
-      ['Gestão do pessoal', 'Em Funcionários registe e gira professores, RH e outros funcionários, e os seus documentos.'],
+      ['Gestão do pessoal', 'Em Funcionários registe e gira professores, RH, Secretaria e Staff, e os seus documentos.'],
       ['Presenças e saídas', 'Registe as presenças do pessoal e trate os pedidos de saída.'],
       ['Restantes áreas', 'Use o menu lateral para as outras áreas a que tem acesso; algumas estão só em modo de consulta.'],
     ],
     tips: ['A Pesquisa permite consultar um estudante pelo código.', 'Termine sempre a sessão quando sair.'],
+  },
+  secretary: {
+    title: 'Bem-vindo(a) ao portal da Secretaria',
+    intro: 'É responsável pelas inscrições dos estudantes. Sugerimos que comece assim:',
+    steps: [
+      ['Confirme o seu perfil', 'Em Meu Perfil › Informação veja os seus dados e o seu cartão de funcionário, e altere a palavra-passe.'],
+      ['Inscreva estudantes', 'Em Estudantes › Inscrever preencha a inscrição. Fica pendente até ser aprovada por outro utilizador.'],
+      ['Acompanhe as inscrições', 'Em Pendentes e Rejeitados consulte e corrija as inscrições. Ao editar uma rejeitada, volta a Pendentes.'],
+      ['Resumo', 'O Dashboard mostra os pendentes e os rejeitados, por mês.'],
+    ],
+    tips: ['Termine sempre a sessão quando sair.'],
   },
   admin: {
     title: 'Bem-vindo(a) ao Cacoin',
@@ -55,7 +66,7 @@ export const welcomeContent = {
     steps: [
       ['Dados da escola', 'Em Configurações › Escola preencha o nome, a morada, os contactos e o logótipo; em Relatórios defina o cabeçalho e o rodapé dos PDFs.'],
       ['Cursos e taxas', 'Em Gestão de Cursos crie cursos, categorias, níveis, modalidades e as taxas (mensalidades, inscrição, manual).'],
-      ['Funcionários', 'Em Funcionários registe professores, RH e outros funcionários.'],
+      ['Funcionários', 'Em Funcionários registe professores, RH, Secretaria e Staff.'],
       ['Estudantes', 'Em Estudantes › Inscrever inscreva os estudantes. As contas criam-se sozinhas: utilizador é o código e a palavra-passe inicial é o telefone, sem +258.'],
       ['Utilizadores', 'Em Usuários gira os acessos, os bloqueios e as regras de palavra-passe.'],
       ['No dia-a-dia', 'Use Pesquisa para consultar um estudante e o Dashboard para acompanhar a escola.'],

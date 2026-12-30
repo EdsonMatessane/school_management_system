@@ -31,7 +31,8 @@ import { filterBySearch } from '../../utils/search';
 const staffLabels = {
   hr: 'Recursos Humanos',
   teachers: 'Professores',
-  other: 'Outros Funcionários',
+  secretary: 'Secretaria',
+  other: 'Staff',
 };
 
 const exportColumns = [

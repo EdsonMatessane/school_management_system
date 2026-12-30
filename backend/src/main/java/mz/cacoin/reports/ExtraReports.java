@@ -48,7 +48,7 @@ class ExtraReports {
     Spec spec = SPECS.get(type);
     if (spec == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Relatório desconhecido");
     Map<Long, String> staffCodes = new HashMap<>();
-    for (String group : List.of("hr", "teachers", "other"))
+    for (String group : List.of("hr", "teachers", "other", "secretary"))
       staffService.list(group).forEach(r -> staffCodes.put(r.id(), r.staffCode()));
 
     List<ReportController.Column> columns = new ArrayList<>();

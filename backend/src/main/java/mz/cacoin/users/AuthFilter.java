@@ -65,7 +65,8 @@ public class AuthFilter extends OncePerRequestFilter {
     if (account.isPresent() && !UserAccount.STUDENT.equals(account.get().getKind())) {
       boolean personal = request.getHeader("X-Personal-Scope") != null;
       Optional<TeacherContext.Scope> teacher = teacherPolicy.scopeOf(account.get(), personal);
-      if (teacher.isEmpty() && teacherPolicy.hrBlocks(account.get(), request)) {
+      if (teacher.isEmpty() && (teacherPolicy.hrBlocks(account.get(), request)
+          || teacherPolicy.secretaryBlocks(account.get(), request))) {
         forbid(response);
         return;
       }

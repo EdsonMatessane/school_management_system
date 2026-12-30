@@ -149,6 +149,7 @@ const certificateHrStages = {
   'shared-printed': 'printed',
   'shared-delivered': 'delivered',
 };
+const SecretaryDashboardPage = lazy(() => import('./pages/secretary/SecretaryDashboardPage'));
 const TeacherCoursesPage = lazy(() => import('./pages/teacher/TeacherCoursesPage'));
 const TeacherDocumentsPage = lazy(() => import('./pages/teacher/TeacherDocumentsPage'));
 const TeacherNotificationsPage = lazy(() => import('./pages/teacher/TeacherNotificationsPage'));
@@ -170,11 +171,13 @@ const studentSectionOf = (student) => {
   return student?.active === false ? 'student-history' : 'student-manage';
 };
 
-export default function App({ teacher = false, hr = false }) {
-  const [activeSection, setActiveSection] = useState(teacher || hr ? 'teacher-info' : 'dashboard');
-  // RH: as páginas de «Meu Perfil» são pessoais; todas as outras são o sistema geral.
-  const personalPage = hr && isHrProfileSection(activeSection);
-  if (hr) {
+export default function App({ teacher = false, hr = false, secretary = false }) {
+  const [activeSection, setActiveSection] = useState(
+    secretary ? 'secretary-dashboard' : teacher || hr ? 'teacher-info' : 'dashboard',
+  );
+  // RH e Secretaria: as páginas de «Meu Perfil» são pessoais; as outras são o sistema.
+  const personalPage = (hr || secretary) && isHrProfileSection(activeSection);
+  if (hr || secretary) {
     setTeacherMode(personalPage);
     setPersonalScope(personalPage);
   }
@@ -217,6 +220,9 @@ export default function App({ teacher = false, hr = false }) {
   }, [theme]);
 
   const changeSection = (section) => {
+    // Abrir uma página pelo menu não mantém a inscrição que estava a ser editada.
+    setEditingStudent(null);
+    setStudentNotice('');
     setEditingOnlineLesson(null);
     setEditingExam(null);
     setExamNotice('');
@@ -263,9 +269,12 @@ export default function App({ teacher = false, hr = false }) {
       logo={logo}
       teacher={teacher}
       hr={hr}
+      secretary={secretary}
     >
       <Suspense fallback={<p>A carregar…</p>}>
-      {(teacher || hr) && teacherPages[activeSection] ? teacherPages[activeSection] : activeSection === 'staff-cards' && !teacher ? (
+      {(teacher || hr || secretary) && teacherPages[activeSection] ? teacherPages[activeSection] : activeSection === 'secretary-dashboard' && secretary ? (
+        <SecretaryDashboardPage />
+      ) : activeSection === 'staff-cards' && !teacher ? (
         <StaffCardsPage />
       ) : activeSection === 'settings-license' ? (
         <LicenseSettings />
@@ -563,7 +572,10 @@ export default function App({ teacher = false, hr = false }) {
           <StudentEnrollmentPage
             student={editingStudent}
             onCancel={() => {
-              const returnSection = studentSectionOf(editingStudent);
+              // A Secretaria não tem «Gerir»: sem inscrição em edição, volta a Pendentes.
+              const returnSection = secretary && !editingStudent?.applicationId
+                ? 'student-pending'
+                : studentSectionOf(editingStudent);
               setEditingStudent(null);
               setActiveSection(returnSection);
             }}
@@ -594,6 +606,7 @@ export default function App({ teacher = false, hr = false }) {
           <StudentManagementPage
             key={activeSection}
             view={studentViews[activeSection]}
+            registrar={secretary}
             successMessage={studentNotice}
             onStatusChanged={(student, active) => {
               setStudentNotice(

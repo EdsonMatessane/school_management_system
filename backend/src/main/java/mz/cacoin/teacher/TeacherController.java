@@ -96,7 +96,7 @@ public class TeacherController {
     return new TeacherProfile(self, scope.courseIds());
   }
 
-  /** Funcionário de RH: usa o sistema geral e só tem «Meu Perfil» como área pessoal. */
+  /** RH e Secretaria: o perfil é pedido sem âmbito pessoal (no arranque da aplicação). */
   private TeacherProfile hrProfile() {
     AuditContext.Actor actor = AuditContext.current();
     UserAccount account = actor == null ? null : accounts.findById(actor.accountId()).orElse(null);
@@ -105,7 +105,8 @@ public class TeacherController {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN, "A conta não é de um funcionário com portal");
     }
-    StaffResponse self = staff.list(TeacherPolicy.HR).stream()
+    StaffResponse self = java.util.stream.Stream.of(TeacherPolicy.HR, TeacherPolicy.SECRETARY)
+        .flatMap(type -> staff.list(type).stream())
         .filter(item -> account.getStaffId().equals(item.id()))
         .findFirst()
         .orElseThrow(() -> new ResponseStatusException(

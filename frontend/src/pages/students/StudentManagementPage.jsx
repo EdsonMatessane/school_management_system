@@ -222,6 +222,8 @@ const formatMoney = (value) => formatMoneyValue(value, { empty: '' });
 
 export default function StudentManagementPage({
   view = 'manage',
+  // Secretaria: só inscrições; não aprova, não rejeita e não vê os estudantes já aprovados.
+  registrar = false,
   onEdit,
   onEnroll,
   onStatusChanged,
@@ -250,14 +252,17 @@ export default function StudentManagementPage({
     setLoading(true);
     setError('');
     try {
-      const [approved, applications] = await Promise.all([getStudents(), getStudentApplications()]);
+      const [approved, applications] = await Promise.all([
+        registrar ? [] : getStudents(),
+        getStudentApplications(),
+      ]);
       setStudents([...applications.map(fromApplication), ...approved]);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [registrar]);
 
   useEffect(() => {
     loadStudents();
@@ -463,7 +468,7 @@ export default function StudentManagementPage({
                             </IconButton>
                           </Tooltip>
                         )}
-                        {student.applicationId && (view === 'pending' || view === 'rejected') && (
+                        {!registrar && student.applicationId && (view === 'pending' || view === 'rejected') && (
                           <Tooltip title={student.canDecide
                             ? 'Aprovar'
                             : 'A aprovação tem de ser feita por outro utilizador'}
@@ -480,7 +485,7 @@ export default function StudentManagementPage({
                             </span>
                           </Tooltip>
                         )}
-                        {view === 'pending' && student.canDecide && (
+                        {!registrar && view === 'pending' && student.canDecide && (
                           <Tooltip title="Rejeitar">
                             <IconButton
                               color="error"

@@ -23,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class CardPublicService {
-  private static final List<String> STAFF_TYPES = List.of("teachers", "hr", "other");
+  private static final List<String> STAFF_TYPES = List.of("teachers", "hr", "other", "secretary");
 
   public record StudentCard(
       String code,

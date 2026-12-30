@@ -32,7 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class StaffAttendanceService {
   static final String PRESENT = "PRESENT";
   static final String ABSENT = "ABSENT";
-  private static final Set<String> TYPES = Set.of("hr", "teachers", "other");
+  private static final Set<String> TYPES = Set.of("hr", "teachers", "other", "secretary");
 
   private final StaffAttendanceRecordRepository records;
   private final StaffAttendancePaymentRepository payments;

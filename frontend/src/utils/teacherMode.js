@@ -10,14 +10,14 @@ export const isTeacherMode = () => teacherMode;
 
 /** Tipo de funcionário do portal pessoal: «teachers» ou «other». */
 export const setPortalKind = (kind) => {
-  portalKind = kind === 'other' || kind === 'hr' ? kind : 'teachers';
+  portalKind = ['other', 'hr', 'secretary'].includes(kind) ? kind : 'teachers';
 };
 
 export const getPortalKind = () => portalKind;
 
 let personalScope = false;
 
-/** Pedidos das páginas «Meu Perfil» do RH: o servidor só devolve os dados do próprio. */
+/** Pedidos das páginas «Meu Perfil» do RH e da Secretaria: o servidor só devolve os dados do próprio. */
 export const setPersonalScope = (value) => {
   personalScope = Boolean(value);
 };

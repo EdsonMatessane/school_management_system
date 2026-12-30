@@ -170,7 +170,7 @@ public class ReportController {
           new Col<>("Estado", s -> label(s.status())))), paid.stream().map(s -> s.paidAmount()));
       }
       case "staff-new", "staff-all" -> {
-        List<StaffResponse> items = Stream.of("hr", "teachers", "other")
+        List<StaffResponse> items = Stream.of("hr", "teachers", "other", "secretary")
             .flatMap(group -> staffService.list(group).stream())
             .filter(r -> type.equals("staff-all") || in.test(day.apply(r.createdAt()))).toList();
         yield table(items, List.of(
