@@ -191,7 +191,7 @@ public class CourseService {
         .orElseGet(() -> {
           Level created = new Level();
           created.setName(LevelService.NO_LEVEL_NAME);
-          created.setDescription("CURSOS SEM NÍVEL");
+          created.setDescription("Cursos sem nível");
           return created;
         });
     level.setActive(true);

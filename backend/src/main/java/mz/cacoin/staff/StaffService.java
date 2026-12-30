@@ -728,7 +728,7 @@ public class StaffService {
 
   private String optionalText(String value) {
     if (value == null || value.isBlank()) return null;
-    return TextNormalizer.toDisplay(value.trim());
+    return value.trim();
   }
 
   private boolean isBlank(String value) {

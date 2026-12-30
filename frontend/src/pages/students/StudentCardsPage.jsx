@@ -162,7 +162,7 @@ export default function StudentCardsPage() {
       const { exportCardsSheet } = await import('../../utils/cardPdf');
       exportCardsSheet(
         cards.map((card) => studentCardData(card, institution)),
-        `cartoes-${displayText(activeCourse.name).replace(/\s+/g, '-').toLowerCase()}`,
+        `cartoes-${displayText(activeCourse.name).replace(/\s+/g, '-')}`,
       );
       recordStudentCardsIssued(courseStudentIds);
     } catch (exportError) {

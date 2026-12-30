@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * As inscrições e os certificados guardam uma cópia dos nomes. Quando um nome ganha acentos,
- * a cópia é actualizada (só quando a única diferença está nos acentos ou nas maiúsculas).
+ * As inscrições e os certificados guardam uma cópia dos nomes. A cópia é actualizada quando a
+ * única diferença para o nome actual está nos acentos ou nas maiúsculas.
  */
 @Component
 @RequiredArgsConstructor
@@ -69,7 +69,7 @@ public class AccentSync {
     if (!content.hasNonNull(field)) return false;
     String current = content.get(field).asText();
     String name = names.get(key(current));
-    if (name == null || name.equalsIgnoreCase(current)) return false;
+    if (name == null || name.equals(current)) return false;
     content.put(field, name);
     return true;
   }

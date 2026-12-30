@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class LevelService {
   /** Nível reservado usado pelos cursos que não têm nível (opção "Sem nível" do curso). */
-  public static final String NO_LEVEL_NAME = "SEM NÍVEL";
+  public static final String NO_LEVEL_NAME = "Sem nível";
 
   private final AccentSync accentSync;
   private final LevelRepository levels;

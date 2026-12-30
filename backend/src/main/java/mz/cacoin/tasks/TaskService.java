@@ -273,7 +273,7 @@ public class TaskService {
     task.setStartAt(request.startAt());
     task.setDueAt(request.dueAt());
     task.setRecurring(Boolean.TRUE.equals(request.recurring()));
-    task.setRecurrenceRule(task.isRecurring() ? clean(request.recurrenceRule(), "WEEKLY", 20) : "");
+    task.setRecurrenceRule(task.isRecurring() ? clean(request.recurrenceRule(), "WEEKLY", 20).toUpperCase(java.util.Locale.ROOT) : "");
     task.setCompletedAt("DONE".equals(status) ? (task.getCompletedAt() == null ? LocalDateTime.now() : task.getCompletedAt()) : null);
     List<String> tags = request.tags() == null ? List.of() : request.tags().stream()
         .filter(tag -> tag != null && !tag.trim().isEmpty()).map(String::trim).distinct().limit(30).toList();
