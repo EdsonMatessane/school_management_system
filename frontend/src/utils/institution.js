@@ -4,10 +4,19 @@ const PROFILE_KEY = 'cacoin.schoolProfile';
 
 export const defaultApiBase = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
+/** Uma repartição é alcançada pelo backend principal, sem abrir outra porta ao público. */
+export const partitionApiBase = (port) => `${defaultApiBase}/gateway/${port}`;
+
+// Endereços guardados antes (servidor:porta) passam para o caminho actual.
+const current = (base) => {
+  const port = /:(8[1-9]\d\d)\/api$/.exec(base || '')?.[1];
+  return port && base !== defaultApiBase ? partitionApiBase(port) : base;
+};
+
 /** Backend da instituição escolhida no ecrã de entrada (o principal por omissão). */
 export const getApiBase = () => {
   try {
-    return window.localStorage.getItem(API_BASE_KEY) || defaultApiBase;
+    return current(window.localStorage.getItem(API_BASE_KEY)) || defaultApiBase;
   } catch {
     return defaultApiBase;
   }
@@ -39,22 +48,22 @@ export const reportFooterKey = () => scopedKey('cacoin.schoolReportFooter');
  * porta dela (`rep`), para quem lê o código consultar a instituição certa.
  */
 export const publicPageUrl = (query) => {
-  const port = isPartitionBase() ? new URL(getApiBase(), window.location.href).port : '';
+  const port = isPartitionBase() ? /\/gateway\/(\d+)$/.exec(getApiBase())?.[1] : '';
   return `${window.location.origin}/?${query}${port ? `&rep=${port}` : ''}`;
 };
 
 /**
- * Backend de uma página pública, decidido só pelo endereço aberto. Aceita apenas uma porta de
- * repartição no mesmo servidor, nunca um endereço qualquer.
+ * Backend de uma página pública, decidido só pelo endereço aberto. Aceita apenas o número de
+ * uma repartição do mesmo sistema, nunca um endereço qualquer.
  */
 export const publicApiBase = (params) => {
   const port = Number(params.get('rep'));
   return Number.isInteger(port) && port >= 8100 && port < 9000
-    ? `${window.location.protocol}//${window.location.hostname}:${port}/api`
+    ? partitionApiBase(port)
     : defaultApiBase;
 };
 
-export const readInstitutionOptions = () => {
+const storedInstitutionOptions = () => {
   try {
     const stored = JSON.parse(window.localStorage.getItem(INSTITUTIONS_KEY) ?? '[]');
     return Array.isArray(stored) ? stored : [];
@@ -62,6 +71,9 @@ export const readInstitutionOptions = () => {
     return [];
   }
 };
+
+export const readInstitutionOptions = () =>
+  storedInstitutionOptions().map((option) => ({ ...option, apiBase: current(option.apiBase) }));
 
 export const saveInstitutionOptions = (options) => {
   try {

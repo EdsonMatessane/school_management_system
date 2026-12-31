@@ -1,3 +1,4 @@
+import { partitionApiBase } from '../../../utils/institution';
 import { useCallback, useEffect, useState } from 'react';
 import { Eye, KeyRound, Power, RefreshCw, Split, UserPlus } from 'lucide-react';
 import {
@@ -536,7 +537,7 @@ export default function PartitionSettingsManagement() {
                     ['Base de dados', viewing.databaseName],
                     ['Estado', statusLabels[viewing.status]],
                     ['Porta', viewing.port ?? '—'],
-                    ['Endereço de acesso', `${window.location.protocol}//${window.location.hostname}:${viewing.port}/api`],
+                    ['Endereço de acesso', partitionApiBase(viewing.port)],
                     ['Ligação à base de dados', viewing.startupUrl],
                     ['Criada em', toDisplayDateTime(viewing.createdAt) || '—'],
                   ]}

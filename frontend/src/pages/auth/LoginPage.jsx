@@ -1,3 +1,4 @@
+import { partitionApiBase } from '../../utils/institution';
 import { useEffect, useRef, useState } from 'react';
 import { Building2, CheckCircle, CircleAlert, Eye, EyeOff, LogIn } from 'lucide-react';
 import {
@@ -72,7 +73,7 @@ export default function LoginPage({ setupMode = false, onSetup }) {
             key: String(item.id),
             // Repartição: nome e endereço, para se distinguir do sistema principal.
             name: `${item.institutionName}-${item.address}`,
-            apiBase: `${window.location.protocol}//${window.location.hostname}:${item.port}/api`,
+            apiBase: partitionApiBase(item.port),
           })),
         ] : [];
         saveInstitutionOptions(next);

@@ -122,11 +122,26 @@ public class PartitionRuntime implements ApplicationRunner {
       env.put("CACOIN_REQUEST_STORAGE_ROOT", home.resolve("student-requests").toString());
       builder.redirectErrorStream(true);
       builder.redirectOutput(home.resolve("backend.log").toFile());
-      processes.put(partition.getDatabaseName(), builder.start());
+      Process started = builder.start();
+      processes.put(partition.getDatabaseName(), started);
+      // Num alojamento sem acesso aos ficheiros, a causa tem de aparecer no registo do principal.
+      started.onExit().thenAccept(process ->
+          report(partition.getDatabaseName(), process.exitValue(), home.resolve("backend.log")));
       LOG.info("Repartição {} a arrancar na porta {}", partition.getDatabaseName(), partition.getPort());
     } catch (IOException | RuntimeException exception) {
       LOG.warn("Não foi possível arrancar a repartição {}: {}", partition.getDatabaseName(),
           exception.getMessage());
+    }
+  }
+
+  private void report(String database, int code, Path log) {
+    try {
+      List<String> lines = Files.readAllLines(log, StandardCharsets.ISO_8859_1);
+      LOG.warn("A repartição {} terminou (código {}; 137 costuma ser falta de memória):\n{}",
+          database, code,
+          String.join("\n", lines.subList(Math.max(0, lines.size() - 40), lines.size())));
+    } catch (IOException exception) {
+      LOG.warn("A repartição {} terminou (código {})", database, code);
     }
   }
 
