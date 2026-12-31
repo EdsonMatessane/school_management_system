@@ -390,8 +390,11 @@ function drawReceiptCopy(doc, receipt, { profile, footer, logo }, verifyUrl, top
   doc.setLineWidth(0.3);
   doc.line(left, top + 26, right, top + 26);
 
+  // Como na pré-visualização: caixa cinzenta, só linhas horizontais e vermelho sob o cabeçalho.
   const base = {
-    theme: 'grid',
+    theme: 'plain',
+    tableLineColor: [200, 208, 216],
+    tableLineWidth: 0.15,
     margin: { left, right: 210 - right, top: 8, bottom: 8 },
     styles: {
       font: 'times',
@@ -399,14 +402,14 @@ function drawReceiptCopy(doc, receipt, { profile, footer, logo }, verifyUrl, top
       cellPadding: 0.8 * k,
       textColor: [25, 35, 45],
       lineColor: [200, 208, 216],
-      lineWidth: 0.15,
+      lineWidth: { bottom: 0.15 },
     },
     headStyles: {
       fontStyle: 'bold',
       fillColor: false,
       textColor: RECEIPT_RED,
       lineColor: RECEIPT_RED,
-      lineWidth: 0.3,
+      lineWidth: { bottom: 0.5 },
     },
   };
   const gap = 2.5 * k;
