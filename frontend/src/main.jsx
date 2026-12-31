@@ -1,4 +1,4 @@
-import { schoolProfileKey } from './utils/institution';
+import { publicApiBase, schoolProfileKey } from './utils/institution';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -12,6 +12,7 @@ import PortalApp from './pages/portal/PortalApp';
 import LicenseGate from './components/LicenseGate';
 import WelcomeDialog from './components/WelcomeDialog';
 import {
+  api,
   getAuthStatus,
   getAuthToken,
   getAuthTokenKind,
@@ -91,8 +92,10 @@ const openStandalone = async (element) => {
 };
 
 const start = async () => {
-  await seedInstitution();
   const query = new URLSearchParams(window.location.search);
+  // Páginas públicas: a instituição vem do endereço, não da escolhida neste navegador.
+  if (query.has('card') || query.has('verify')) api.defaults.baseURL = publicApiBase(query);
+  else await seedInstitution();
   // Página pública aberta pelo QR code dos cartões (não exige sessão)
   const cardType = query.get('card');
   if ((cardType === 'student' || cardType === 'staff') && query.get('code')) {

@@ -1,3 +1,4 @@
+import { logoKey } from './utils/institution';
 import { lazy } from 'react';
 import { getPortalKind } from './utils/teacherMode';
 
@@ -5,7 +6,8 @@ export const availableThemes = ['blue', 'green', 'purple', 'dark'];
 
 export const themeStorageKey = 'cacoin.theme';
 
-export const logoStorageKey = 'cacoin.logo';
+// Calculado ao abrir: trocar de instituição recarrega a página.
+export const logoStorageKey = logoKey();
 
 export const staffEnrollmentPages = {
   hr: lazy(() => import('./pages/staff/hr/HrEnrollmentPage')),

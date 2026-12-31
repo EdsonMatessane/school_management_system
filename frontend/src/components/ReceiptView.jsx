@@ -1,3 +1,4 @@
+import { logoKey, reportFooterKey } from '../utils/institution';
 import { schoolProfileKey } from '../utils/institution';
 import { useMemo } from 'react';
 import { Box, Chip, Divider, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
@@ -9,8 +10,8 @@ const readHeader = () => {
     const profile = JSON.parse(window.localStorage.getItem(schoolProfileKey()) || '{}');
     return {
       profile: profile && typeof profile === 'object' && !Array.isArray(profile) ? profile : {},
-      logo: window.localStorage.getItem('cacoin.logo') || '',
-      footer: window.localStorage.getItem('cacoin.schoolReportFooter') || '',
+      logo: window.localStorage.getItem(logoKey()) || '',
+      footer: window.localStorage.getItem(reportFooterKey()) || '',
     };
   } catch {
     return { profile: {}, logo: '', footer: '' };

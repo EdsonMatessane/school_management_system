@@ -1,3 +1,4 @@
+import { publicPageUrl } from './institution';
 import { jsPDF } from 'jspdf';
 import { downloadFile } from './dataExport';
 import { toDisplayDate } from './date';
@@ -343,7 +344,7 @@ function front(doc, certificate, model, student, institution) {
   // O QR abre a página pública de consulta da credibilidade do certificado.
   drawQr(
     doc,
-    `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
+    publicPageUrl(`verify=certificate&code=${encodeURIComponent(certificate.number)}`),
     50, 416, 44,
   );
   footer(doc, certificate);
@@ -663,7 +664,7 @@ function declarationPage(doc, certificate, model, student, institution) {
     cx, base + 60, 0.62);
   drawQr(
     doc,
-    `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
+    publicPageUrl(`verify=certificate&code=${encodeURIComponent(certificate.number)}`),
     40, base + 76, 44,
   );
   if (!compact) {
@@ -694,7 +695,7 @@ export function buildCertificatePdf(certificate, source = {}) {
       course: courseEn(certificate.content.courseName),
       level: levelEn(certificate.content.levelName),
       director: CERTIFICATE_DIRECTOR,
-      verifyUrl: `${window.location.origin}/?verify=certificate&code=${encodeURIComponent(certificate.number)}`,
+      verifyUrl: publicPageUrl(`verify=certificate&code=${encodeURIComponent(certificate.number)}`),
     });
   }
   if (isDeclaration(model)) {

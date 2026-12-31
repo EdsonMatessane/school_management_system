@@ -1,3 +1,4 @@
+import { reportFooterKey } from '../../../utils/institution';
 import { useEffect, useState } from 'react';
 import { Alert, TextField } from '@mui/material';
 import SettingsFormDialog from '../../../components/SettingsFormDialog';
@@ -11,7 +12,7 @@ import {
 import { isPartitionBase } from '../../../utils/institution';
 import { isValidWebsite } from '../../../utils/website';
 
-const footerStorageKey = 'cacoin.schoolReportFooter';
+const footerStorageKey = reportFooterKey();
 
 function getSavedFooter() {
   return window.localStorage.getItem(footerStorageKey) || '';

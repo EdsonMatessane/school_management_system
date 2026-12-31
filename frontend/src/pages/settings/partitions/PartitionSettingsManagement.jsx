@@ -54,6 +54,11 @@ const TimeField = ({ label, value, onChange, disabled }) => (
   />
 );
 const tableLabels = {
+  welcome_letter: 'Carta de boas-vindas',
+  internal_expense_settings: 'Definições das despesas internas',
+  staff_document_types: 'Tipos de documento (novos)',
+  internal_expense_categories: 'Categorias das despesas internas (novas)',
+  internal_expense_suppliers: 'Fornecedores (novos)',
   system_settings: 'Definições do sistema',
   school_holidays: 'Feriados',
   system_statuses: 'Estados',

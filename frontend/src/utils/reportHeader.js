@@ -1,3 +1,4 @@
+import { logoKey, reportFooterKey } from './institution';
 import { getInstitutionProfile } from '../services/api';
 import { schoolProfileKey } from './institution';
 import defaultLogo from '../assets/logo.png';
@@ -34,7 +35,7 @@ export async function loadCardInstitution() {
 export async function loadReportHeader() {
   const remote = await getInstitutionProfile().catch(() => ({}));
   const local = readLocal();
-  let logo = remote.logo || window.localStorage.getItem('cacoin.logo') || '';
+  let logo = remote.logo || window.localStorage.getItem(logoKey()) || '';
   if (!logo) {
     try {
       logo = await toDataUrl(defaultLogo);
@@ -51,7 +52,7 @@ export async function loadReportHeader() {
       institutionEmail: remote.email || local.institutionEmail || '',
       institutionWebsite: remote.website || local.institutionWebsite || '',
     },
-    footer: remote.reportFooter || window.localStorage.getItem('cacoin.schoolReportFooter') || '',
+    footer: remote.reportFooter || window.localStorage.getItem(reportFooterKey()) || '',
     logo,
   };
 }

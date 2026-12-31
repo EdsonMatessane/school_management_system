@@ -1,5 +1,5 @@
 import { isPersonalScope } from '../utils/teacherMode';
-import { getApiBase, isPartitionBase, schoolProfileKey } from '../utils/institution';
+import { getApiBase, isPartitionBase, logoKey, reportFooterKey, schoolProfileKey } from '../utils/institution';
 import axios from 'axios';
 
 export const api = axios.create({
@@ -614,8 +614,8 @@ const readLocalInstitution = () => {
     address: profile.institutionAddress ?? '',
     primaryPhone: profile.institutionPrimaryPhone ?? '',
     email: profile.institutionEmail ?? '',
-    reportFooter: window.localStorage.getItem('cacoin.schoolReportFooter') ?? '',
-    logo: window.localStorage.getItem('cacoin.logo') ?? '',
+    reportFooter: window.localStorage.getItem(reportFooterKey()) ?? '',
+    logo: window.localStorage.getItem(logoKey()) ?? '',
   };
 };
 
@@ -655,8 +655,8 @@ export const pullInstitutionProfile = async () => {
     const store = (key, value) => (value
       ? window.localStorage.setItem(key, value)
       : window.localStorage.removeItem(key));
-    store('cacoin.schoolReportFooter', remote.reportFooter);
-    store('cacoin.logo', remote.logo);
+    store(reportFooterKey(), remote.reportFooter);
+    store(logoKey(), remote.logo);
   } catch {
     // sem ligação ao servidor: mantêm-se os dados guardados neste navegador
   }

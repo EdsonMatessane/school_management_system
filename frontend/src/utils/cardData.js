@@ -1,3 +1,4 @@
+import { publicPageUrl } from './institution';
 import { toDisplayDate } from './date';
 import { displayText } from './displayText';
 
@@ -60,7 +61,7 @@ export function studentCardData(documents, institution = {}) {
     footerRight: { label: 'Válido Até', value: end },
     photo: documents.photo || '',
     // O QR abre a página pública do cartão (sem sessão).
-    qrText: `${window.location.origin}/?card=student&code=${encodeURIComponent(documents.code)}`,
+    qrText: publicPageUrl(`card=student&code=${encodeURIComponent(documents.code)}`),
     fileName: `cartão-estudante-${documents.code}`,
     theme: cardTheme,
   };
@@ -89,7 +90,7 @@ export function staffCardData(staff, institution = {}, photo = '') {
     footerLeft: { label: 'Tipo', value: type.label },
     footerRight: { label: 'Desde', value: staff.createdAt ? String(staff.createdAt).slice(0, 4) : '—' },
     photo: photo || '',
-    qrText: `${window.location.origin}/?card=staff&code=${encodeURIComponent(code)}`,
+    qrText: publicPageUrl(`card=staff&code=${encodeURIComponent(code)}`),
     fileName: `cartão-funcionário-${code}`,
     theme: cardTheme,
   };

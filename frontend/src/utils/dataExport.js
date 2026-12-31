@@ -1,3 +1,4 @@
+import { logoKey, reportFooterKey } from './institution';
 const escapeHtml = (value) => [...String(value ?? '')]
   .filter((character) => {
     const code = character.charCodeAt(0);
@@ -102,8 +103,8 @@ function readReportConfiguration() {
   }
   return {
     profile,
-    footer: window.localStorage.getItem('cacoin.schoolReportFooter') || '',
-    logo: window.localStorage.getItem('cacoin.logo') || '',
+    footer: window.localStorage.getItem(reportFooterKey()) || '',
+    logo: window.localStorage.getItem(logoKey()) || '',
   };
 }
 

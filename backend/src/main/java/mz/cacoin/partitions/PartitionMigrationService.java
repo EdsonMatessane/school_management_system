@@ -9,6 +9,7 @@ import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -46,7 +47,8 @@ public class PartitionMigrationService {
           "Todas as definições do menu Configurações: ano do sistema e feriados, estados, "
               + "métodos e período de pagamento, multas, testes, exames, fardamento, graduação, "
               + "trancamentos, pautas, presenças, aulas online, pedidos, pedidos de saída, "
-              + "notificações, finanças, despesas, Mobile Money e regras de utilizadores. "
+              + "notificações, finanças, despesas, Mobile Money, regras de utilizadores e carta de "
+              + "boas-vindas. Os tipos de documentos, categorias e fornecedores são acrescentados. "
               + "Não inclui contas de utilizadores.",
           List.of(
               "system_settings", "school_holidays", "system_statuses",
@@ -61,7 +63,9 @@ public class PartitionMigrationService {
               "finance_settings", "finance_positions", "finance_salary_types",
               "finance_bonus_types", "expense_catalog_items",
               "mobile_money_wallets", "mobile_money_bank_accounts",
-              "user_settings")),
+              "user_settings", "welcome_letter", "internal_expense_settings",
+              "staff_document_types", "internal_expense_categories",
+              "internal_expense_suppliers")),
       new Scope(
           "COURSES",
           "Gestão de Cursos",
@@ -71,6 +75,16 @@ public class PartitionMigrationService {
               "course_categories", "course_levels", "course_modalities",
               "course_monthly_fees", "course_enrollment_fees", "course_manual_fees",
               "courses", "course_modules", "course_disciplines")));
+
+  /**
+   * Listas a que registos da repartição já podem estar ligados (documentos dos funcionários,
+   * despesas internas). Não se substituem: acrescenta-se o que falta, comparando por estas
+   * colunas, com IDs novos da própria repartição.
+   */
+  static final Map<String, List<String>> MERGED = Map.of(
+      "staff_document_types", List.of("name"),
+      "internal_expense_categories", List.of("code", "name"),
+      "internal_expense_suppliers", List.of("code", "legal_name"));
 
   private record Column(String name, String type) {}
 
@@ -189,16 +203,68 @@ public class PartitionMigrationService {
     List<String> tables = scope.tables();
     try (Statement statement = target.createStatement()) {
       for (int i = tables.size() - 1; i >= 0; i--) {
-        statement.executeUpdate("DELETE FROM \"" + tables.get(i) + "\"");
+        if (!MERGED.containsKey(tables.get(i))) {
+          statement.executeUpdate("DELETE FROM \"" + tables.get(i) + "\"");
+        }
       }
     }
 
     // 3. ... e copia do sistema principal (pais primeiro), mantendo os IDs.
     List<TableInfo> copied = new ArrayList<>();
     for (int i = 0; i < tables.size(); i++) {
-      copied.add(new TableInfo(tables.get(i), copyTable(source, target, tables.get(i), shared.get(i))));
+      String table = tables.get(i);
+      copied.add(new TableInfo(table, MERGED.containsKey(table)
+          ? mergeTable(source, target, table, shared.get(i))
+          : copyTable(source, target, table, shared.get(i))));
     }
     return copied;
+  }
+
+  /** Insere só as linhas que a repartição ainda não tem; devolve quantas acrescentou. */
+  private long mergeTable(Connection source, Connection target, String table, List<Column> all)
+      throws SQLException {
+    List<Column> cols = all.stream().filter(c -> !c.name().equals("id")).toList();
+    List<String> names = cols.stream().map(Column::name).toList();
+    List<String> keys = MERGED.get(table).stream().filter(names::contains).toList();
+    if (keys.isEmpty()) {
+      return 0;
+    }
+    String select = "SELECT " + String.join(", ",
+        cols.stream().map(c -> "\"" + c.name() + "\"::text").toList())
+        + " FROM \"" + table + "\" ORDER BY \"id\"";
+    String exists = "SELECT 1 FROM \"" + table + "\" WHERE " + String.join(" OR ",
+        keys.stream().map(key -> "lower(trim(\"" + key + "\")) = lower(trim(?))").toList());
+    String insert = "INSERT INTO \"" + table + "\" ("
+        + String.join(", ", names.stream().map(name -> "\"" + name + "\"").toList()) + ") VALUES ("
+        + String.join(", ", cols.stream().map(c -> "CAST(? AS " + c.type() + ")").toList()) + ")";
+
+    long rows = 0;
+    try (Statement read = source.createStatement();
+        ResultSet data = read.executeQuery(select);
+        PreparedStatement find = target.prepareStatement(exists);
+        PreparedStatement write = target.prepareStatement(insert)) {
+      while (data.next()) {
+        for (int i = 0; i < keys.size(); i++) {
+          find.setString(i + 1, data.getString(names.indexOf(keys.get(i)) + 1));
+        }
+        try (ResultSet found = find.executeQuery()) {
+          if (found.next()) {
+            continue;
+          }
+        }
+        for (int i = 1; i <= cols.size(); i++) {
+          String value = data.getString(i);
+          if (value == null) {
+            write.setNull(i, Types.VARCHAR);
+          } else {
+            write.setString(i, value);
+          }
+        }
+        write.executeUpdate();
+        rows++;
+      }
+    }
+    return rows;
   }
 
   private long copyTable(Connection source, Connection target, String table, List<Column> cols)
