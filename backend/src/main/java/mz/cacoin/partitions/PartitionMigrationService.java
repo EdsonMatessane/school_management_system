@@ -44,12 +44,7 @@ public class PartitionMigrationService {
       new Scope(
           "CONFIGURATIONS",
           "Configurações",
-          "Todas as definições do menu Configurações: ano do sistema e feriados, estados, "
-              + "métodos e período de pagamento, multas, testes, exames, fardamento, graduação, "
-              + "trancamentos, pautas, presenças, aulas online, pedidos, pedidos de saída, "
-              + "notificações, finanças, despesas, Mobile Money, regras de utilizadores e carta de "
-              + "boas-vindas. Os tipos de documentos, categorias e fornecedores são acrescentados. "
-              + "Não inclui contas de utilizadores.",
+          "Todas as definições do menu Configurações.",
           List.of(
               "system_settings", "school_holidays", "system_statuses",
               "payment_methods", "payment_period_settings", "fine_settings",
@@ -69,8 +64,7 @@ public class PartitionMigrationService {
       new Scope(
           "COURSES",
           "Gestão de Cursos",
-          "Categorias, níveis, modalidades, mensalidades, taxas de inscrição, taxas de manual, "
-              + "cursos, módulos e disciplinas.",
+          "Todos os dados da Gestão de Cursos.",
           List.of(
               "course_categories", "course_levels", "course_modalities",
               "course_monthly_fees", "course_enrollment_fees", "course_manual_fees",
