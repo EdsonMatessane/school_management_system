@@ -64,8 +64,7 @@ public class PartitionMigrationService {
       new Scope(
           "COURSES",
           "Gestão de Cursos",
-          "Migração de todos os detalhes de cursos."
-              + "cursos, módulos e disciplinas.",
+          "Migração de todos os detalhes de cursos.",
           List.of(
               "course_categories", "course_levels", "course_modalities",
               "course_monthly_fees", "course_enrollment_fees", "course_manual_fees",
