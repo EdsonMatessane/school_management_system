@@ -70,7 +70,8 @@ export default function LoginPage({ setupMode = false, onSetup }) {
           { key: 'main', name: institutionName(), apiBase: defaultApiBase },
           ...list.map((item) => ({
             key: String(item.id),
-            name: item.institutionName,
+            // Repartição: nome e endereço, para se distinguir do sistema principal.
+            name: `${item.institutionName}-${item.address}`,
             apiBase: `${window.location.protocol}//${window.location.hostname}:${item.port}/api`,
           })),
         ] : [];
