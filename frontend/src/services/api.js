@@ -721,6 +721,10 @@ export const createPartitionAdmin = (id, admin) =>
   api.post(`/settings/partitions/${id}/admin`, admin).then((response) => response.data);
 export const resetPartitionAdmin = (id, password) =>
   api.post(`/settings/partitions/${id}/admin/reset`, { password }).then((response) => response.data);
+export const getPartitionSyncState = (id) =>
+  api.get(`/settings/partitions/${id}/sync`).then((response) => response.data);
+export const syncPartition = (id) =>
+  api.post(`/settings/partitions/${id}/sync`).then((response) => response.data);
 export const getPartitionMigrationScopes = () =>
   api.get('/settings/partitions/migration-scopes').then((response) => response.data);
 export const migratePartitionData = (id, scope) =>

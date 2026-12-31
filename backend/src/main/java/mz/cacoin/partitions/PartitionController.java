@@ -12,14 +12,28 @@ public class PartitionController {
   private final PartitionService service;
   private final PartitionMigrationService migration;
   private final PartitionAdminService admins;
+  private final PartitionSyncService sync;
 
   public PartitionController(
       PartitionService service,
       PartitionMigrationService migration,
-      PartitionAdminService admins) {
+      PartitionAdminService admins,
+      PartitionSyncService sync) {
     this.service = service;
     this.migration = migration;
     this.admins = admins;
+    this.sync = sync;
+  }
+
+  /** Diz se a repartição precisa de sincronizar com a versão actual do sistema. */
+  @GetMapping("/api/settings/partitions/{id}/sync")
+  public PartitionSyncService.State syncState(@PathVariable Long id) {
+    return sync.check(id);
+  }
+
+  @PostMapping("/api/settings/partitions/{id}/sync")
+  public PartitionSyncService.State synchronize(@PathVariable Long id) {
+    return sync.sync(id);
   }
 
   @GetMapping("/api/settings/partitions")

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, KeyRound, Power, Split, UserPlus } from 'lucide-react';
+import { Eye, KeyRound, Power, RefreshCw, Split, UserPlus } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -27,6 +27,8 @@ import {
   deactivatePartition,
   getPartitionMigrationScopes,
   getPartitions,
+  getPartitionSyncState,
+  syncPartition,
   resetPartitionAdmin,
   migratePartitionData,
 } from '../../../services/api';
@@ -199,6 +201,10 @@ export default function PartitionSettingsManagement() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const disabled = !status.allowed;
+  // { partition, needed, message } depois de verificar; «running» enquanto sincroniza.
+  const [syncDialog, setSyncDialog] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -247,6 +253,35 @@ export default function PartitionSettingsManagement() {
       setError(errorMessage(toggleError));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const checkSync = async (partition) => {
+    setChecking(true);
+    setError('');
+    setNotice('');
+    try {
+      setSyncDialog({ partition, ...(await getPartitionSyncState(partition.id)) });
+    } catch (checkError) {
+      setError(errorMessage(checkError));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const runSync = async () => {
+    setSyncing(true);
+    setError('');
+    try {
+      const result = await syncPartition(syncDialog.partition.id);
+      setSyncDialog(null);
+      setNotice(`«${syncDialog.partition.institutionName}»: ${result.message}`);
+      await load();
+    } catch (syncError) {
+      setSyncDialog(null);
+      setError(errorMessage(syncError));
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -451,6 +486,17 @@ export default function PartitionSettingsManagement() {
                   </IconButton>
                 </span>
               </Tooltip>
+              <Tooltip title="Sincronizar partição">
+                <span>
+                  <IconButton
+                    aria-label={`Sincronizar partição ${row.institutionName}`}
+                    disabled={disabled || saving || checking || syncing}
+                    onClick={() => checkSync(row)}
+                  >
+                    <RefreshCw size={17} />
+                  </IconButton>
+                </span>
+              </Tooltip>
               <Tooltip title={row.active ? 'Desactivar' : 'Activar'}>
                 <span>
                   <IconButton
@@ -514,6 +560,31 @@ export default function PartitionSettingsManagement() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setViewing(null)}>Fechar</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(syncDialog)} onClose={() => !syncing && setSyncDialog(null)} fullWidth maxWidth="xs">
+        <DialogTitle>{syncDialog?.needed ? 'Sincronizar partição' : 'Aviso'}</DialogTitle>
+        <DialogContent>
+          <Alert severity={syncDialog?.needed ? 'info' : 'warning'}>{syncDialog?.message}</Alert>
+          {syncDialog?.needed && (
+            <p>
+              Sincronizar «{syncDialog.partition.institutionName}»? Os dados da repartição não são
+              apagados nem substituídos. Pode demorar alguns minutos.
+            </p>
+          )}
+        </DialogContent>
+        <DialogActions>
+          {syncDialog?.needed ? (
+            <>
+              <Button onClick={() => setSyncDialog(null)} disabled={syncing}>Cancelar</Button>
+              <Button variant="contained" onClick={runSync} disabled={syncing}>
+                {syncing ? 'A sincronizar…' : 'Sincronizar'}
+              </Button>
+            </>
+          ) : (
+            <Button variant="contained" onClick={() => setSyncDialog(null)}>OK</Button>
+          )}
         </DialogActions>
       </Dialog>
 
