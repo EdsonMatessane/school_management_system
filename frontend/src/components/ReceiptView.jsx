@@ -1,9 +1,11 @@
 import { logoKey, reportFooterKey } from '../utils/institution';
 import { schoolProfileKey } from '../utils/institution';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Box, Chip, Divider, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { formatDate } from '../utils/date';
 import { websiteLabel } from '../utils/website';
+import { qrMatrix } from '../utils/qrcode';
+import { receiptVerifyUrl } from '../utils/useReceiptNumber';
 
 const readHeader = () => {
   try {
@@ -18,11 +20,25 @@ const readHeader = () => {
   }
 };
 
+const RED = '#c8102e';
+const headSx = { fontWeight: 700, color: RED, borderBottom: `2px solid ${RED}`, whiteSpace: 'nowrap' };
+
+function ReceiptQr({ url }) {
+  const matrix = useMemo(() => qrMatrix(url), [url]);
+  return (
+    <svg width="96" height="96" viewBox={`0 0 ${matrix.length} ${matrix.length}`} shapeRendering="crispEdges" role="img" aria-label="Código QR de validação">
+      {matrix.flatMap((row, y) => row.map((dark, x) => (
+        dark ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#000" /> : null
+      )))}
+    </svg>
+  );
+}
+
 const sectionTitleSx = {
   px: 1.5,
   py: 0.6,
-  bgcolor: '#052e5e',
-  color: '#fff',
+  color: RED,
+  borderBottom: `2px solid ${RED}`,
   fontWeight: 700,
   fontSize: 13,
   letterSpacing: 0.4,
@@ -37,6 +53,7 @@ export default function ReceiptView({ receipt }) {
     profile.institutionEmail,
     profile.institutionWebsite ? websiteLabel(profile.institutionWebsite) : '',
   ].filter(Boolean);
+  const verifyUrl = receiptVerifyUrl(receipt.number);
   const paid = receipt.status?.toLowerCase() === 'pago';
 
   return (
@@ -72,10 +89,10 @@ export default function ReceiptView({ receipt }) {
 
       <Box sx={{ p: 2.5, display: 'grid', gap: 2 }}>
         <Box sx={{ textAlign: 'center' }}>
-          <Box sx={{ fontSize: 20, fontWeight: 700, color: '#052e5e', letterSpacing: 1 }}>
+          <Box sx={{ fontSize: 20, fontWeight: 700, color: RED, letterSpacing: 1 }}>
             {receipt.title}
           </Box>
-          <Box sx={{ fontSize: 13, color: '#465564', mt: 0.5 }}>
+          <Box sx={{ fontSize: 13, color: RED, mt: 0.5 }}>
             Recibo N.º <strong>{receipt.number}</strong> · Emitido em {formatDate(receipt.issueDate)}
           </Box>
           <Chip
@@ -120,7 +137,7 @@ export default function ReceiptView({ receipt }) {
                   <TableCell
                     key={column.key}
                     align={column.align}
-                    sx={{ fontWeight: 700, bgcolor: '#eef3f9', whiteSpace: 'nowrap' }}
+                    sx={headSx}
                   >
                     {column.label}
                   </TableCell>
@@ -159,11 +176,11 @@ export default function ReceiptView({ receipt }) {
               <TableHead>
                 <TableRow>
                   {['Data', 'Descrição', 'Método', 'Referência'].map((label) => (
-                    <TableCell key={label} sx={{ fontWeight: 700, bgcolor: '#eef3f9' }}>
+                    <TableCell key={label} sx={headSx}>
                       {label}
                     </TableCell>
                   ))}
-                  <TableCell align="right" sx={{ fontWeight: 700, bgcolor: '#eef3f9' }}>
+                  <TableCell align="right" sx={headSx}>
                     Valor
                   </TableCell>
                 </TableRow>
@@ -190,10 +207,13 @@ export default function ReceiptView({ receipt }) {
         </Box>
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 4, pt: 3 }}>
-          {[receipt.signer ?? 'O Estudante', 'A Secretaria'].map((label) => (
-            <Box key={label} sx={{ flex: 1, textAlign: 'center', fontSize: 12 }}>
-              <Box sx={{ borderTop: '1px solid #19232d', mx: 2, pt: 0.5 }}>{label}</Box>
-            </Box>
+          {[receipt.signer ?? 'O Estudante', 'A Secretaria'].map((label, index) => (
+            <Fragment key={label}>
+              {index === 1 && verifyUrl && <ReceiptQr url={verifyUrl} />}
+              <Box sx={{ flex: 1, textAlign: 'center', fontSize: 12, alignSelf: 'flex-end' }}>
+                <Box sx={{ borderTop: '1px solid #19232d', mx: 2, pt: 0.5 }}>{label}</Box>
+              </Box>
+            </Fragment>
           ))}
         </Box>
       </Box>

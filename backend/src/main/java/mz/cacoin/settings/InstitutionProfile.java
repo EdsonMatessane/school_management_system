@@ -34,6 +34,9 @@ public class InstitutionProfile {
   @Column(columnDefinition = "TEXT")
   private String address;
 
+  @Column(columnDefinition = "TEXT")
+  private String nuit;
+
   @Column(name = "primary_phone", columnDefinition = "TEXT")
   private String primaryPhone;
 

@@ -84,6 +84,9 @@ const readDate = (value) => {
   if (plain) {
     return { year: plain[1], month: plain[2], day: plain[3], hour: plain[4] ?? null, minute: plain[5] ?? null };
   }
+  // Data já formatada (dd/mm/aaaa): sem isto o navegador lê-a como mês/dia.
+  const shown = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  if (shown) return { year: shown[3], month: shown[2], day: shown[1], hour: null, minute: null };
   return readDate(new Date(text));
 };
 

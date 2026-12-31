@@ -1,5 +1,7 @@
 package mz.cacoin.receipts;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,6 +36,21 @@ public class ReceiptNumberService {
       Map.entry("ENROLLMENT", new Kind("REC", "student_enrollments", "TRUE")));
 
   private final JdbcTemplate jdbc;
+
+  /** Código do QR code, criado na primeira vez que o recibo é aberto. */
+  @Transactional
+  public String verificationCodeFor(String kindName, Long recordId) {
+    String key = kindName.trim().toUpperCase(Locale.ROOT);
+    byte[] bytes = new byte[16];
+    new SecureRandom().nextBytes(bytes);
+    jdbc.update(
+        "UPDATE receipt_numbers SET verification_code = ?"
+            + " WHERE kind = ? AND record_id = ? AND verification_code IS NULL",
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes), key, recordId);
+    return jdbc.queryForObject(
+        "SELECT verification_code FROM receipt_numbers WHERE kind = ? AND record_id = ?",
+        String.class, key, recordId);
+  }
 
   @Transactional
   public String numberFor(String kindName, Long recordId) {
@@ -80,6 +97,10 @@ public class ReceiptNumberService {
     return format(kind, jdbc.queryForObject(
         "SELECT number FROM receipt_numbers WHERE kind = ? AND record_id = ?",
         Integer.class, key, recordId));
+  }
+
+  static String format(String kind, int number) {
+    return format(KINDS.get(kind), number);
   }
 
   private static String format(Kind kind, Integer number) {

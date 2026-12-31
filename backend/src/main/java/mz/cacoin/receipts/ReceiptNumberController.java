@@ -12,10 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReceiptNumberController {
   private final ReceiptNumberService receipts;
 
-  public record ReceiptNumberResponse(String number) {}
+  public record ReceiptNumberResponse(String number, String verificationCode) {}
 
   @GetMapping("/{kind}/{id}")
   public ReceiptNumberResponse get(@PathVariable String kind, @PathVariable Long id) {
-    return new ReceiptNumberResponse(receipts.numberFor(kind, id));
+    String number = receipts.numberFor(kind, id);
+    return new ReceiptNumberResponse(number, receipts.verificationCodeFor(kind, id));
   }
 }

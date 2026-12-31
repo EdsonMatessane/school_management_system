@@ -611,6 +611,7 @@ const readLocalInstitution = () => {
   return {
     name: profile.institutionName ?? '',
     slogan: profile.institutionSlogan ?? '',
+    nuit: profile.institutionNuit ?? '',
     address: profile.institutionAddress ?? '',
     primaryPhone: profile.institutionPrimaryPhone ?? '',
     email: profile.institutionEmail ?? '',
@@ -644,8 +645,10 @@ export const pullInstitutionProfile = async () => {
       }
       return;
     }
+    const localNuit = getSchoolProfile().institutionNuit ?? '';
     window.localStorage.setItem(schoolProfileKey(), JSON.stringify({
       ...getSchoolProfile(),
+      institutionNuit: remote.nuit || localNuit,
       institutionName: remote.name ?? '',
       institutionSlogan: remote.slogan ?? '',
       institutionAddress: remote.address ?? '',
@@ -657,6 +660,8 @@ export const pullInstitutionProfile = async () => {
       : window.localStorage.removeItem(key));
     store(reportFooterKey(), remote.reportFooter);
     store(logoKey(), remote.logo);
+    // NUIT ainda só neste navegador: o do administrador envia-o ao servidor.
+    if (!remote.nuit && localNuit && getAuthTokenKind() === 'ADMIN') await syncInstitutionProfile();
   } catch {
     // sem ligação ao servidor: mantêm-se os dados guardados neste navegador
   }
@@ -950,7 +955,9 @@ export const getStaffAttendanceExcesses = (type) =>
   api.get(`/staff-attendances/${type}/excesses`).then((response) => response.data);
 
 export const getReceiptNumber = (kind, id) =>
-  api.get(`/receipt-numbers/${kind}/${id}`).then((response) => response.data.number);
+  api.get(`/receipt-numbers/${kind}/${id}`).then((response) => response.data);
+export const getPublicReceiptVerification = (code) =>
+  api.get(`/auth/verification/receipt/${encodeURIComponent(code)}`).then((response) => response.data);
 
 export const getCertificateModels = () =>
   api.get('/certificates/models').then((response) => response.data);

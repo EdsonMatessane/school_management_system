@@ -34,4 +34,8 @@ public class ReceiptNumber {
 
   @Column(nullable = false)
   private Integer number;
+
+  /** Código aleatório do QR code: impede adivinhar recibos pelo número. */
+  @Column(name = "verification_code", length = 32, unique = true)
+  private String verificationCode;
 }

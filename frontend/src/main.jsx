@@ -7,6 +7,7 @@ import LoginPage from './pages/auth/LoginPage';
 import FolderManagement from './pages/FolderManagement';
 import StudentLookUp from './pages/lookup/StudentLookUp';
 import CardLandingPage from './pages/public/CardLandingPage';
+import ReceiptVerificationPage from './pages/public/ReceiptVerificationPage';
 import VerificationLandingPage from './pages/public/VerificationLandingPage';
 import PortalApp from './pages/portal/PortalApp';
 import LicenseGate from './components/LicenseGate';
@@ -104,6 +105,10 @@ const start = async () => {
   }
   // Página pública aberta pelo QR code dos certificados e das declarações (não exige sessão)
   const verifyType = query.get('verify');
+  if (verifyType === 'receipt' && query.get('code')) {
+    render(<ReceiptVerificationPage code={query.get('code')} />);
+    return;
+  }
   if ((verifyType === 'certificate' || verifyType === 'declaration') && query.get('code')) {
     render(<VerificationLandingPage type={verifyType} code={query.get('code')} />);
     return;

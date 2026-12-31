@@ -28,7 +28,8 @@ public class InstitutionProfileService {
       String email,
       String website,
       String reportFooter,
-      String logo) {}
+      String logo,
+      String nuit) {}
 
   @Transactional(readOnly = true)
   public Profile get() {
@@ -44,7 +45,8 @@ public class InstitutionProfileService {
         blankToNull(saved.getEmail()),
         website,
         blankToNull(saved.getReportFooter()),
-        blankToNull(saved.getLogo()));
+        blankToNull(saved.getLogo()),
+        blankToNull(saved.getNuit()));
   }
 
   @Transactional
@@ -65,6 +67,7 @@ public class InstitutionProfileService {
     profile.setEmail(limited(request.email(), 200, "O email"));
     profile.setReportFooter(limited(request.reportFooter(), 2000, "O rodapé"));
     profile.setLogo(logo);
+    profile.setNuit(limited(request.nuit(), 9, "O NUIT"));
     profile.setUpdatedAt(Instant.now());
     profiles.save(profile);
     return get();
