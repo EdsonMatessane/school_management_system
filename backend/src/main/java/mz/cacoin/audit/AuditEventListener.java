@@ -30,7 +30,8 @@ public class AuditEventListener
         PostCommitDeleteEventListener {
   private static final Set<String> IGNORED = Set.of("UserLog", "RecordAudit");
   private static final Set<String> AUTHORIZED_ENTITIES =
-      Set.of("LeaveRequest", "StudentRequest", "Expense", "InternalExpense");
+      Set.of(
+          "LeaveRequest", "StudentRequest", "StudentApplication", "Expense", "InternalExpense");
   private static final Set<String> AUTHORIZING_PROPERTIES = Set.of("status", "approvalStatus");
   private static final Set<String> AUTHORIZING_VALUES = Set.of("APPROVED", "REJECTED", "RETURNED");
   private static final Set<String> SENSITIVE = Set.of("passwordHash");

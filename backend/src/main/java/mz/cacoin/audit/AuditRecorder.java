@@ -62,6 +62,33 @@ public class AuditRecorder {
     }
   }
 
+  /** Registo criado por aprovação: a entrada é de quem inscreveu e a autorização de quem aprovou. */
+  public void approval(
+      String entity, Long entityId, Long creatorId, Instant createdAt, AuditContext.Actor approver) {
+    jdbc.update(
+        "INSERT INTO record_audits (entity_name, entity_id, entry_account_id, entered_at,"
+            + " authorization_account_id, authorized_at) VALUES (?, ?, ?, ?, ?, ?)"
+            + " ON CONFLICT (entity_name, entity_id) DO UPDATE SET"
+            + " entry_account_id = EXCLUDED.entry_account_id, entered_at = EXCLUDED.entered_at,"
+            + " authorization_account_id = EXCLUDED.authorization_account_id,"
+            + " authorized_at = EXCLUDED.authorized_at",
+        entity,
+        entityId,
+        creatorId,
+        createdAt == null ? null : Timestamp.from(createdAt),
+        approver.accountId(),
+        Timestamp.from(Instant.now()));
+  }
+
+  /** O registo voltou a pendente: a autorização anterior deixa de valer. */
+  public void clearAuthorization(String entity, Long entityId) {
+    jdbc.update(
+        "UPDATE record_audits SET authorization_account_id = NULL, authorized_at = NULL"
+            + " WHERE entity_name = ? AND entity_id = ?",
+        entity,
+        entityId);
+  }
+
   public void authorization(AuditContext.Actor actor, String entity, Long entityId) {
     try {
       jdbc.update(

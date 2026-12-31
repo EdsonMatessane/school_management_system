@@ -7,6 +7,7 @@ public record StudentApplicationResponse(
     String status,
     String rejectionReason,
     String rejectedBy,
+    String rejectedByName,
     String createdBy,
     /** Falso para quem inscreveu: não pode aprovar nem rejeitar a própria inscrição. */
     boolean canDecide,

@@ -8,6 +8,9 @@ import java.util.Locale;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import mz.cacoin.audit.AuditContext;
+import mz.cacoin.audit.AuditRecorder;
+import mz.cacoin.audit.AuditService;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +22,9 @@ public class StudentApplicationService {
   private final StudentApplicationRepository applications;
   private final StudentService students;
   private final ObjectMapper json;
+  private final AuditRecorder auditRecorder;
+  private final AuditService audit;
+  private final JdbcTemplate jdbc;
 
   @Transactional(readOnly = true)
   public List<StudentApplicationResponse> list() {
@@ -53,6 +59,7 @@ public class StudentApplicationService {
     if (!request.extraCourseIds().isEmpty()) {
       students.addCourses(result.studentId(), new StudentCoursesRequest(request.extraCourseIds()));
     }
+    recordApproval(application, result.studentId());
     applications.delete(application);
     return result;
   }
@@ -80,6 +87,18 @@ public class StudentApplicationService {
     applications.delete(find(id));
   }
 
+  /** Na auditoria do estudante e das suas inscrições: quem criou e quem aprovou. */
+  private void recordApproval(StudentApplication application, Long studentId) {
+    AuditContext.Actor approver = AuditContext.current();
+    if (approver == null) return;
+    auditRecorder.approval("Student", studentId,
+        application.getCreatedById(), application.getCreatedAt(), approver);
+    jdbc.queryForList("SELECT id FROM student_enrollments WHERE student_id = ?",
+            Long.class, studentId)
+        .forEach(enrollmentId -> auditRecorder.approval("StudentEnrollment", enrollmentId,
+            application.getCreatedById(), application.getCreatedAt(), approver));
+  }
+
   private StudentApplicationResponse save(
       StudentApplication application, StudentApplicationRequest request) {
     if (request == null || request.student() == null) {
@@ -98,6 +117,9 @@ public class StudentApplicationService {
     application.setStatus(StudentApplication.PENDING);
     application.setRejectionReason(null);
     application.setRejectedBy(null);
+    if (application.getId() != null) {
+      auditRecorder.clearAuthorization("StudentApplication", application.getId());
+    }
     application.setBiNumber(preview.biNumber());
     application.setNuit(preview.nuit());
     application.setRequestData(write(clean));
@@ -145,6 +167,7 @@ public class StudentApplicationService {
         application.getStatus(),
         application.getRejectionReason(),
         application.getRejectedBy(),
+        audit.nameOfCode(application.getRejectedBy()),
         application.getCreatedBy(),
         canDecide(application),
         requestOf(application).extraCourseIds(),

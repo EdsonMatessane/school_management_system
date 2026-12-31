@@ -109,6 +109,12 @@ public class AuditService {
     return names;
   }
 
+  /** Nome de quem tem este código de utilizador (nulo se já não existir). */
+  @Transactional(readOnly = true)
+  public String nameOfCode(String code) {
+    return code == null ? null : accounts.findByCodeIgnoreCase(code).map(this::name).orElse(null);
+  }
+
   private String name(UserAccount account) {
     if (UserAccount.STAFF.equals(account.getKind()) && account.getStaffId() != null) {
       return staff.findById(account.getStaffId()).map(StaffCodes::fullName).orElse(null);

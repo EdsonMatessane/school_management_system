@@ -390,7 +390,10 @@ export default function StudentManagementPage({
 
       <StandardTable
         className="cacoin-grouped-table"
-        audit="Student"
+        // Uma inscrição por aprovar ainda não é estudante: a auditoria é a da inscrição.
+        audit={(row) => (row.applicationId
+          ? { entity: 'StudentApplication', id: row.applicationId }
+          : { entity: 'Student', id: row.id })}
         ariaLabel="Lista de estudantes"
         columns={columns}
         emptyMessage={error
@@ -639,7 +642,7 @@ export default function StudentManagementPage({
         <DialogTitle>Motivo da rejeição — {fullName(reasonOf)}</DialogTitle>
         <DialogContent>
           <p style={{ whiteSpace: 'pre-wrap' }}>{reasonOf?.rejectionReason}</p>
-          {reasonOf?.rejectedBy && <p>Rejeitado por {reasonOf.rejectedBy}</p>}
+          {reasonOf?.rejectedBy && <p>Rejeitado por {[reasonOf.rejectedBy, reasonOf.rejectedByName].filter(Boolean).join(' - ')}</p>}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setReasonOf(null)}>Fechar</Button>
