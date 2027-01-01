@@ -1,3 +1,4 @@
+import { LogoSpinner } from '../../components/LogoLoader';
 import StudentCoursesPanel from '../../components/StudentCoursesPanel';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -455,7 +456,7 @@ export default function StudentEnrollmentPage({ student, onCancel, onEnrolled, o
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
 
       {loading ? (
-        <CircularProgress size={24} aria-label="A carregar dados da inscrição" />
+        <LogoSpinner />
       ) : (
         <form className="cacoin-student-form-card" onSubmit={submit}>
           <Tabs

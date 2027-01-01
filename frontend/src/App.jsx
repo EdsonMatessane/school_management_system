@@ -1,3 +1,4 @@
+import { PageLoader } from './components/LogoLoader';
 import { syncInstitutionProfile } from './services/api';
 import { isHrProfileSection } from './components/teacherNav';
 import { getPortalKind, setPersonalScope, setTeacherMode } from './utils/teacherMode';
@@ -272,7 +273,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
       hr={hr}
       secretary={secretary}
     >
-      <Suspense fallback={<p>A carregar…</p>}>
+      <Suspense fallback={<PageLoader />}>
       {(teacher || hr || secretary) && teacherPages[activeSection] ? teacherPages[activeSection] : activeSection === 'secretary-dashboard' && secretary ? (
         <SecretaryDashboardPage />
       ) : activeSection === 'staff-cards' && !teacher ? (
@@ -293,122 +294,122 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
       ) : activeSection === 'payment-period' ? (
         <PaymentPeriodManagement />
       ) : activeSection.startsWith('settings-tests-') ? (
-        <Suspense fallback={<p>A carregar as definições de testes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <TestSettingsManagement
             mode={activeSection.slice('settings-tests-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-exams-') ? (
-        <Suspense fallback={<p>A carregar as definições de exames…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ExamSettingsManagement
             mode={activeSection.slice('settings-exams-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-uniforms-') ? (
-        <Suspense fallback={<p>A carregar as definições de uniforme…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <UniformSettingsManagement
             mode={activeSection.slice('settings-uniforms-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-graduations-') ? (
-        <Suspense fallback={<p>A carregar as definições de graduação…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <GraduationSettingsManagement
             mode={activeSection.slice('settings-graduations-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-suspensions-') ? (
-        <Suspense fallback={<p>A carregar as definições de trancamento…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SuspensionSettingsManagement
             mode={activeSection.slice('settings-suspensions-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-pautas-') ? (
-        <Suspense fallback={<p>A carregar as definições de pautas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PautaSettingsManagement
             mode={activeSection.slice('settings-pautas-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-finance-') ? (
-        <Suspense fallback={<p>A carregar as definições de finanças…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <FinanceSettingsManagement
             mode={activeSection.slice('settings-finance-'.length)}
           />
         </Suspense>
       ) : activeSection === 'settings-positions-list' ? (
-        <Suspense fallback={<p>A carregar os cargos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PositionSettingsManagement />
         </Suspense>
       ) : activeSection.startsWith('settings-online-classes-') ? (
-        <Suspense fallback={<p>A carregar as definições das aulas online…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <OnlineClassesSettingsManagement
             mode={activeSection.slice('settings-online-classes-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-online-attendance-') ? (
-        <Suspense fallback={<p>A carregar as definições das presenças…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <OnlineAttendanceSettingsManagement
             mode={activeSection.slice('settings-online-attendance-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-backup-') ? (
-        <Suspense fallback={<p>A carregar os backups…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <BackupManagement />
         </Suspense>
       ) : activeSection.startsWith('settings-partitions-') ? (
-        <Suspense fallback={<p>A carregar a repartição…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PartitionSettingsManagement />
         </Suspense>
       ) : activeSection.startsWith('settings-fines-') ? (
-        <Suspense fallback={<p>A carregar as definições das multas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <FineSettingsManagement />
         </Suspense>
       ) : activeSection.startsWith('settings-leaves-') ? (
-        <Suspense fallback={<p>A carregar as definições dos pedidos de saída…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <LeaveSettingsManagement
             mode={activeSection.slice('settings-leaves-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-mobile-money-') ? (
-        <Suspense fallback={<p>A carregar as definições do Mobile Money…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <MobileMoneySettingsManagement
             mode={activeSection.slice('settings-mobile-money-'.length)}
           />
         </Suspense>
       ) : activeSection === 'mobile-money-pay' ? (
-        <Suspense fallback={<p>A carregar o Mobile Money…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <MobileMoneyPayPage />
         </Suspense>
       ) : activeSection.startsWith('mobile-money-') ? (
-        <Suspense fallback={<p>A carregar o Mobile Money…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <MobileMoneyTransactionsPage
             key={activeSection}
             mode={activeSection.slice('mobile-money-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('reports-') ? (
-        <Suspense fallback={<p>A carregar…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ReportsPage key={activeSection} annual={activeSection === 'reports-annual'} />
         </Suspense>
       ) : activeSection === 'dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <DashboardPage />
         </Suspense>
       ) : activeSection === 'settings-users-logs' ? (
-        <Suspense fallback={<p>A carregar os logs…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <UserLogsManagement />
         </Suspense>
       ) : activeSection.startsWith('settings-users-') ? (
-        <Suspense fallback={<p>A carregar as definições dos usuários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <UserSettingsManagement
             mode={activeSection.slice('settings-users-'.length)}
           />
         </Suspense>
       ) : activeSection === 'users-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard dos usuários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <UserDashboardPage />
         </Suspense>
       ) : activeSection.startsWith('users-students-') ? (
-        <Suspense fallback={<p>A carregar os usuários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           {activeSection === 'users-students-dashboard' ? (
             <UserDashboardPage scope="students" />
           ) : (
@@ -420,7 +421,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           )}
         </Suspense>
       ) : activeSection.startsWith('users-staff-') ? (
-        <Suspense fallback={<p>A carregar os usuários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           {activeSection === 'users-staff-dashboard' ? (
             <UserDashboardPage scope="staff" />
           ) : (
@@ -432,36 +433,36 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           )}
         </Suspense>
       ) : activeSection.startsWith('settings-requests-') ? (
-        <Suspense fallback={<p>A carregar as definições dos pedidos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <RequestSettingsManagement
             mode={activeSection.slice('settings-requests-'.length)}
           />
         </Suspense>
       ) : activeSection === 'student-requests-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard dos pedidos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentRequestDashboardPage />
         </Suspense>
       ) : activeSection.startsWith('student-requests-') ? (
-        <Suspense fallback={<p>A carregar os pedidos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentRequestPage
             key={activeSection}
             mode={activeSection.slice('student-requests-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-expenses-') ? (
-        <Suspense fallback={<p>A carregar as definições das despesas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ExpenseSettingsManagement
             mode={activeSection.slice('settings-expenses-'.length)}
           />
         </Suspense>
       ) : activeSection.startsWith('settings-notifications-') ? (
-        <Suspense fallback={<p>A carregar as definições das notificações…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <NotificationSettingsManagement
             mode={activeSection.slice('settings-notifications-'.length)}
           />
         </Suspense>
       ) : currentStaffAttendanceSection ? (
-        <Suspense fallback={<p>A carregar as presenças dos funcionários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           {currentStaffAttendanceSection.page === 'dashboard' ? (
             <StaffAttendanceDashboardPage
               key={currentStaffAttendanceSection.type}
@@ -482,14 +483,14 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           )}
         </Suspense>
       ) : activeSection === 'staff-leaves-dashboard' || activeSection === 'profile-leaves-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard dos pedidos de saída…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <LeaveDashboardPage />
         </Suspense>
       ) : activeSection === 'staff-leaves-request' ||
         activeSection === 'staff-leaves-list' ||
         activeSection === 'profile-leaves-request' ||
         activeSection === 'profile-leaves-list' ? (
-        <Suspense fallback={<p>A carregar os pedidos de saída…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <LeaveRequestPage
             key={activeSection}
             mode={activeSection.endsWith('-leaves-request') ? 'request' : 'list'}
@@ -497,27 +498,27 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           />
         </Suspense>
       ) : activeSection === 'expenses-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard das despesas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ExpensesDashboardPage />
         </Suspense>
       ) : activeSection === 'expenses-returns-new' ? (
-        <Suspense fallback={<p>A carregar a devolução…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ReturnRequestPage />
         </Suspense>
       ) : currentExpenseRecordSection ? (
-        <Suspense fallback={<p>A carregar as despesas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ExpenseRecordsPage
             key={activeSection}
             {...currentExpenseRecordSection}
           />
         </Suspense>
       ) : activeSection === 'notifications-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard das notificações…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <NotificationDashboardPage />
         </Suspense>
       ) : activeSection === 'notifications-whatsapp' ||
         activeSection === 'notifications-sms' ? (
-        <Suspense fallback={<p>A carregar as mensagens…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <NotificationMessagesPage
             key={activeSection}
             channelKey={activeSection.slice('notifications-'.length)}
@@ -561,19 +562,19 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           <p>Esta área será implementada na próxima etapa.</p>
         </section>
       ) : activeSection in certificateAdminStages ? (
-        <Suspense fallback={<p>A carregar os certificados…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <CertificateManagementPage stage={certificateAdminStages[activeSection]} />
         </Suspense>
       ) : activeSection in certificateHrStages ? (
-        <Suspense fallback={<p>A carregar os certificados compartilhados…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SharedCertificatesPage stage={certificateHrStages[activeSection]} />
         </Suspense>
       ) : activeSection === 'search-student' ? (
-        <Suspense fallback={<p>A carregar a pesquisa…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentLookUpSearch />
         </Suspense>
       ) : activeSection === 'student-enroll' ? (
-        <Suspense fallback={<p>A carregar formulário de inscrição…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentEnrollmentPage
             student={editingStudent}
             onCancel={() => {
@@ -603,11 +604,11 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           />
         </Suspense>
       ) : activeSection === 'student-cards' ? (
-        <Suspense fallback={<p>A carregar cartões…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentCardsPage />
         </Suspense>
       ) : studentViews[activeSection] ? (
-        <Suspense fallback={<p>A carregar estudantes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentManagementPage
             key={activeSection}
             view={studentViews[activeSection]}
@@ -635,7 +636,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
         </Suspense>
       ) : activeSection === 'student-enrollment-pending' ||
         activeSection === 'student-enrollment-paid' ? (
-        <Suspense fallback={<p>A carregar pagamentos de inscrição…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentEnrollmentPayments
             status={
               activeSection === 'student-enrollment-pending'
@@ -646,170 +647,170 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           />
         </Suspense>
       ) : studentFeeViews[activeSection] ? (
-        <Suspense fallback={<p>A carregar cobranças dos estudantes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentFeesManagement
             {...studentFeeViews[activeSection]}
             successMessage={studentNotice}
           />
         </Suspense>
       ) : activeSection === 'student-tests-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard dos testes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <TestDashboardPage />
         </Suspense>
       ) : currentTestRegistrationSection ? (
-        <Suspense fallback={<p>A carregar inscrições dos testes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <TestRegistrationPage
             key={`${currentTestRegistrationSection.testType}-${currentTestRegistrationSection.mode}`}
             {...currentTestRegistrationSection}
           />
         </Suspense>
       ) : activeSection === 'student-exams-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard dos exames…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ExamDashboardPage />
         </Suspense>
       ) : currentExamRegistrationSection ? (
-        <Suspense fallback={<p>A carregar inscrições dos exames…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ExamRegistrationPage
             key={`${currentExamRegistrationSection.examType}-${currentExamRegistrationSection.mode}`}
             {...currentExamRegistrationSection}
           />
         </Suspense>
       ) : activeSection === 'student-uniforms-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard do uniforme…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <UniformDashboardPage />
         </Suspense>
       ) : currentUniformOrderSection ? (
-        <Suspense fallback={<p>A carregar pedidos de uniforme…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <UniformOrderPage
             key={currentUniformOrderSection.mode}
             {...currentUniformOrderSection}
           />
         </Suspense>
       ) : activeSection === 'student-graduations-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard da graduação…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <GraduationDashboardPage />
         </Suspense>
       ) : currentGraduationRegistrationSection ? (
-        <Suspense fallback={<p>A carregar inscrições na graduação…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <GraduationRegistrationPage
             key={currentGraduationRegistrationSection.mode}
             {...currentGraduationRegistrationSection}
           />
         </Suspense>
       ) : activeSection === 'student-graduations-ceremony' ? (
-        <Suspense fallback={<p>A carregar a graduação…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <GraduationParticipantsPage />
         </Suspense>
       ) : activeSection === 'student-graduations-graduates' ? (
-        <Suspense fallback={<p>A carregar os formados…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <GraduationGraduatesPage />
         </Suspense>
       ) : activeSection === 'student-suspensions-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard do trancamento…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SuspensionDashboardPage />
         </Suspense>
       ) : currentSuspensionSection ? (
-        <Suspense fallback={<p>A carregar trancamentos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SuspensionRegistrationPage
             key={currentSuspensionSection.mode}
             {...currentSuspensionSection}
           />
         </Suspense>
       ) : activeSection === 'student-attendances-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard das presenças…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AttendanceDashboardPage />
         </Suspense>
       ) : activeSection === 'student-attendances-register' ? (
-        <Suspense fallback={<p>A carregar o registo de presenças…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AttendanceRegisterPage />
         </Suspense>
       ) : currentAttendanceTableSection ? (
-        <Suspense fallback={<p>A carregar presenças…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AttendanceTablesPage
             key={currentAttendanceTableSection.mode}
             {...currentAttendanceTableSection}
           />
         </Suspense>
       ) : activeSection === 'student-records-new' ? (
-        <Suspense fallback={<p>A carregar o novo registo…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AssessmentNewRecordPage />
         </Suspense>
       ) : activeSection === 'student-records-pending' ? (
-        <Suspense fallback={<p>A carregar registos pendentes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AssessmentPendingPage />
         </Suspense>
       ) : activeSection === 'student-records-grades' ? (
-        <Suspense fallback={<p>A carregar as notas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AssessmentGradesPage />
         </Suspense>
       ) : activeSection === 'student-records-history' ? (
-        <Suspense fallback={<p>A carregar o histórico das notas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <AssessmentGradesPage mode="history" />
         </Suspense>
       ) : activeSection === 'student-pautas-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard das pautas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PautaDashboardPage />
         </Suspense>
       ) : activeSection === 'student-pautas-new' ? (
-        <Suspense fallback={<p>A carregar a nova pauta…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PautaNewPage />
         </Suspense>
       ) : activeSection === 'student-pautas-list' ? (
-        <Suspense fallback={<p>A carregar as pautas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PautaListPage />
         </Suspense>
       ) : activeSection === 'student-pautas-pending' ? (
-        <Suspense fallback={<p>A carregar as pautas pendentes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PautaPendingPage />
         </Suspense>
       ) : activeSection === 'student-pautas-rejected' ? (
-        <Suspense fallback={<p>A carregar as pautas rejeitadas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <PautaRejectedPage />
         </Suspense>
       ) : activeSection === 'staff-documents-types' ? (
-        <Suspense fallback={<p>A carregar os tipos de documento…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StaffDocumentTypesPage />
         </Suspense>
       ) : activeSection === 'staff-documents-expiring' ? (
-        <Suspense fallback={<p>A carregar os documentos a expirar…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StaffExpirationPage mode="expiring" />
         </Suspense>
       ) : activeSection === 'staff-documents-expired' ? (
-        <Suspense fallback={<p>A carregar os documentos expirados…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StaffExpirationPage mode="expired" />
         </Suspense>
       ) : activeSection === 'finance-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard das finanças…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <FinanceDashboardPage />
         </Suspense>
       ) : currentFinanceRegistrationSection ? (
-        <Suspense fallback={<p>A carregar o cadastro de salários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SalaryRegistrationPage
             key={currentFinanceRegistrationSection.mode}
             {...currentFinanceRegistrationSection}
           />
         </Suspense>
       ) : currentFinancePaymentMode ? (
-        <Suspense fallback={<p>A carregar os pagamentos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SalaryPaymentsPage
             key={currentFinancePaymentMode}
             mode={currentFinancePaymentMode}
           />
         </Suspense>
       ) : activeSection === 'finance-pending' ? (
-        <Suspense fallback={<p>A carregar salários pendentes…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SalaryPendingPage />
         </Suspense>
       ) : activeSection === 'finance-debts-list' ? (
-        <Suspense fallback={<p>A carregar dívidas…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SalaryDebtsPage />
         </Suspense>
       ) : activeSection === 'finance-overview-reports' ? (
-        <Suspense fallback={<p>A carregar relatórios…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <SalaryReportsPage />
         </Suspense>
       ) : activeSection === 'student-exam-create' ? (
-        <Suspense fallback={<p>A carregar formulário do exame…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentExamCreatePage
             key={editingExam?.id ?? 'new'}
             exam={editingExam}
@@ -833,7 +834,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
         </Suspense>
       ) : activeSection === 'student-exam-manage' ||
         activeSection === 'student-exam-history' ? (
-        <Suspense fallback={<p>A carregar exames…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <StudentExamManagementPage
             key={activeSection}
             historyMode={activeSection === 'student-exam-history'}
@@ -861,7 +862,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           />
         </Suspense>
       ) : currentStaffSection?.action === 'enroll' ? (
-        <Suspense fallback={<p>A carregar formulário do funcionário…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <CurrentStaffEnrollmentPage
             staff={editingStaff}
             onCancel={() => {
@@ -887,7 +888,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
         </Suspense>
       ) : staffSection(activeSection)?.action === 'manage' ||
         staffSection(activeSection)?.action === 'history' ? (
-        <Suspense fallback={<p>A carregar funcionários…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <CurrentStaffManagementPage
             historyMode={currentStaffSection.action === 'history'}
             successMessage={staffNotice}
@@ -914,7 +915,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           />
         </Suspense>
       ) : activeSection === 'modules' ? (
-        <Suspense fallback={<p>A carregar módulos…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <ModulesManagement />
         </Suspense>
       ) : activeSection === 'disciplines' ? (
@@ -932,17 +933,17 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
       ) : activeSection === 'manualfees' ? (
         <ManualFeesManagement />
       ) : activeSection === 'online-classes-dashboard' ? (
-        <Suspense fallback={<p>A carregar o Dashboard das aulas online…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <OnlineClassesDashboardPage />
         </Suspense>
       ) : activeSection.startsWith('online-platform-') ? (
-        <Suspense fallback={<p>A carregar a plataforma…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <OnlineClassPlatformPage
             platform={activeSection.slice('online-platform-'.length)}
           />
         </Suspense>
       ) : activeSection === 'online-classes-register' ? (
-        <Suspense fallback={<p>A carregar o formulário da aula…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <OnlineClassesRegistrationPage
             lesson={editingOnlineLesson}
             onCancel={() => {
@@ -956,7 +957,7 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           />
         </Suspense>
       ) : activeSection === 'online-classes-registered' ? (
-        <Suspense fallback={<p>A carregar aulas online…</p>}>
+        <Suspense fallback={<PageLoader />}>
           <OnlineClassesPage
             onEditLesson={(lesson) => {
               setEditingOnlineLesson(lesson);

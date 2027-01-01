@@ -1,5 +1,6 @@
+import { LogoSpinner } from '../../components/LogoLoader';
 import { useEffect, useState } from 'react';
-import { Alert, CircularProgress, IconButton, Tooltip } from '@mui/material';
+import { Alert, IconButton, Tooltip } from '@mui/material';
 import { ExternalLink } from 'lucide-react';
 import { getOnlineClassPlatforms } from '../../services/api';
 import './online-classes.css';
@@ -66,7 +67,7 @@ export default function OnlineClassPlatformPage({ platform }) {
       {error && <Alert severity="error">{error}</Alert>}
       {loading && (
         <div className="online-class-platform-loading">
-          <CircularProgress size={28} aria-label="A carregar a plataforma" />
+          <LogoSpinner />
         </div>
       )}
       {!loading && url && (

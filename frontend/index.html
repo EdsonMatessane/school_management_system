@@ -30,6 +30,30 @@
         height: auto;
         animation: login-loader-zoom 1.6s ease-in-out infinite;
       }
+      /* Carregamento dentro do sistema: só o logótipo sobre a página desfocada */
+      #busy-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483646;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+        cursor: progress;
+      }
+      #busy-loader[hidden] { display: none; }
+      #busy-loader img {
+        width: min(160px, 40vw);
+        height: auto;
+        animation: login-loader-zoom 1.6s ease-in-out infinite;
+      }
+      .logo-spinner {
+        display: inline-block;
+        height: auto;
+        animation: login-loader-zoom 1.6s ease-in-out infinite;
+      }
       @keyframes login-loader-zoom {
         0%, 100% { transform: scale(0.85); }
         50% { transform: scale(1.12); }
@@ -40,6 +64,9 @@
     <div id="root"></div>
     <div id="login-loader" role="status" aria-label="A carregar" hidden>
       <img src="/lhuvuka.png" alt="Lhuvuka" />
+    </div>
+    <div id="busy-loader" role="status" aria-label="A carregar" hidden>
+      <img src="/lhuvuka.png" alt="" />
     </div>
     <script>
       // Corre antes da aplicação: depois do recarregamento do login não há clarão branco.

@@ -1,10 +1,13 @@
 import { isPersonalScope } from '../utils/teacherMode';
 import { getApiBase, isPartitionBase, logoKey, reportFooterKey, schoolProfileKey } from '../utils/institution';
 import axios from 'axios';
+import { attachBusyLoader } from '../utils/busyLoader';
 
 export const api = axios.create({
   baseURL: getApiBase(),
 });
+
+attachBusyLoader(api);
 
 const TOKEN_KEY = 'cacoin.token';
 

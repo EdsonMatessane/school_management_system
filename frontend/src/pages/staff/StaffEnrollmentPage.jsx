@@ -1,3 +1,4 @@
+import { LogoSpinner } from '../../components/LogoLoader';
 import DetailList from '../../components/DetailList';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -650,7 +651,7 @@ export default function StaffEnrollmentPage({
         </Alert>
       )}
       {loading ? (
-        <CircularProgress size={24} aria-label="A carregar dados do formulário" />
+        <LogoSpinner />
       ) : (
         <form className="cacoin-student-form-card" onSubmit={submit}>
           <Tabs

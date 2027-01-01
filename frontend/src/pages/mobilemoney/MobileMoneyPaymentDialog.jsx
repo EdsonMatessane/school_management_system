@@ -1,9 +1,9 @@
+import { LogoSpinner } from '../../components/LogoLoader';
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Button,
-  CircularProgress,
-  Dialog,
+    Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -217,7 +217,7 @@ export default function MobileMoneyPaymentDialog({ target, onClose, onDone }) {
       {step === 'waiting' && (
         <>
           <DialogContent sx={{ textAlign: 'center', py: 3 }}>
-            <CircularProgress size={44} />
+            <LogoSpinner />
             <p style={{ margin: '18px 0 4px', fontWeight: 600 }}>
               <Smartphone size={16} style={{ verticalAlign: -3 }} /> {walletLabel} · {phone}
             </p>

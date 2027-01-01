@@ -1,3 +1,4 @@
+import { LogoSpinner } from '../../../components/LogoLoader';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Autocomplete, Button, CircularProgress, TextField } from '@mui/material';
 import { Pencil, Plus, X } from 'lucide-react';
@@ -249,7 +250,7 @@ export default function StudentTestCreatePage({ test, onCancel, onSaved }) {
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
 
       {loading ? (
-        <CircularProgress size={24} aria-label="A carregar dados do teste" />
+        <LogoSpinner />
       ) : (
         <form className="cacoin-student-form-card" onSubmit={submit}>
           <div className="cacoin-course-form-grid">
