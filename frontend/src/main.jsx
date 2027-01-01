@@ -78,6 +78,7 @@ const openApp = async () => {
   // O servidor é a fonte do cabeçalho/rodapé dos relatórios: este navegador adopta-os antes de abrir.
   await pullInstitutionProfile();
   render(<><App teacher={teacher} hr={hr} secretary={secretary} /><WelcomeDialog /><LicenseGate /></>);
+  window.loginLoader?.hide();
 };
 
 const openStandalone = async (element) => {
@@ -123,6 +124,7 @@ const start = async () => {
   }
   if (getAuthToken() && getAuthTokenKind() === 'STUDENT') {
     render(<><PortalApp /><LicenseGate /></>);
+    window.loginLoader?.hide();
     return;
   }
   let required;
@@ -140,15 +142,18 @@ const start = async () => {
     await openApp();
     return;
   }
-  const showLogin = () => render(
-    <LoginPage
-      setupMode={!required}
-      onSetup={() => {
-        window.sessionStorage.setItem(SETUP_KEY, '1');
-        openApp();
-      }}
-    />,
-  );
+  const showLogin = () => {
+    window.loginLoader?.hide(); // sessão recusada: volta ao login
+    render(
+      <LoginPage
+        setupMode={!required}
+        onSetup={() => {
+          window.sessionStorage.setItem(SETUP_KEY, '1');
+          openApp();
+        }}
+      />,
+    );
+  };
   // Com website definido, é ele a página inicial; «Prosseguir» leva ao login. Trocar de
   // instituição no login recarrega a página e não deve voltar a mostrá-la.
   const skipFrontPage = window.sessionStorage.getItem(FRONT_PAGE_SKIP_KEY) === '1';

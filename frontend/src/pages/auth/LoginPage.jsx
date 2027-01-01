@@ -103,6 +103,7 @@ export default function LoginPage({ setupMode = false, onSetup }) {
 
   const enter = (result) => {
     setAuthToken(result.token, rememberMe);
+    window.loginLoader?.show();
     window.location.reload();
   };
 

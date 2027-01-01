@@ -12,9 +12,65 @@
       href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="preload" as="image" href="/lhuvuka.png" />
+    <style>
+      /* Ecrã de carregamento depois do login */
+      #login-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000000;
+      }
+      #login-loader[hidden] { display: none; }
+      #login-loader img {
+        width: min(280px, 60vw);
+        height: auto;
+        animation: login-loader-zoom 1.6s ease-in-out infinite;
+      }
+      @keyframes login-loader-zoom {
+        0%, 100% { transform: scale(0.85); }
+        50% { transform: scale(1.12); }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="login-loader" role="status" aria-label="A carregar" hidden>
+      <img src="/lhuvuka.png" alt="Lhuvuka" />
+    </div>
+    <script>
+      // Corre antes da aplicação: depois do recarregamento do login não há clarão branco.
+      (function () {
+        var KEY = 'cacoin.loginLoader';
+        var MINIMUM = 2500; // tempo mínimo no ecrã, em milissegundos
+        var element = document.getElementById('login-loader');
+        var shownAt = 0;
+        var remove = function () { element.hidden = true; };
+        var display = function () {
+          shownAt = Date.now();
+          element.hidden = false;
+          setTimeout(remove, 20000); // nunca fica preso, mesmo que algo falhe
+        };
+        window.loginLoader = {
+          show: function () {
+            try { sessionStorage.setItem(KEY, '1'); } catch (error) { /* sem armazenamento */ }
+            display();
+          },
+          hide: function () {
+            if (!element.hidden) setTimeout(remove, Math.max(0, MINIMUM - (Date.now() - shownAt)));
+          },
+        };
+        try {
+          if (sessionStorage.getItem(KEY)) {
+            sessionStorage.removeItem(KEY);
+            display();
+          }
+        } catch (error) { /* sem armazenamento */ }
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
