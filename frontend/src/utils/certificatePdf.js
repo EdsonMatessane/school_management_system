@@ -4,6 +4,7 @@ import { downloadFile } from './dataExport';
 import { toDisplayDate } from './date';
 import { qrMatrix } from './qrcode';
 import { buildDiplomaPdf } from './diplomaPdf';
+import frontBackground from '../assets/certificate-bg.jpg?inline';
 import {
   CERTIFICATE_DIRECTOR,
   CERTIFICATE_INSTITUTION,
@@ -280,6 +281,8 @@ function seal(doc, year, cx = 340, cy = 372, k = 1) {
 }
 
 function front(doc, certificate, model, student, institution) {
+  // Fundo primeiro: os cantos e o texto ficam por cima.
+  doc.addImage(frontBackground, 'JPEG', 0, 0, u(LANDSCAPE.w), u(LANDSCAPE.h), 'certificate-bg', 'FAST');
   corner(doc, 1, false);
   corner(doc, 1, true);
 
