@@ -175,7 +175,7 @@ public final class GradeModels {
     columns.add(input("TR", null, "Trabalho"));
     columns.add(computed("FINAL", "Média Final"));
     columns.add(status("RESULT", "Resultado"));
-    return new Model(STANDARD, "Padrão T1-T6", List.copyOf(columns), values -> {
+    return new Model(STANDARD, "Pauta de Informática", List.copyOf(columns), values -> {
       List<BigDecimal> tests = AssessmentComponents.TESTS.stream().map(values::get).toList();
       int frequency = PautaRules.frequency(tests);
       int average = PautaRules.finalAverage(
