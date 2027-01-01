@@ -15,6 +15,7 @@ import WelcomeDialog from './components/WelcomeDialog';
 import {
   api,
   getAuthStatus,
+  getInstitutions,
   getAuthToken,
   getAuthTokenKind,
   getInstanceInfo,
@@ -96,8 +97,16 @@ const openStandalone = async (element) => {
 const start = async () => {
   const query = new URLSearchParams(window.location.search);
   // Páginas públicas: a instituição vem do endereço, não da escolhida neste navegador.
-  if (query.has('card') || query.has('verify')) api.defaults.baseURL = publicApiBase(query);
-  else await seedInstitution();
+  if (query.has('card') || query.has('verify')) {
+    api.defaults.baseURL = publicApiBase(query);
+    const rep = /^i(\d+)$/.exec(query.get('rep') ?? '')?.[1];
+    if (rep) {
+      // Serviço próprio: o endereço vem sempre da lista do sistema principal, nunca do link.
+      const list = await getInstitutions().catch(() => []);
+      const url = list.find((item) => String(item.id) === rep)?.url;
+      if (url) api.defaults.baseURL = `${url}/api`;
+    }
+  } else await seedInstitution();
   // Página pública aberta pelo QR code dos cartões (não exige sessão)
   const cardType = query.get('card');
   if ((cardType === 'student' || cardType === 'staff') && query.get('code')) {

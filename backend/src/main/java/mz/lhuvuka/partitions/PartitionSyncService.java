@@ -47,8 +47,12 @@ public class PartitionSyncService {
 
   public State check(Long id) {
     SystemPartition partition = find(id);
-    return build.current().equals(versionOf(partition))
-        ? new State(false, "Está tudo conforme, não há necessidade de sincronizar.")
+    if (build.current().equals(versionOf(partition))) {
+      return new State(false, "Está tudo conforme, não há necessidade de sincronizar.");
+    }
+    return runtime.externalUrl(partition.getDatabaseName()) != null
+        ? new State(false, "Esta repartição tem serviço próprio: para a actualizar, publique de "
+            + "novo esse serviço no Render.")
         : new State(true, "Esta repartição ainda não tem as últimas actualizações do sistema.");
   }
 

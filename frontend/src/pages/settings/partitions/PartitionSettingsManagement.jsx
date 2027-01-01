@@ -537,7 +537,7 @@ export default function PartitionSettingsManagement() {
                     ['Base de dados', viewing.databaseName],
                     ['Estado', statusLabels[viewing.status]],
                     ['Porta', viewing.port ?? '—'],
-                    ['Endereço de acesso', partitionApiBase(viewing.port)],
+                    ['Endereço de acesso', viewing.url ? `${viewing.url}/api` : partitionApiBase(viewing.port)],
                     ['Ligação à base de dados', viewing.startupUrl],
                     ['Criada em', toDisplayDateTime(viewing.createdAt) || '—'],
                   ]}

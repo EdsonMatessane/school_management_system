@@ -96,7 +96,25 @@ public class PartitionRuntime implements ApplicationRunner {
     throw new IllegalStateException("Não há portas livres para a repartição");
   }
 
+  /** Repartições com serviço próprio: «base_de_dados=https://endereço», separadas por vírgulas. */
+  @Value("${cacoin.partitions.urls:}")
+  private String externalUrls;
+
+  /** Endereço do serviço próprio da repartição, ou nulo se é arrancada por este sistema. */
+  public String externalUrl(String databaseName) {
+    for (String entry : externalUrls.split(",")) {
+      String[] parts = entry.split("=", 2);
+      if (parts.length == 2 && parts[0].trim().equals(databaseName)) {
+        return parts[1].trim().replaceAll("(/api)?/*$", "");
+      }
+    }
+    return null;
+  }
+
   public synchronized void start(SystemPartition partition) {
+    if (externalUrl(partition.getDatabaseName()) != null) {
+      return; // corre no seu próprio serviço
+    }
     Process running = processes.get(partition.getDatabaseName());
     if (running != null && running.isAlive()) {
       return;

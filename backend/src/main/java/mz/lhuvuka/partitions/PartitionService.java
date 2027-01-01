@@ -70,10 +70,11 @@ public class PartitionService {
       boolean active,
       /** ACTIVE (a responder), STARTING (activa, ainda a arrancar) ou INACTIVE. */
       String status,
-      Integer port) {}
+      Integer port, String url) {}
 
   /** Repartição activa, para o ecrã de entrada. */
-  public record PublicInstitution(Long id, String institutionName, String address, Integer port) {}
+  public record PublicInstitution(
+      Long id, String institutionName, String address, Integer port, String url) {}
 
   /** {@code allowed}: falso numa repartição (não pode repartir outros sistemas). */
   public record Status(boolean allowed, List<Item> items) {}
@@ -227,16 +228,19 @@ public class PartitionService {
     }
     return partitions.findAllByActiveTrueOrderByIdAsc().stream()
         .map(item -> new PublicInstitution(
-            item.getId(), item.getInstitutionName(), item.getAddress(), item.getPort()))
+            item.getId(), item.getInstitutionName(), item.getAddress(), item.getPort(),
+            runtime.externalUrl(item.getDatabaseName())))
         .toList();
   }
 
   private Item toItem(SystemPartition item) {
     String status = !item.isActive() ? "INACTIVE"
-        : runtime.reachable(item.getPort()) ? "ACTIVE" : "STARTING";
+        : runtime.externalUrl(item.getDatabaseName()) != null || runtime.reachable(item.getPort())
+            ? "ACTIVE" : "STARTING";
     return new Item(item.getId(), item.getInstitutionName(), item.getAddress(),
         item.getDatabaseName(), item.getCreatedAt(), urlFor(item.getDatabaseName()),
-        item.isActive(), status, item.getPort());
+        item.isActive(), status, item.getPort(),
+        runtime.externalUrl(item.getDatabaseName()));
   }
 
   private static String text(String value, int max, String label) {

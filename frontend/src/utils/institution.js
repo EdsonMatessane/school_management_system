@@ -49,7 +49,12 @@ export const reportFooterKey = () => scopedKey('cacoin.schoolReportFooter');
  */
 export const publicPageUrl = (query) => {
   const port = isPartitionBase() ? /\/gateway\/(\d+)$/.exec(getApiBase())?.[1] : '';
-  return `${window.location.origin}/?${query}${port ? `&rep=${port}` : ''}`;
+  // Repartição com serviço próprio: leva o número dela na lista do sistema principal.
+  const id = !port && isPartitionBase()
+    ? readInstitutionOptions().find((option) => option.apiBase === getApiBase())?.key
+    : '';
+  const rep = port || (id ? `i${id}` : '');
+  return `${window.location.origin}/?${query}${rep ? `&rep=${rep}` : ''}`;
 };
 
 /**

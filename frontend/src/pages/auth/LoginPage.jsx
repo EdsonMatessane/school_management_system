@@ -73,7 +73,7 @@ export default function LoginPage({ setupMode = false, onSetup }) {
             key: String(item.id),
             // Repartição: nome e endereço, para se distinguir do sistema principal.
             name: `${item.institutionName}-${item.address}`,
-            apiBase: partitionApiBase(item.port),
+            apiBase: item.url ? `${item.url}/api` : partitionApiBase(item.port),
           })),
         ] : [];
         saveInstitutionOptions(next);
