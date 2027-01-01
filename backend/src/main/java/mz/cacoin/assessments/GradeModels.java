@@ -285,7 +285,7 @@ public final class GradeModels {
         computed("EXAM", "Média do exame"),
         computed("FINAL", "Média Final"),
         status("RESULT", "Resultado"));
-    return new Model(MANDARIN, "Mandarim", columns, values -> {
+    return new Model(MANDARIN, "Pauta de Mandarim", columns, values -> {
       BigDecimal frequency = values.get("T1").multiply(W25)
           .add(values.get("T2").multiply(W25))
           .add(values.get("T3").multiply(W25))
