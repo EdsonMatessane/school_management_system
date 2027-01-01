@@ -213,7 +213,7 @@ public class PartitionRuntime implements ApplicationRunner {
     } else {
       command.add("-cp");
       command.add(classPath);
-      command.add("mz.lhuvuka.CacoinApplication");
+      command.add("mz.lhuvuka.LhuvukaApplication");
     }
     return command;
   }
