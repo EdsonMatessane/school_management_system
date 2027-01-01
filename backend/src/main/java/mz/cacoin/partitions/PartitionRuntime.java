@@ -119,6 +119,7 @@ public class PartitionRuntime implements ApplicationRunner {
       env.put("CACOIN_AUTH_SECRET", secretFor(partition.getDatabaseName()));
       env.put("CACOIN_FOLDER_ROOT", home.resolve("folders").toString());
       env.put("CACOIN_STAFF_STORAGE_ROOT", home.resolve("staff-documents").toString());
+      env.put("CACOIN_BACKUP_ROOT", home.resolve("backups").toString());
       env.put("CACOIN_REQUEST_STORAGE_ROOT", home.resolve("student-requests").toString());
       builder.redirectErrorStream(true);
       builder.redirectOutput(home.resolve("backend.log").toFile());

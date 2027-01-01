@@ -62,6 +62,7 @@ import {
   OnlineAttendanceSettingsManagement,
   LeaveDashboardPage,
   LeaveRequestPage,
+  BackupManagement,
   PartitionSettingsManagement,
   FineSettingsManagement,
   LeaveSettingsManagement,
@@ -348,6 +349,10 @@ export default function App({ teacher = false, hr = false, secretary = false }) 
           <OnlineAttendanceSettingsManagement
             mode={activeSection.slice('settings-online-attendance-'.length)}
           />
+        </Suspense>
+      ) : activeSection.startsWith('settings-backup-') ? (
+        <Suspense fallback={<p>A carregar os backups…</p>}>
+          <BackupManagement />
         </Suspense>
       ) : activeSection.startsWith('settings-partitions-') ? (
         <Suspense fallback={<p>A carregar a repartição…</p>}>

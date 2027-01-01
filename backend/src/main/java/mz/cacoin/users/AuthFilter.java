@@ -30,6 +30,7 @@ public class AuthFilter extends OncePerRequestFilter {
     String path = request.getRequestURI();
     return !path.startsWith("/api/")
         || path.startsWith("/api/auth/")
+        || path.startsWith("/api/backups/job/")
         || "OPTIONS".equalsIgnoreCase(request.getMethod());
   }
 

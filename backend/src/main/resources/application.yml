@@ -17,6 +17,8 @@ cacoin:
     folder-root: ${CACOIN_FOLDER_ROOT:./data/cacoin-folders}
     staff-root: ${CACOIN_STAFF_STORAGE_ROOT:./data/staff-documents}
     request-root: ${CACOIN_REQUEST_STORAGE_ROOT:./data/student-requests}
+  backup:
+    root: ${CACOIN_BACKUP_ROOT:./data/backups}
   auth:
     secret: ${CACOIN_AUTH_SECRET:}
     enforce: ${CACOIN_AUTH_ENFORCE:true}

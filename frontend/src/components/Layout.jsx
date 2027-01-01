@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import {
+  DatabaseBackup,
   Landmark,
   Smartphone,
   FileClock,
@@ -818,6 +819,16 @@ const fineSettingsGroup = {
   links: fineSettingsLinks,
 };
 
+const backupSettingsLinks = [
+  { id: 'settings-backup-definition', label: 'Backups', icon: DatabaseBackup },
+];
+const backupSettingsGroup = {
+  id: 'backup-settings',
+  label: 'Backup & Migration',
+  icon: DatabaseBackup,
+  links: backupSettingsLinks,
+};
+
 const partitionSettingsLinks = [
   { id: 'settings-partitions-definition', label: 'Repartição', icon: Settings },
 ];
@@ -1166,6 +1177,7 @@ export default function Layout({
   const isOnlineAttendanceSettingsSection = onlineAttendanceSettingsLinks.some(
     (link) => link.id === activeSection,
   );
+  const isBackupSettingsSection = activeSection.startsWith('settings-backup-');
   const isPartitionSettingsSection = partitionSettingsLinks.some(
     (link) => link.id === activeSection,
   );
@@ -1238,7 +1250,7 @@ export default function Layout({
     isUserSettingsSection ||
     isMobileMoneySettingsSection ||
     isExpenseSettingsSection ||
-    isNotificationSettingsSection;
+    isNotificationSettingsSection || isBackupSettingsSection;
   const isStudentSection = studentSectionLinks.some(
     (link) => link.id === activeSection,
   );
@@ -1291,7 +1303,7 @@ export default function Layout({
                   isUserSettingsSection ||
                   isMobileMoneySettingsSection ||
                   isExpenseSettingsSection ||
-                  isNotificationSettingsSection
+                  isNotificationSettingsSection || isBackupSettingsSection
                 ? 'settings'
                 : isStudentSection
                   ? 'students'
@@ -1329,6 +1341,7 @@ export default function Layout({
         ...mobileMoneySettingsLinks,
         ...expenseSettingsLinks,
         ...notificationSettingsLinks,
+        ...backupSettingsLinks,
         ...schoolLinks,
         ...schoolReportLinks,
       ].find((link) => link.id === activeSection)
@@ -1404,6 +1417,7 @@ export default function Layout({
         mobileMoneySettingsGroup,
         expenseSettingsGroup,
         notificationSettingsGroup,
+        backupSettingsGroup,
       ]
     : isStudentSection
       ? studentMenuLinks

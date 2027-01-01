@@ -153,6 +153,7 @@ export const LeaveRequestPage = lazy(() => import('./pages/leaves/LeaveRequestPa
 export const PartitionSettingsManagement = lazy(
   () => import('./pages/settings/partitions/PartitionSettingsManagement'),
 );
+export const BackupManagement = lazy(() => import('./pages/settings/backup/BackupManagement'));
 export const FineSettingsManagement = lazy(
   () => import('./pages/settings/fines/FineSettingsManagement'),
 );
