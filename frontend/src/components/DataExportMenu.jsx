@@ -20,6 +20,7 @@ export default function DataExportMenu({
   onExportPdf,
   secondary,
   summary,
+  signature = false,
 }) {
   const [anchor, setAnchor] = useState(null);
 
@@ -39,6 +40,7 @@ export default function DataExportMenu({
       filename,
       title,
       details,
+      signature,
       secondary: secondary ? {
         columns: [{ key: 'reportRowNumber', label: 'N.º' }, ...secondary.columns],
         rows: secondary.rows.map((row, index) => ({ ...row, reportRowNumber: index + 1 })),

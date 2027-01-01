@@ -60,6 +60,7 @@ export default function ReportsPage({ annual = false }) {
             rows={report?.rows ?? []}
             filename={`relatório-${type.id}-${year}${annual ? '' : `-${month.id}`}`}
             title={title}
+            signature={type.id === 'pautas'}
             summary={report?.total ? `Saldo Total: ${report.total}` : undefined}
             details={[{ label: 'Período', value: period }, { label: 'Total de registos', value: report?.rows.length ?? 0 }]}
             disabled={!report?.rows.length}

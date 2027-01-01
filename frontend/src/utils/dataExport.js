@@ -188,6 +188,21 @@ export function drawReportFooter(doc, footer, pageWidth, pageHeight) {
 }
 
 // Divide os estudantes por página para uma célula unida nunca ser cortada a meio.
+/** Assinatura do Director Geral, ao centro, acima do rodapé. */
+function drawDirectorSignature(doc, pageWidth, pageHeight) {
+  const centre = pageWidth / 2;
+  const centred = { align: 'center' };
+  doc.setTextColor(25, 35, 45);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.text('Director Geral', centre, pageHeight - 37, centred);
+  doc.setDrawColor(25, 35, 45);
+  doc.setLineWidth(0.3);
+  doc.line(centre - 40, pageHeight - 27, centre + 40, pageHeight - 27);
+  doc.setFont('times', 'normal');
+  doc.text(`(${CERTIFICATE_DIRECTOR})`, centre, pageHeight - 21, centred);
+}
+
 function paginateGroups(groups, columns, available) {
   const lineHeight = (12 * 1.15 * 25.4) / 72;
   const rowHeight = (row) => (
@@ -235,7 +250,9 @@ function mergedBody(grouped, parts, columns) {
 }
 
 export function exportTableToPdf(options) {
-  const { columns, filename, title, secondary } = options;
+  const { columns, filename, title, secondary, signature } = options;
+  // Com assinatura, a tabela pára mais acima para não a tapar.
+  const bottomMargin = signature ? 45 : 22;
   if (!options.rows.length) throw new Error('Não há dados para exportar.');
   const grouped = groupStudentRows(columns, options.rows, options.details);
   const rows = grouped?.rows ?? options.rows;
@@ -288,7 +305,7 @@ export function exportTableToPdf(options) {
     const settings = {
       head: [tableColumns.map(({ label }) => singleLine(label))],
       startY,
-      margin: { top: tableTop, right: 10, bottom: 22, left: 10 },
+      margin: { top: tableTop, right: 10, bottom: bottomMargin, left: 10 },
       tableWidth: 'wrap',
       columnStyles: Object.fromEntries(tableWidths.map((cellWidth, index) => [index, { cellWidth }])),
       theme: 'grid',
@@ -320,7 +337,7 @@ export function exportTableToPdf(options) {
     };
 
     if (grouped && tableRows === rows) {
-      paginateGroups(grouped.groups, tableColumns, pageHeight - tableTop - 22)
+      paginateGroups(grouped.groups, tableColumns, pageHeight - tableTop - bottomMargin)
         .forEach((parts, pageIndex) => {
           if (pageIndex) doc.addPage();
           autoTable(doc, {
@@ -342,6 +359,12 @@ export function exportTableToPdf(options) {
   drawTable(columns, rows, widths, tableTop);
   if (secondary) {
     drawTable(secondary.columns, secondary.rows, secondaryWidths, doc.lastAutoTable.finalY + 8);
+  }
+  if (signature) {
+    for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
+      doc.setPage(page);
+      drawDirectorSignature(doc, pageWidth, pageHeight);
+    }
   }
 
   downloadFile(doc.output('arraybuffer'), `${filename}.pdf`, 'application/pdf');
@@ -679,5 +702,6 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatDate } from './date';
 import { websiteLabel } from './website';
+import { CERTIFICATE_DIRECTOR } from './certificateModels';
 import { qrMatrix } from './qrcode';
 import { receiptVerifyUrl } from './useReceiptNumber';

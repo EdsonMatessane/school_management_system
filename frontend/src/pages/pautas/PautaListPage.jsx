@@ -184,6 +184,7 @@ export default function PautaListPage() {
             filename={`pauta-${year}`}
             title={title}
             details={details}
+            signature
             disabled={loading || !course}
             onError={(exportError) => setError(errorMessage(exportError))}
           />

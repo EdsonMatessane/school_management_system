@@ -123,6 +123,7 @@ export default function PautaPendingPage() {
             rows={exportRows}
             filename="pautas-pendentes"
             title="Pautas Pendentes"
+            signature
             disabled={loading}
             onError={(exportError) => setError(exportError.message)}
           />

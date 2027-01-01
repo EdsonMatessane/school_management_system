@@ -96,6 +96,7 @@ export default function PautaRejectedPage() {
             rows={exportRows}
             filename="pautas-rejeitadas"
             title="Pautas Rejeitadas"
+            signature
             disabled={loading}
             onError={(exportError) => setError(exportError.message)}
           />
