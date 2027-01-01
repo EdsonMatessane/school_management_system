@@ -206,7 +206,8 @@ public class PartitionRuntime implements ApplicationRunner {
   private List<String> command() {
     List<String> command = new ArrayList<>();
     command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
-    String classPath = System.getProperty("java.class.path");
+    // A repartição arranca noutra pasta: um caminho relativo (ex.: «app.jar» no Docker) não serviria.
+    String classPath = absolute(System.getProperty("java.class.path"));
     if (classPath.endsWith(".jar") && !classPath.contains(File.pathSeparator)) {
       command.add("-jar");
       command.add(classPath);
@@ -216,6 +217,12 @@ public class PartitionRuntime implements ApplicationRunner {
       command.add("mz.lhuvuka.LhuvukaApplication");
     }
     return command;
+  }
+
+  static String absolute(String classPath) {
+    return java.util.Arrays.stream(classPath.split(File.pathSeparator))
+        .map(entry -> new File(entry).getAbsolutePath())
+        .collect(java.util.stream.Collectors.joining(File.pathSeparator));
   }
 
   /** Segredo próprio de cada repartição, derivado do segredo do principal (nunca partilhado). */
