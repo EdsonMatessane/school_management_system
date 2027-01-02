@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import { dismissWelcome, getWelcome } from '../services/api';
+import { dismissWelcome, getInstanceInfo, getWelcome } from '../services/api';
 import { welcomeContent } from './welcomeContent';
 
 const OPEN_EVENT = 'cacoin:open-welcome';
@@ -24,9 +24,13 @@ export const openWelcomeGuide = () => window.dispatchEvent(new Event(OPEN_EVENT)
  * Nota de boas-vindas. Abre sozinha no primeiro acesso (o servidor diz se está pendente; ao
  * fechar fica registada como vista) e pode ser aberta quando se quiser em «Como usar o sistema».
  */
+const label = (text) => <strong style={{ color: SYSTEM_GREEN }}>{text}:</strong>;
+const greenLine = <hr style={{ border: 0, borderTop: `3px solid ${SYSTEM_GREEN}`, margin: '20px 0' }} />;
+
 export default function WelcomeDialog({ onOpenDocuments }) {
   const [welcome, setWelcome] = useState(null);
   const [open, setOpen] = useState(false);
+  const [instance, setInstance] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -49,6 +53,12 @@ export default function WelcomeDialog({ onOpenDocuments }) {
     };
   }, []);
 
+  // Principal ou repartição: diz-no o próprio servidor a que se está ligado.
+  useEffect(() => {
+    if (!open) return;
+    getInstanceInfo().then(setInstance).catch(() => {});
+  }, [open]);
+
   const close = () => {
     setOpen(false);
     if (welcome?.pending) {
@@ -64,15 +74,16 @@ export default function WelcomeDialog({ onOpenDocuments }) {
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="md" scroll="paper">
       <DialogContent dividers>
-        <div style={{ textAlign: 'center' }}>
-          <img src={SYSTEM_LOGO} alt="LhuvuKa" style={{ width: 180, maxWidth: '60%', height: 'auto' }} />
-          <div style={{ marginTop: 12, lineHeight: 1.6 }}>
-            {SYSTEM_INFO.map(([label, value]) => (
-              <div key={label}><strong>{label}:</strong> {value}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 32 }}>
+          <img src={SYSTEM_LOGO} alt="LhuvuKa" style={{ width: 220, maxWidth: '100%', height: 'auto' }} />
+          <div aria-hidden="true" style={{ alignSelf: 'stretch', borderLeft: `3px solid ${SYSTEM_GREEN}` }} />
+          <div style={{ lineHeight: 1.7, textAlign: 'left' }}>
+            {SYSTEM_INFO.map(([title, value]) => (
+              <div key={title}>{label(title)} {value}</div>
             ))}
           </div>
         </div>
-        <hr style={{ border: 0, borderTop: `3px solid ${SYSTEM_GREEN}`, margin: '20px 0' }} />
+        {greenLine}
         <DialogTitle sx={{ p: 0, mb: 1.5 }}>
           {content.title}{welcome.pending && firstName ? `, ${firstName}` : ''}!
         </DialogTitle>
@@ -83,9 +94,11 @@ export default function WelcomeDialog({ onOpenDocuments }) {
           rapidez e informação segura sempre à mão. Como o trevo do nosso símbolo, queremos trazer boa
           sorte a quem aprende, a quem ensina e a quem administra a escola.
         </p>
-        {welcome.institutionName && (
-          <p style={{ marginTop: 0 }}><strong>{welcome.institutionName}</strong></p>
-        )}
+        {greenLine}
+        <div style={{ marginBottom: 16, lineHeight: 1.7 }}>
+          <div>{label('Institution Name')} {welcome.institutionName || instance?.institutionName || '—'}</div>
+          {instance && <div>{label('Type')} {instance.partition ? 'Partition' : 'Main'}</div>}
+        </div>
         <p style={{ marginTop: 0 }}>{content.intro}</p>
         <ol style={{ paddingLeft: 20, display: 'grid', gap: 10 }}>
           {content.steps.map(([title, text]) => (
