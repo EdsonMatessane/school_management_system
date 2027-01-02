@@ -43,7 +43,7 @@ public class PartitionAdminService {
   private final String password;
   private final SecureRandom random = new SecureRandom();
   private final HttpClient client =
-      HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+      HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
   public PartitionAdminService(
       SystemInstanceRepository instances,
@@ -143,7 +143,9 @@ public class PartitionAdminService {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Active a repartição antes de criar o administrador");
     }
-    if (target.getPort() == null) {
+    // Repartição com serviço próprio (CACOIN_PARTITIONS_URLS): fala-se com esse endereço.
+    String external = runtime.externalUrl(target.getDatabaseName());
+    if (external == null && target.getPort() == null) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "A repartição ainda não tem uma porta atribuída");
     }
@@ -157,8 +159,11 @@ public class PartitionAdminService {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pedido inválido");
     }
     HttpRequest post = HttpRequest.newBuilder(
-            URI.create("http://127.0.0.1:" + target.getPort() + "/api/users/admins"))
-        .timeout(Duration.ofSeconds(20))
+            URI.create(
+            (external != null ? external : "http://127.0.0.1:" + target.getPort())
+                + "/api/users/admins"))
+        // Um serviço adormecido no Render pode demorar mais de um minuto a responder.
+        .timeout(Duration.ofSeconds(external != null ? 120 : 20))
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(body))
         .build();
