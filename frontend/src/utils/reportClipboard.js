@@ -23,7 +23,7 @@ export const parseReportClipboard = (text) => {
     typeof payload.report !== 'object' ||
     Array.isArray(payload.report)
   ) {
-    throw new Error('Os dados copiados não são compatíveis com um relatório Cacoin.');
+    throw new Error('Os dados copiados não são compatíveis com um relatório LhuvuKa.');
   }
   return payload.report;
 };

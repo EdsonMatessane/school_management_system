@@ -61,7 +61,7 @@ export const welcomeContent = {
     tips: ['Termine sempre a sessão quando sair.'],
   },
   admin: {
-    title: 'Bem-vindo(a) ao Cacoin',
+    title: 'Bem-vindo(a) ao LhuvuKa',
     intro: 'Como administrador, sugerimos esta ordem para preparar a escola:',
     steps: [
       ['Dados da escola', 'Em Configurações › Escola preencha o nome, a morada, os contactos e o logótipo; em Relatórios defina o cabeçalho e o rodapé dos PDFs.'],

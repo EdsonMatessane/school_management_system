@@ -1622,12 +1622,12 @@ export default function Layout({
       <header className="cacoin-header">
         <div
           className={`cacoin-header-brand${logo ? ' has-logo' : ''}`}
-          aria-label="Cacoin"
+          aria-label="LhuvuKa"
         >
           {logo ? <img src={logo} alt="Logotipo da instituição" /> : 'c'}
         </div>
         <nav className="cacoin-breadcrumbs" aria-label="Caminho da página">
-          {['Cacoin', ...breadcrumbTrail].map((label, index, trail) => (
+          {['LhuvuKa', ...breadcrumbTrail].map((label, index, trail) => (
             <Fragment key={`${label}-${index}`}>
               {index > 0 && <ChevronRight size={16} aria-hidden="true" />}
               {index === trail.length - 1 ? (
