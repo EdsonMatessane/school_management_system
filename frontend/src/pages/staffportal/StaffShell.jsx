@@ -1,3 +1,4 @@
+import InstanceBadge, { useInstanceInfo } from '../../components/InstanceBadge';
 import { useEffect, useMemo, useState } from 'react';
 import { Drawer, IconButton, Menu, MenuItem } from '@mui/material';
 import { Bell, CalendarDays, LogOut, Menu as MenuIcon } from 'lucide-react';
@@ -32,6 +33,7 @@ const leaves = (links) => links.flatMap((link) => (link.links ? leaves(link.link
  * portal de funcionários. Os grupos do menu passam a separadores no topo de cada área.
  */
 export default function StaffShell({ activeSection, onSectionChange, children }) {
+  const instanceInfo = useInstanceInfo();
   const [profile, setProfile] = useState(null);
   const [anchor, setAnchor] = useState(null);
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -102,6 +104,7 @@ export default function StaffShell({ activeSection, onSectionChange, children })
             {unread > 0 && <span className="portal-toggle-dot" aria-hidden="true" />}
           </IconButton>
           <div className="portal-topbar-right">
+            <InstanceBadge info={instanceInfo} withInstitution />
             <IconButton
               className="portal-bell"
               aria-label={unread > 0 ? `Notificações (${unread} novas)` : 'Notificações'}

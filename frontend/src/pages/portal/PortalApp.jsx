@@ -1,3 +1,4 @@
+import InstanceBadge, { useInstanceInfo } from '../../components/InstanceBadge';
 import { useEffect, useMemo, useState } from 'react';
 import { Drawer, IconButton, Menu, MenuItem } from '@mui/material';
 import { lookupSource, PortalContext, portalSource } from './portalSource';
@@ -80,6 +81,7 @@ const signOut = () => {
 
 /** `consult` é o código do estudante consultado: mesmas páginas, sem nenhuma acção. */
 export default function PortalApp({ consult }) {
+  const instanceInfo = useInstanceInfo();
   const readOnly = Boolean(consult);
   const source = useMemo(() => (consult ? lookupSource(consult) : portalSource), [consult]);
   const context = useMemo(() => ({ source, readOnly }), [source, readOnly]);
@@ -252,6 +254,7 @@ export default function PortalApp({ consult }) {
             {unread > 0 && <span className="portal-toggle-dot" aria-hidden="true" />}
           </IconButton>
           <div className="portal-topbar-right">
+            <InstanceBadge info={instanceInfo} withInstitution />
             <IconButton
               className="portal-bell"
               aria-label={unread > 0 ? `Notificações (${unread} novas)` : 'Notificações'}

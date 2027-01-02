@@ -1,3 +1,4 @@
+import InstanceBadge, { MAIN_COLOR, PARTITION_COLOR, useInstanceInfo } from './InstanceBadge';
 import { Fragment, useEffect, useState } from 'react';
 import {
   DatabaseBackup,
@@ -1508,6 +1509,7 @@ export default function Layout({
       ? [activeArea.label, 'Gestão de pastas']
       : [activeArea.label, ...breadcrumbParents, activeLink.label]
   ).filter((label, index, trail) => label !== trail[index - 1]);
+  const instanceInfo = useInstanceInfo();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState(() => new Set());
   // Todos os expansíveis começam fechados e voltam a fechar ao mudar de área.
@@ -1640,9 +1642,20 @@ export default function Layout({
         </nav>
         {institutionName && (
           <div className="cacoin-header-institution" title={institutionName}>
-            <Radio size={16} className="cacoin-header-institution-icon" aria-hidden="true" />
+            <Radio
+              size={16}
+              className="cacoin-header-institution-icon"
+              style={instanceInfo && { color: instanceInfo.partition ? PARTITION_COLOR : MAIN_COLOR }}
+              aria-hidden="true"
+            />
             <span className="cacoin-header-institution-name">{institutionName}</span>
             <span className="cacoin-header-institution-separator" aria-hidden="true">|</span>
+            {instanceInfo && (
+              <>
+                <InstanceBadge info={instanceInfo} />
+                <span className="cacoin-header-institution-separator" aria-hidden="true">|</span>
+              </>
+            )}
           </div>
         )}
         <div
